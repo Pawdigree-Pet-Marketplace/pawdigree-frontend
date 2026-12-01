@@ -34,6 +34,22 @@ describe("public customer cart navigation", () => {
     expect(screen.getByText("3", { selector: ".cart-nav-badge" })).toBeInTheDocument();
   });
 
+  it("places the favourites and cart icons before the login and signup buttons", () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/"]}>
+        <TopNavbar isLoggedIn={false} isMenuOpen={false} setIsMenuOpen={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    const actions = Array.from(container.querySelectorAll(".desktop-actions a, .desktop-actions .auth-btn"));
+    expect(actions.map((action) => action.getAttribute("aria-label") || action.textContent?.trim())).toEqual([
+      "My Favourites",
+      "Shopping cart, 3 items",
+      "Log In",
+      "Sign Up",
+    ]);
+  });
+
   it.each([
     ["/", "top-navbar--glow"],
     ["/pets", "top-navbar--light-background"],

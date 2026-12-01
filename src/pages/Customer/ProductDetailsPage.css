@@ -132,3 +132,20 @@
   .product-detail-loading span { animation: none; }
   .product-detail-thumbnails button { scroll-behavior: auto; }
 }
+.product-detail-favourite {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 8px 0 14px;
+  padding: 8px 15px;
+  color: var(--teal, #216c68);
+  background: #fff;
+  border: 1px solid var(--teal, #216c68);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.product-detail-favourite.is-fav { color: #d84d65; border-color: currentColor; }
+.product-detail-favourite:focus-visible { outline: 3px solid var(--teal, #216c68); outline-offset: 3px; }

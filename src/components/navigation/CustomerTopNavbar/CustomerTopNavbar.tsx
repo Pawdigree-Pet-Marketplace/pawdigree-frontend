@@ -1,6 +1,6 @@
 import lightLogo from "../../../assets/logos/lightmode-logo.svg";
 import darkLogo from "../../../assets/logos/darkmode-logo.svg";
-import { Menu, ShoppingCart, X } from "lucide-react";
+import { Heart, Menu, ShoppingCart, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCart } from "../../../context/CartContext";
@@ -110,6 +110,35 @@ const TopNavbar = ({
       </nav>
 
       <div className="desktop-actions">
+        {audience === "customer" && (
+          <Link
+            to="/favourites"
+            className="cart-nav-link favourites-nav-link"
+            aria-label="My Favourites"
+            aria-current={path === "/favourites" || path === "/customer/favourites" ? "page" : undefined}
+            title="My Favourites"
+          >
+            <Heart size={21} aria-hidden="true" />
+          </Link>
+        )}
+
+        {audience === "customer" && (
+          <Link
+            to="/customer/cart"
+            className="cart-nav-link"
+            aria-label={`Shopping cart${cartCount ? `, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : ""}`}
+            aria-current={path === "/customer/cart" ? "page" : undefined}
+            title="Shopping cart"
+          >
+            <ShoppingCart size={21} aria-hidden="true" />
+            {cartCount > 0 && (
+              <span className="cart-nav-badge" aria-hidden="true">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            )}
+          </Link>
+        )}
+
         {!isLoggedIn ? (
           <>
             <Button
@@ -155,23 +184,6 @@ const TopNavbar = ({
           >
             {audience === "vendor" ? "Vendor Dashboard" : "Go to Dashboard"}
           </Button>
-        )}
-
-        {audience === "customer" && (
-          <Link
-            to="/customer/cart"
-            className="cart-nav-link"
-            aria-label={`Shopping cart${cartCount ? `, ${cartCount} ${cartCount === 1 ? "item" : "items"}` : ""}`}
-            aria-current={path === "/customer/cart" ? "page" : undefined}
-            title="Shopping cart"
-          >
-            <ShoppingCart size={21} aria-hidden="true" />
-            {cartCount > 0 && (
-              <span className="cart-nav-badge" aria-hidden="true">
-                {cartCount > 99 ? "99+" : cartCount}
-              </span>
-            )}
-          </Link>
         )}
 
         {audience === "customer" && (

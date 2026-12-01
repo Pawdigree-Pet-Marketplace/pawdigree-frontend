@@ -35,6 +35,7 @@ import {
   fetchProducts,
 } from "../../services/publicMerchandiseApi";
 import { prefersReducedMotion } from "../../utils/petUtils";
+import { useFavourites } from "../../hooks/useFavourites";
 import "./MerchandisePage.css";
 
 const EMPTY_PAGE: PagedProducts = { count: 0, results: [] };
@@ -54,6 +55,8 @@ export default function MerchandisePage() {
   const [reloadKey, setReloadKey] = useState(0);
   const [categories, setCategories] = useState<MerchCategory[]>([]);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const { productIds, toggleProduct } = useFavourites();
+  const [favouriteError, setFavouriteError] = useState("");
   const resultsRef = useRef<HTMLElement>(null);
 
   const queryKey = `${paramsKey}#${reloadKey}`;
@@ -198,6 +201,12 @@ export default function MerchandisePage() {
     });
   }
 
+  async function handleFavouriteToggle(id: number) {
+    setFavouriteError("");
+    try { await toggleProduct(id); }
+    catch { setFavouriteError("We couldn’t update that favourite. Please try again."); }
+  }
+
   const from = data.count === 0 ? 0 : (query.page - 1) * MERCH_PAGE_SIZE + 1;
   const to = data.count === 0 ? 0 : from + data.results.length - 1;
 
@@ -300,6 +309,7 @@ export default function MerchandisePage() {
               onClearAll={clearAll}
             />
 
+            {favouriteError && <p role="alert">{favouriteError}</p>}
             {status === "loading" ? (
               <MerchGrid products={[]} loading />
             ) : status === "error" ? (
@@ -335,6 +345,8 @@ export default function MerchandisePage() {
               <MerchGrid
                 key={`${query.page}-${query.sort}`}
                 products={data.results}
+                favouriteIds={productIds}
+                onToggleFavourite={handleFavouriteToggle}
               />
             )}
 

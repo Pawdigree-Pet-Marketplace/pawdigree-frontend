@@ -1,7 +1,7 @@
 .quick-actions {
   position: relative;
   z-index: 1;
-  width: min(100% - 48px, 940px);
+  width: min(100% - 48px, 260px);
   margin: 0 auto;
   color: var(--ink, #2c302f);
 }
@@ -9,7 +9,7 @@
 .quick-actions-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 700px;
+  max-width: 260px;
   gap: 10px;
   margin: 0 auto;
 }
@@ -17,11 +17,13 @@
 .quick-action-card {
   --action-accent: #216c68;
   display: flex;
-  min-height: 72px;
+  min-height: 88px;
   min-width: 0;
+  flex-direction: column;
   align-items: center;
-  gap: 10px;
-  padding: 12px 13px;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 6px;
   border: 1px solid rgb(255 255 255 / 72%);
   border-radius: 16px;
   background: rgb(255 255 255 / 94%);
@@ -55,11 +57,11 @@
 
 .quick-action-icon {
   display: grid;
-  width: 39px;
-  height: 39px;
+  width: 32px;
+  height: 32px;
   flex: 0 0 auto;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #e8f2ef;
   color: var(--action-accent);
   transition: transform 220ms ease, background-color 220ms ease;
@@ -68,10 +70,10 @@
 .quick-action-card:nth-child(2) .quick-action-icon { background: #fff0e9; color: #bb573c; }
 .quick-action-card:hover .quick-action-icon { transform: rotate(-6deg) scale(1.08); }
 
-.quick-action-copy { display: grid; min-width: 0; gap: 3px; }
-.quick-action-copy strong { overflow: hidden; font-size: 12px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.quick-action-copy small { overflow: hidden; color: #68736e; font-size: 10px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.quick-action-arrow { margin-left: auto; align-self: flex-start; color: #8b9992; font-size: 13px; transition: transform 220ms ease, color 220ms ease; }
+.quick-action-copy { display: grid; min-width: 0; justify-items: center; gap: 3px; }
+.quick-action-copy strong { overflow: hidden; font-size: 11px; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.quick-action-copy small { display: none; }
+.quick-action-arrow { display: none; }
 .quick-action-card:hover .quick-action-arrow { color: #216c68; transform: translate(2px, -2px); }
 
 @keyframes quick-action-arrive {
@@ -80,20 +82,16 @@
 }
 
 @media (max-width: 900px) {
-  .quick-actions { width: min(100% - 40px, 680px); }
+  .quick-actions { width: min(100% - 40px, 260px); }
   .quick-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .quick-action-card { padding: 10px; }
 }
 
 @media (max-width: 600px) {
-  .quick-actions { width: 100%; margin: 0 auto; }
-  .quick-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .quick-action-card { min-height: 76px; padding: 9px; border-radius: 13px; gap: 8px; }
-  .quick-action-icon { width: 32px; height: 32px; border-radius: 10px; }
-  .quick-action-icon svg { width: 18px; height: 18px; }
-  .quick-action-copy strong { font-size: 11px; }
-  .quick-action-copy small { font-size: 9px; }
-  .quick-action-arrow { display: none; }
+  .quick-actions { width: min(100% - 32px, 240px); margin: 0 auto; }
+  .quick-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .quick-action-card { min-height: 82px; padding: 8px 5px; border-radius: 13px; }
+  .quick-action-icon { width: 29px; height: 29px; border-radius: 9px; }
+  .quick-action-icon svg { width: 17px; height: 17px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -64,6 +64,26 @@
   background: var(--teal-light, #e5f1eb);
 }
 
+.merch-card__fav {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: var(--teal-dark);
+  background: rgb(255 255 255 / 94%);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgb(44 48 47 / 14%);
+  cursor: pointer;
+}
+
+.merch-card__fav.is-fav { color: #d84d65; }
+.merch-card__fav:focus-visible { outline: 3px solid var(--teal); outline-offset: 3px; }
+
 /* Category chip */
 .merch-card__chip {
   position: absolute;

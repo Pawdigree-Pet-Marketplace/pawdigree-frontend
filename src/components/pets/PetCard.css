@@ -187,6 +187,19 @@
   animation: pet-card-pop 0.4s cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
+.pet-card__fav-error {
+  position: absolute;
+  top: 54px;
+  right: 10px;
+  z-index: 2;
+  max-width: 190px;
+  padding: 5px 8px;
+  color: #8c2f3e;
+  background: #fff0f1;
+  border-radius: 8px;
+  font-size: 0.72rem;
+}
+
 /* Card content */
 .pet-card__body {
   display: flex;

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ImageOff, PackageCheck, Store } from "lucide-react";
+import { ArrowLeft, Heart, ImageOff, PackageCheck, Store } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import AddToCartButton from "../../components/cart/AddToCartButton";
 import type { Product } from "../../data/merchandise";
 import ReviewsSection from "../../components/reviews/ReviewsSection";
 import { fetchProduct } from "../../services/publicMerchandiseApi";
+import { useFavourites } from "../../hooks/useFavourites";
 import "./ProductDetailsPage.css";
 
 type LoadState =
@@ -23,6 +24,8 @@ export default function ProductDetailsPage() {
   const [retryCount, setRetryCount] = useState(0);
   const [activeImage, setActiveImage] = useState("");
   const [failedImages, setFailedImages] = useState<string[]>([]);
+  const { productIds, toggleProduct } = useFavourites();
+  const [favouriteError, setFavouriteError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -89,6 +92,7 @@ export default function ProductDetailsPage() {
 
   const { product } = state;
   const available = product.is_available;
+  const isFavourite = productIds.includes(product.id);
 
   return (
     <main className="product-detail-page">
@@ -135,6 +139,17 @@ export default function ProductDetailsPage() {
           {product.category_name && <span className="product-detail-category">{product.category_name}</span>}
           <h1>{product.name}</h1>
           <p className="product-detail-price">{formatPrice(product.price)}</p>
+          <button
+            type="button"
+            className={`product-detail-favourite${isFavourite ? " is-fav" : ""}`}
+            aria-label={isFavourite ? `Remove ${product.name} from favourites` : `Save ${product.name} to favourites`}
+            aria-pressed={isFavourite}
+            onClick={() => { setFavouriteError(""); void toggleProduct(product.id).catch(() => setFavouriteError("We couldn’t update this favourite. Please try again.")); }}
+          >
+            <Heart size={18} fill={isFavourite ? "currentColor" : "none"} aria-hidden="true" />
+            {isFavourite ? "Saved" : "Save to favourites"}
+          </button>
+          {favouriteError && <p role="alert">{favouriteError}</p>}
           <p className={`product-detail-availability ${available ? "is-available" : "is-unavailable"}`}>
             {available ? "Available to add to your cart" : "Currently unavailable"}
           </p>
