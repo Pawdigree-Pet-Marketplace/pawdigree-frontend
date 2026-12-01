@@ -541,8 +541,22 @@
 
 .customer-order-details-bottom {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
   justify-content: flex-start;
   padding-bottom: 15px;
+}
+
+.customer-order-details-secondary {
+  border: 1px solid #d7ded9;
+  background: #fff;
+  color: #216c68;
+}
+
+.customer-order-details-secondary:hover {
+  border-color: #216c68;
+  background: #f2f7f4;
 }
 
 /* =========================================

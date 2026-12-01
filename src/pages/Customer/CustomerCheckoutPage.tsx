@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   MapPin,
@@ -10,6 +10,8 @@ import {
 
 import CustomerDashboardNav from "../../components/navigation/CustomerDashboardNav/CustomerDashboardNav";
 import { useCart, type CartItem } from "../../context/CartContext";
+import { customerAuthenticatedFetch } from "../../services/customerAuthenticatedFetch";
+import { createCheckoutOrder } from "../../services/orders/orderApi";
 
 import "./CustomerCheckoutPage.css";
 
@@ -24,6 +26,15 @@ type DeliveryFormData = {
 
 type DeliveryField = keyof DeliveryFormData;
 
+type CustomerProfileResponse = {
+  first_name: string;
+  last_name: string;
+  phone: string;
+  delivery_address: string;
+  delivery_city_district: string;
+  delivery_instructions: string;
+};
+
 const requiredFields: DeliveryField[] = [
   "fullName",
   "phone",
@@ -32,7 +43,46 @@ const requiredFields: DeliveryField[] = [
   "address",
 ];
 
+function deliveryFormFromLocationState(value: unknown): DeliveryFormData {
+  const emptyForm: DeliveryFormData = {
+    fullName: "",
+    phone: "",
+    district: "",
+    city: "",
+    address: "",
+    instructions: "",
+  };
+  if (!value || typeof value !== "object" || !("deliveryInformation" in value)) {
+    return emptyForm;
+  }
+
+  const information = value.deliveryInformation;
+  if (!information || typeof information !== "object") return emptyForm;
+
+  const fields = information as Record<string, unknown>;
+  const cityDistrict =
+    typeof fields.shipping_city_district === "string"
+      ? fields.shipping_city_district
+      : "";
+  const [district = "", ...cityParts] = cityDistrict.split(",");
+
+  return {
+    fullName:
+      typeof fields.shipping_name === "string" ? fields.shipping_name : "",
+    phone:
+      typeof fields.shipping_phone === "string" ? fields.shipping_phone : "",
+    district: district.trim(),
+    city: cityParts.join(",").trim(),
+    address:
+      typeof fields.shipping_address === "string"
+        ? fields.shipping_address
+        : "",
+    instructions: typeof fields.notes === "string" ? fields.notes : "",
+  };
+}
+
 export default function CustomerCheckoutPage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const {
     cartItems,
@@ -48,18 +98,113 @@ export default function CustomerCheckoutPage() {
     (item) => item.item_type !== "pet"
   );
 
-  const [formData, setFormData] = useState<DeliveryFormData>({
-    fullName: "",
-    phone: "",
-    district: "",
-    city: "",
-    address: "",
-    instructions: "",
-  });
+  const [formData, setFormData] = useState<DeliveryFormData>(() =>
+    deliveryFormFromLocationState(location.state),
+  );
+  const [profileLoadMessage, setProfileLoadMessage] = useState("");
+  const touchedFields = useRef(new Set<DeliveryField>());
   const [fieldErrors, setFieldErrors] = useState<
     Partial<Record<DeliveryField, string>>
   >({});
   const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submissionInProgress = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function prefillFromProfile() {
+      try {
+        const response = await customerAuthenticatedFetch(
+          "/api/auth/profile/",
+        );
+        if (!response.ok) {
+          throw new Error("Saved profile details could not be loaded.");
+        }
+
+        const data: unknown = await response.json();
+        if (
+          !data ||
+          typeof data !== "object" ||
+          !("first_name" in data) ||
+          !("last_name" in data) ||
+          !("phone" in data) ||
+          !("delivery_address" in data) ||
+          !("delivery_city_district" in data) ||
+          !("delivery_instructions" in data) ||
+          typeof data.first_name !== "string" ||
+          typeof data.last_name !== "string" ||
+          typeof data.phone !== "string" ||
+          typeof data.delivery_address !== "string" ||
+          typeof data.delivery_city_district !== "string" ||
+          typeof data.delivery_instructions !== "string"
+        ) {
+          throw new Error("The saved profile response was invalid.");
+        }
+
+        const profile = data as CustomerProfileResponse;
+        const fullName = `${profile.first_name} ${profile.last_name}`.trim();
+        const [savedDistrict = "", ...savedCityParts] =
+          profile.delivery_city_district.split(",");
+        const savedCity = savedCityParts.join(",").trim();
+        const savedDistrictValue = savedDistrict.trim();
+
+        if (active) {
+          setFormData((previous) => ({
+            ...previous,
+            fullName:
+              !touchedFields.current.has("fullName") &&
+              !previous.fullName.trim() &&
+              fullName
+                ? fullName
+                : previous.fullName,
+            phone:
+              !touchedFields.current.has("phone") &&
+              !previous.phone.trim() &&
+              profile.phone.trim()
+                ? profile.phone
+                : previous.phone,
+            address:
+              !touchedFields.current.has("address") &&
+              !previous.address.trim() &&
+              profile.delivery_address.trim()
+                ? profile.delivery_address
+                : previous.address,
+            district:
+              !touchedFields.current.has("district") &&
+              !previous.district.trim() &&
+              savedDistrictValue
+                ? savedDistrictValue
+                : previous.district,
+            city:
+              !touchedFields.current.has("city") &&
+              !previous.city.trim() &&
+              savedCity
+                ? savedCity
+                : previous.city,
+            instructions:
+              !touchedFields.current.has("instructions") &&
+              !previous.instructions.trim() &&
+              profile.delivery_instructions.trim()
+                ? profile.delivery_instructions
+                : previous.instructions,
+          }));
+        }
+      } catch {
+        if (active) {
+          setProfileLoadMessage(
+            "Saved name and phone could not be loaded. You can enter your delivery details below.",
+          );
+        }
+      }
+    }
+
+    void prefillFromProfile();
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const formatPrice = (price: string | number) =>
     `UGX ${Number(price).toLocaleString("en-UG", {
@@ -73,6 +218,7 @@ export default function CustomerCheckoutPage() {
     );
 
   function updateField(field: DeliveryField, value: string) {
+    touchedFields.current.add(field);
     setFormData((previous) => ({
       ...previous,
       [field]: value,
@@ -88,8 +234,10 @@ export default function CustomerCheckoutPage() {
     if (formError) setFormError("");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
+    if (submissionInProgress.current) return;
 
     const nextErrors: Partial<Record<DeliveryField, string>> = {};
     for (const field of requiredFields) {
@@ -115,19 +263,38 @@ export default function CustomerCheckoutPage() {
       return;
     }
 
-    navigate("/customer/payment", {
-      state: {
-        deliveryInformation: {
-          shipping_name: formData.fullName.trim(),
-          shipping_phone: formData.phone.trim(),
-          shipping_city_district: `${formData.district.trim()}, ${formData.city.trim()}`,
-          shipping_address: formData.address.trim(),
-          notes: formData.instructions.trim(),
-          district: formData.district.trim(),
-          city: formData.city.trim(),
-        },
-      },
-    });
+    const deliveryInformation = {
+      shipping_name: formData.fullName.trim(),
+      shipping_phone: formData.phone.trim(),
+      shipping_city_district: `${formData.district.trim()}, ${formData.city.trim()}`,
+      shipping_address: formData.address.trim(),
+      notes: formData.instructions.trim(),
+      district: formData.district.trim(),
+      city: formData.city.trim(),
+    };
+
+    submissionInProgress.current = true;
+    setIsSubmitting(true);
+
+    try {
+      const order = await createCheckoutOrder({
+        shipping_name: deliveryInformation.shipping_name,
+        shipping_phone: deliveryInformation.shipping_phone,
+        shipping_city_district: deliveryInformation.shipping_city_district,
+        shipping_address: deliveryInformation.shipping_address,
+        notes: deliveryInformation.notes,
+      });
+
+      navigate(`/customer/payment?order_id=${order.id}`);
+    } catch (error) {
+      submissionInProgress.current = false;
+      setIsSubmitting(false);
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Unable to create your order. Please try again.",
+      );
+    }
   }
 
   return (
@@ -182,6 +349,12 @@ export default function CustomerCheckoutPage() {
                   <p>Where should we deliver your order?</p>
                 </div>
               </div>
+
+              {profileLoadMessage && (
+                <p className="customer-checkout-profile-note" role="status">
+                  {profileLoadMessage}
+                </p>
+              )}
 
               {hasUnavailableItems && (
                 <div className="customer-checkout-error" role="alert">
@@ -398,9 +571,11 @@ export default function CustomerCheckoutPage() {
                   <button
                     type="submit"
                     className="customer-checkout-primary-button"
-                    disabled={hasUnavailableItems}
+                    disabled={hasUnavailableItems || isSubmitting}
                   >
-                    Continue to Payment
+                    {isSubmitting
+                      ? "Creating your order..."
+                      : "Continue to Payment"}
                   </button>
                 </div>
               </form>

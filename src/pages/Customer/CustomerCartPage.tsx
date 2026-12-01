@@ -221,6 +221,15 @@ export default function CustomerCartPage() {
                     <span>Pet Sales Subtotal</span>
                     <strong>{formatSubtotal(petItems)}</strong>
                   </div>
+                  <div className="customer-cart-category-actions">
+                    <Link
+                      to="/explore-pets"
+                      className="customer-cart-continue-link"
+                    >
+                      <ArrowLeft size={16} />
+                      Continue Shopping
+                    </Link>
+                  </div>
                 </section>
               )}
 
@@ -247,6 +256,15 @@ export default function CustomerCartPage() {
                     <span>Merchandise Subtotal</span>
                     <strong>{formatSubtotal(merchandiseItems)}</strong>
                   </div>
+                  <div className="customer-cart-category-actions">
+                    <Link
+                      to="/merchandise"
+                      className="customer-cart-continue-link"
+                    >
+                      <ArrowLeft size={16} />
+                      Continue Shopping
+                    </Link>
+                  </div>
                 </section>
               )}
 
@@ -259,13 +277,6 @@ export default function CustomerCartPage() {
                   <Trash2 size={16} />
                   Clear Cart
                 </button>
-                <Link
-                  to="/merchandise"
-                  className="customer-cart-continue-link"
-                >
-                  <ArrowLeft size={16} />
-                  Continue Shopping
-                </Link>
               </div>
             </div>
 

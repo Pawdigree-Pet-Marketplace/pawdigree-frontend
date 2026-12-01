@@ -122,6 +122,157 @@
   line-height: 1.55;
 }
 
+.customer-tracking-alert h2 {
+  margin: 0 0 6px;
+  font-family: "Fredoka", sans-serif;
+}
+
+.customer-tracking-alert p {
+  margin: 0 0 8px;
+}
+
+.customer-tracking-alert a,
+.customer-tracking-state a {
+  color: #216c68;
+  font-weight: 800;
+}
+
+.customer-tracking-live-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 15px;
+  padding: 11px 14px;
+  border: 1px solid #f3c5b8;
+  border-radius: 10px;
+  background: #fff8f5;
+  color: #784b3e;
+}
+
+.customer-tracking-live-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #a65337;
+}
+
+.customer-tracking-live-note p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.customer-tracking-order {
+  margin-bottom: 18px;
+}
+
+.customer-tracking-order .customer-tracking-section-heading {
+  margin-bottom: 12px;
+}
+
+.customer-tracking-vendor-list {
+  display: grid;
+  gap: 12px;
+}
+
+.customer-tracking-vendor {
+  padding: 13px;
+  border: 1px solid #e7e5de;
+  border-radius: 11px;
+  background: #fbfcfa;
+}
+
+.customer-tracking-vendor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.customer-tracking-vendor-heading h3 {
+  margin: 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: 15px;
+}
+
+.customer-tracking-vendor-heading p {
+  margin: 3px 0 0;
+  color: #777d79;
+  font-size: 10px;
+}
+
+.customer-tracking-current-badge.is-terminal {
+  background: #fff0e9;
+  color: #a8422d;
+}
+
+.customer-tracking-fulfillment-stages {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.customer-tracking-fulfillment-stages li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: #929995;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.customer-tracking-fulfillment-stages li > span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 2px solid #dfe2dd;
+  border-radius: 50%;
+  background: #fff;
+  color: #929995;
+}
+
+.customer-tracking-fulfillment-stages li.is-complete > span {
+  border-color: #216c68;
+  background: #216c68;
+  color: #fff;
+}
+
+.customer-tracking-fulfillment-stages li.is-current {
+  color: #216c68;
+}
+
+.customer-tracking-fulfillment-stages li.is-current > span {
+  border: 3px solid #fb8665;
+  background: #fff0e9;
+  color: #a65337;
+}
+
+.customer-tracking-vendor-message,
+.customer-tracking-state p {
+  margin: 12px 0 0;
+  color: #737b76;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.customer-tracking-state {
+  text-align: center;
+}
+
+.customer-tracking-state > svg {
+  color: #216c68;
+}
+
+.customer-tracking-state h2 {
+  margin: 8px 0;
+  font-family: "Fredoka", sans-serif;
+}
+
 .customer-tracking-demo-notice {
   display: flex;
   align-items: center;
@@ -200,7 +351,7 @@
 }
 
 .customer-tracking-section-heading p strong {
-  color: #216c68;
+  color: #a65337;
   font-size: 12px;
 }
 
@@ -208,8 +359,8 @@
   flex: 0 0 auto;
   padding: 5px 8px;
   border-radius: 999px;
-  background: #eef6f3;
-  color: #216c68;
+  background: #fff0e9;
+  color: #a65337;
   font-size: 9px;
   font-weight: 900;
   text-align: center;
@@ -241,7 +392,7 @@
 
 .customer-tracking-timeline::after {
   width: 16.67%;
-  background: #216c68;
+  background: #fb8665;
 }
 
 .customer-tracking-stage {
@@ -274,12 +425,12 @@
 }
 
 .customer-tracking-stage.is-current .customer-tracking-stage-marker {
-  border: 3px solid #216c68;
-  background: #eaf4f0;
-  color: #216c68;
+  border: 3px solid #fb8665;
+  background: #fff0e9;
+  color: #a65337;
   font-size: 12px;
   font-weight: 900;
-  box-shadow: 0 0 0 4px rgb(33 108 104 / 12%);
+  box-shadow: 0 0 0 4px rgb(251 134 101 / 18%);
 }
 
 .customer-tracking-stage.is-upcoming .customer-tracking-stage-marker {
@@ -584,6 +735,7 @@
 .customer-tracking-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 10px;
   margin-top: 18px;
 }
@@ -591,17 +743,21 @@
 .customer-tracking-primary,
 .customer-tracking-secondary {
   display: inline-flex;
+  width: auto;
+  max-width: 100%;
   min-height: 44px;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 15px;
+  padding: 10px 14px;
   border: 1px solid transparent;
   border-radius: 9px;
   font-family: "Nunito", sans-serif;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 900;
   text-decoration: none;
+  text-align: center;
+  white-space: normal;
   transition:
     background 150ms ease,
     border-color 150ms ease,
@@ -609,7 +765,6 @@
 }
 
 .customer-tracking-primary {
-  margin-left: auto;
   background: #216c68;
   color: #fff;
 }
@@ -659,6 +814,10 @@
 }
 
 @media (max-width: 700px) {
+  .customer-tracking-fulfillment-stages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .customer-tracking-timeline {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
@@ -712,14 +871,6 @@
     grid-column: 1 / -1;
   }
 
-  .customer-tracking-actions {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .customer-tracking-primary {
-    margin-left: 0;
-  }
 }
 
 @media (max-width: 480px) {

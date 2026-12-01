@@ -23,9 +23,14 @@ export interface VendorOrder {
   business_id: number;
   business_name: string;
   status: string;
+  status_history?: VendorOrderStatusEvent[];
   items: OrderItem[];
 }
 
+export interface VendorOrderStatusEvent {
+  status: string;
+  created_at: string;
+}
 // A complete customer checkout.
 export interface CustomerOrder {
   id: number;

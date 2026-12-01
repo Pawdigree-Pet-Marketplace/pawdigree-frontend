@@ -365,6 +365,22 @@ export default function CustomerOrderDetailsPage() {
                 <ArrowLeft size={17} />
                 Back to My Orders
               </Link>
+              <Link
+                to={`/customer/tracking/${order.id}`}
+                className="customer-order-details-button customer-order-details-secondary"
+              >
+                <Truck size={17} />
+                Track Order
+              </Link>
+              {order.status === "PAID" && (
+                <Link
+                  to={`/customer/receipt/${order.id}`}
+                  className="customer-order-details-button"
+                >
+                  <PackageCheck size={17} />
+                  Payment Receipt
+                </Link>
+              )}
             </div>
           </div>
         )}
