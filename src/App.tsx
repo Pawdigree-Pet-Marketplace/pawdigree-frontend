@@ -11,6 +11,7 @@ import CustomerDashboardLayout from "./pages/Customer/CustomerDashboard";
 import CustomerCartPage from "./pages/Customer/CustomerCartPage";
 import CustomerOrderHistoryPage from "./pages/Customer/CustomerOrderHistoryPage";
 import CustomerCheckoutPage from "./pages/Customer/CustomerCheckoutPage";
+import CustomerOrderConfirmationPage from "./pages/Customer/CustomerOrderConfirmationPage";
 import SandboxPaymentPage from "./pages/Customer/SandboxPaymentPage";
 import CustomerReceiptPage from "./pages/Customer/CustomerReceiptPage";
 import CustomerDeliveryTrackingPage from "./pages/Customer/CustomerDeliveryTrackingPage";
@@ -192,7 +193,23 @@ function App() {
         }
       />
       <Route
+        path="/customer/order-confirmation/:orderId"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <CustomerOrderConfirmationPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/customer/receipt"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <CustomerReceiptPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/customer/receipt/:orderId"
         element={
           <ProtectedRoute role="CUSTOMER">
             <CustomerReceiptPage />
@@ -208,7 +225,31 @@ function App() {
         }
       />
       <Route
+        path="/customer/tracking/:orderId"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <CustomerDeliveryTrackingPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/sandbox-pay"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <SandboxPaymentPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/payment/result/:orderId"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <SandboxPaymentPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/payment/cancelled"
         element={
           <ProtectedRoute role="CUSTOMER">
             <SandboxPaymentPage />

@@ -1,187 +1,251 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import CustomerDeliveryTrackingPage from "./CustomerDeliveryTrackingPage";
-import CustomerReceiptPage from "./CustomerReceiptPage";
-import { useCart, type CartItem } from "../../context/CartContext";
+import {
+  getCustomerOrderById,
+  type CustomerOrder,
+} from "../../services/orders/orderApi";
+import { fetchPet } from "../../services/petsApi";
 
-vi.mock("../../context/CartContext", () => ({
-  useCart: vi.fn(),
+vi.mock("../../services/orders/orderApi", () => ({
+  getCustomerOrderById: vi.fn(),
+}));
+
+vi.mock("../../services/petsApi", () => ({
+  fetchPet: vi.fn(),
 }));
 
 vi.mock(
   "../../components/navigation/CustomerDashboardNav/CustomerDashboardNav",
-  () => ({
-    default: () => <nav aria-label="Customer navigation" />,
-  }),
+  () => ({ default: () => <nav aria-label="Customer navigation" /> }),
 );
 
-function makeCartItem(overrides: Partial<CartItem> = {}): CartItem {
-  return {
-    id: 1,
-    item_type: "pet",
-    product_id: null,
-    pet_id: 7,
-    name: "Milo",
-    business_name: "Paw Haven",
-    image: null,
-    unit_price: "120000.00",
-    quantity: 1,
-    line_total: "120000.00",
-    available: true,
-    issue: null,
-    max_quantity: 1,
-    ...overrides,
-  };
-}
-
-const trackingState = {
-  paymentDemonstration: true,
-  demoReference: "DEMO-ORDER-ONLY",
-  paymentMethod: "airtel_money",
-  deliveryInformation: {
-    shipping_name: "Alex Customer",
-    shipping_phone: "+256700000000",
-    shipping_city_district: "Wakiso, Entebbe",
-    shipping_address: "12 Market Road",
-    notes: "Call on arrival",
-    district: "Wakiso",
-    city: "Entebbe",
-  },
+const order: CustomerOrder = {
+  id: 42,
+  status: "PAID",
+  items_subtotal: "145000.00",
+  total_amount: "145000.00",
+  expires_at: null,
+  shipping_name: "Alex Customer",
+  shipping_phone: "+256700000000",
+  shipping_address: "12 Market Road",
+  shipping_city_district: "Wakiso, Entebbe",
+  notes: "Call on arrival",
+  created_at: "2026-11-29T08:00:00Z",
+  vendor_orders: [
+    {
+      id: 101,
+      business_id: 5,
+      business_name: "Paw Haven",
+      status: "PROCESSING",
+      status_history: [
+        { status: "PAID", created_at: "2026-11-29T08:30:00Z" },
+        { status: "PROCESSING", created_at: "2026-11-29T09:00:00Z" },
+      ],
+      items: [
+        {
+          id: 1,
+          item_type: "pet",
+          product_id: null,
+          pet_id: 7,
+          name: "Milo",
+          quantity: 1,
+          unit_price: "120000.00",
+          subtotal: "120000.00",
+        },
+      ],
+    },
+    {
+      id: 102,
+      business_id: 6,
+      business_name: "Paw Supplies",
+      status: "SHIPPED",
+      status_history: [
+        { status: "PAID", created_at: "2026-11-29T08:30:00Z" },
+        { status: "PROCESSING", created_at: "2026-11-29T09:00:00Z" },
+        { status: "SHIPPED", created_at: "2026-11-29T10:00:00Z" },
+      ],
+      items: [
+        {
+          id: 2,
+          item_type: "product",
+          product_id: 15,
+          pet_id: null,
+          name: "Travel Bowl",
+          quantity: 2,
+          unit_price: "12500.00",
+          subtotal: "25000.00",
+        },
+      ],
+    },
+    {
+      id: 103,
+      business_id: 7,
+      business_name: "Happy Tails",
+      status: "DELIVERED",
+      items: [],
+    },
+    {
+      id: 104,
+      business_id: 8,
+      business_name: "Cancelled Vendor",
+      status: "CANCELLED",
+      items: [],
+    },
+  ],
 };
 
-function renderTracking(state: unknown = trackingState) {
+function renderTracking(path = "/customer/tracking/42") {
   return render(
-    <MemoryRouter
-      initialEntries={[
-        {
-          pathname: "/customer/tracking",
-          state,
-        },
-      ]}
-    >
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route
           path="/customer/tracking"
           element={<CustomerDeliveryTrackingPage />}
         />
-        <Route path="/customer/receipt" element={<CustomerReceiptPage />} />
+        <Route
+          path="/customer/tracking/:orderId"
+          element={<CustomerDeliveryTrackingPage />}
+        />
       </Routes>
     </MemoryRouter>,
   );
 }
 
 beforeEach(() => {
-  vi.mocked(useCart).mockReturnValue({
-    cartItems: [
-      makeCartItem(),
-      makeCartItem({
-        id: 2,
-        item_type: "product",
-        product_id: 15,
-        pet_id: null,
-        name: "Travel Bowl",
-        business_name: "Paw Supplies",
-        unit_price: "12500.00",
-        quantity: 2,
-        line_total: "25000.00",
-        max_quantity: 10,
-      }),
+  vi.mocked(getCustomerOrderById).mockResolvedValue(order);
+  vi.mocked(fetchPet).mockResolvedValue({
+    pet_id: 7,
+    name: "Milo",
+    listing_type: "SALE",
+    species: "Dog",
+    age: 12,
+    gender: "MALE",
+    images: [
+      {
+        image_id: 4,
+        image: "/media/pets/milo.jpg",
+        is_primary: true,
+        position: 0,
+      },
     ],
-    addToCart: vi.fn(),
-    addPetToCart: vi.fn(),
-    updateQuantity: vi.fn(),
-    removeFromCart: vi.fn(),
-    clearCart: vi.fn(),
-    refreshCart: vi.fn(),
-    cartCount: 3,
-    cartTotal: "145000.00",
-    hasUnavailableItems: false,
-    loading: false,
-    error: null,
-    clearError: vi.fn(),
   });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: 15,
+          name: "Travel Bowl",
+          price: "12500.00",
+          category: 1,
+          category_name: "Accessories",
+          is_available: true,
+          business_name: "Paw Supplies",
+          main_image: "/media/products/travel-bowl.jpg",
+          images: [],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ),
+  );
 });
 
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("CustomerDeliveryTrackingPage", () => {
-  it("shows all delivery stages, delivery details, and demo item totals", () => {
-    const { container } = renderTracking();
+  it("loads the order and displays actual fulfillment statuses and delivery data", async () => {
+    renderTracking();
 
+    expect(await screen.findByRole("heading", { name: "Order #42" }))
+      .toBeInTheDocument();
+    expect(screen.getAllByText("Processing").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Shipped").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Delivered").length).toBeGreaterThan(0);
+    expect(screen.getByText("Cancelled")).toBeInTheDocument();
+    expect(screen.getByText("Alex Customer")).toBeInTheDocument();
+    expect(screen.getByText("+256700000000")).toBeInTheDocument();
+    expect(screen.getByText("Wakiso, Entebbe")).toBeInTheDocument();
+    expect(screen.getByText("12 Market Road")).toBeInTheDocument();
+    expect(screen.getByText("Call on arrival")).toBeInTheDocument();
+    expect(screen.getByText("Milo")).toBeInTheDocument();
+    expect(screen.getByText("Travel Bowl")).toBeInTheDocument();
+    expect(await screen.findByRole("img", { name: "Milo" }))
+      .toHaveAttribute("src", expect.stringContaining("/media/pets/milo.jpg"));
+    expect(await screen.findByRole("img", { name: "Travel Bowl" }))
+      .toHaveAttribute(
+        "src",
+        expect.stringContaining("/media/products/travel-bowl.jpg"),
+      );
+    expect(fetchPet).toHaveBeenCalledWith("7");
     expect(
-      screen.getByRole("heading", { name: "Track Your Order" }),
-    ).toBeTruthy();
+      screen.getByText(/Courier locations and live delivery estimates are not provided/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/ETA:|courier location:/i)).not.toBeInTheDocument();
+    expect(getCustomerOrderById).toHaveBeenCalledWith(42);
     expect(
-      screen.getByText(/No live courier or backend delivery updates are connected/),
-    ).toBeTruthy();
-    expect(screen.getByText("DEMO-ORDER-ONLY")).toBeTruthy();
-
-    for (const stage of [
-      "Order Placed",
-      "Confirmed",
-      "Processing",
-      "Dispatched",
-      "Out for Delivery",
-      "Delivered",
-    ]) {
-      expect(screen.getAllByText(stage).length).toBeGreaterThan(0);
-    }
-
-    expect(
-      container.querySelector(
-        '.customer-tracking-stage[aria-current="step"]',
-      )?.textContent,
-    ).toContain("Confirmed");
-    expect(
-      container.querySelector(
-        ".customer-tracking-stage.is-complete svg",
-      ),
-    ).toBeTruthy();
-
-    expect(screen.getByText("Alex Customer")).toBeTruthy();
-    expect(screen.getByText("+256700000000")).toBeTruthy();
-    expect(screen.getByText("Wakiso")).toBeTruthy();
-    expect(screen.getByText("Entebbe")).toBeTruthy();
-    expect(screen.getByText("12 Market Road")).toBeTruthy();
-    expect(screen.getByText("Call on arrival")).toBeTruthy();
-    expect(screen.getAllByText("UGX 120,000.00")).toHaveLength(2);
-    expect(screen.getAllByText("UGX 25,000.00")).toHaveLength(2);
-    expect(screen.getByText("UGX 145,000.00")).toBeTruthy();
-
-    expect(
-      screen.getByRole("link", { name: /Continue Shopping/ }).getAttribute("href"),
-    ).toBe("/merchandise");
-    expect(
-      screen.getByRole("link", { name: /Customer Dashboard/ }).getAttribute("href"),
-    ).toBe("/customer/dashboard");
-
-    fireEvent.click(
-      screen.getByRole("link", { name: /Back to Order Confirmation/ }),
-    );
-    expect(
-      screen.getByRole("heading", { name: "Order Confirmation" }),
-    ).toBeTruthy();
+      screen.getByRole("link", { name: "Payment Receipt" }),
+    ).toHaveAttribute("href", "/customer/receipt/42");
   });
 
-  it("shows a clear fallback when no order details were passed", () => {
-    renderTracking(null);
+  it("asks the customer to select an order when no order ID is present", () => {
+    renderTracking("/customer/tracking");
 
     expect(
-      screen.getByText(/Order confirmation details were not passed to this page/),
-    ).toBeTruthy();
-    expect(screen.getByText("Not available")).toBeTruthy();
-    expect(
-      screen.getByText("Order items are unavailable without confirmation data."),
-    ).toBeTruthy();
+      screen.getByRole("heading", { name: "Choose an order to track" }),
+    ).toBeInTheDocument();
+    expect(getCustomerOrderById).not.toHaveBeenCalled();
+  });
+
+  it("uses Pawdigree item icons when vendor images are missing or invalid", async () => {
+    vi.mocked(fetchPet).mockResolvedValue({
+      pet_id: 7,
+      name: "Milo",
+      listing_type: "SALE",
+      species: "Dog",
+      age: 12,
+      gender: "MALE",
+      images: [],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            id: 15,
+            name: "Travel Bowl",
+            price: "12500.00",
+            category: 1,
+            category_name: "Accessories",
+            is_available: true,
+            business_name: "Paw Supplies",
+            main_image: "https://cdn.pawdigree.test/missing.jpg",
+            images: [],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+    renderTracking();
+
+    const petFallback = await screen.findByRole("img", {
+      name: "Milo placeholder image",
+    });
+    expect(petFallback.getAttribute("src")).toContain("dogs.jpg");
+
+    fireEvent.error(
+      await screen.findByRole("img", { name: "Travel Bowl" }),
+    );
+
+    const productFallback = screen.getByRole("img", {
+      name: "Travel Bowl placeholder image",
+    });
+    expect(productFallback.getAttribute("src")).toContain("accessories.jpg");
   });
 });

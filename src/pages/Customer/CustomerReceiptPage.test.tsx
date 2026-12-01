@@ -1,79 +1,48 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-} from "@testing-library/react";
-import {
-  MemoryRouter,
-  Route,
-  Routes,
-} from "react-router-dom";
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import CustomerReceiptPage from "./CustomerReceiptPage";
-import CustomerDeliveryTrackingPage from "./CustomerDeliveryTrackingPage";
-import { useCart, type CartItem } from "../../context/CartContext";
+import {
+  getPaymentStatus,
+  type Payment,
+} from "../../services/payments/paymentApi";
 
-vi.mock("../../context/CartContext", () => ({
-  useCart: vi.fn(),
+vi.mock("../../services/payments/paymentApi", () => ({
+  getPaymentStatus: vi.fn(),
 }));
 
 vi.mock(
   "../../components/navigation/CustomerDashboardNav/CustomerDashboardNav",
-  () => ({
-    default: () => <nav aria-label="Customer navigation" />,
-  }),
+  () => ({ default: () => <nav aria-label="Customer navigation" /> }),
 );
 
-function makeCartItem(overrides: Partial<CartItem> = {}): CartItem {
-  return {
-    id: 1,
-    item_type: "pet",
-    product_id: null,
-    pet_id: 7,
-    name: "Milo",
-    business_name: "Paw Haven",
-    image: null,
-    unit_price: "120000.00",
-    quantity: 1,
-    line_total: "120000.00",
-    available: true,
-    issue: null,
-    max_quantity: 1,
-    ...overrides,
-  };
-}
-
-const receiptState = {
-  paymentDemonstration: true,
-  paymentMethod: "airtel_money",
-  deliveryInformation: {
-    shipping_name: "Alex Customer",
-    shipping_phone: "+256700000000",
-    shipping_city_district: "Wakiso, Entebbe",
-    shipping_address: "12 Market Road",
-    notes: "Call on arrival",
-    district: "Wakiso",
-    city: "Entebbe",
-  },
+const payment: Payment = {
+  id: 99,
+  order: 42,
+  order_status: "PAID",
+  order_expires_at: null,
+  method: "pesapal",
+  amount: "145000.00",
+  currency: "UGX",
+  status: "PAID",
+  gateway_reference: "PAW-42-ref",
+  gateway_transaction_id: "track-99",
+  confirmation_code: "CONF123",
+  payment_channel: "MtnUganda",
+  payment_url: "",
+  paid_at: "2026-11-29T08:30:00Z",
+  created_at: "2026-11-29T08:15:00Z",
 };
 
-function renderReceipt(state: unknown = receiptState) {
+function renderReceipt(path = "/customer/receipt/42") {
   return render(
-    <MemoryRouter
-      initialEntries={[
-        {
-          pathname: "/customer/receipt",
-          state,
-        },
-      ]}
-    >
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/customer/receipt" element={<CustomerReceiptPage />} />
         <Route
-          path="/customer/tracking"
-          element={<CustomerDeliveryTrackingPage />}
+          path="/customer/receipt/:orderId"
+          element={<CustomerReceiptPage />}
         />
       </Routes>
     </MemoryRouter>,
@@ -81,35 +50,7 @@ function renderReceipt(state: unknown = receiptState) {
 }
 
 beforeEach(() => {
-  vi.mocked(useCart).mockReturnValue({
-    cartItems: [
-      makeCartItem(),
-      makeCartItem({
-        id: 2,
-        item_type: "product",
-        product_id: 15,
-        pet_id: null,
-        name: "Travel Bowl",
-        business_name: "Paw Supplies",
-        unit_price: "12500.00",
-        quantity: 2,
-        line_total: "25000.00",
-        max_quantity: 10,
-      }),
-    ],
-    addToCart: vi.fn(),
-    addPetToCart: vi.fn(),
-    updateQuantity: vi.fn(),
-    removeFromCart: vi.fn(),
-    clearCart: vi.fn(),
-    refreshCart: vi.fn(),
-    cartCount: 3,
-    cartTotal: "145000.00",
-    hasUnavailableItems: false,
-    loading: false,
-    error: null,
-    clearError: vi.fn(),
-  });
+  vi.mocked(getPaymentStatus).mockResolvedValue(payment);
 });
 
 afterEach(() => {
@@ -118,54 +59,106 @@ afterEach(() => {
 });
 
 describe("CustomerReceiptPage", () => {
-  it("renders a demo receipt with separated items, totals, and delivery details", () => {
+  it("renders a conventional receipt from a fresh backend-confirmed payment", async () => {
     renderReceipt();
 
     expect(
-      screen.getByRole("heading", { name: "Order Confirmation" }),
-    ).toBeTruthy();
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Payment Receipt",
+      }),
+    ).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Frontend demonstration only. No order was submitted and no payment was processed or verified.",
-      ),
-    ).toBeTruthy();
-    expect(screen.getByText("DEMO-ORDER-ONLY")).toBeTruthy();
-    expect(screen.getByText("Airtel Money")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Pet Sales" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Merchandise" })).toBeTruthy();
-    expect(screen.getByText("Milo")).toBeTruthy();
-    expect(screen.getByText("Travel Bowl")).toBeTruthy();
-    expect(screen.getAllByText("UGX 120,000.00")).toHaveLength(2);
-    expect(screen.getAllByText("UGX 25,000.00")).toHaveLength(2);
-    expect(screen.getByText("UGX 145,000.00")).toBeTruthy();
-    expect(screen.getByText("Alex Customer")).toBeTruthy();
-    expect(screen.getByText("Wakiso")).toBeTruthy();
-    expect(screen.getByText("Entebbe")).toBeTruthy();
-    expect(screen.getByText("Not processed")).toBeTruthy();
-
+      screen.getAllByRole("heading", { name: "Payment Receipt" }),
+    ).toHaveLength(1);
+    expect(screen.getAllByText("PAWDIGREE PET STORE")).toHaveLength(2);
+    expect(screen.getByText("PAW-42-ref")).toBeInTheDocument();
+    expect(screen.getByText("PAID / CONFIRMED")).toBeInTheDocument();
+    expect(screen.getByText("Pesapal")).toBeInTheDocument();
+    expect(screen.getByText("track-99")).toBeInTheDocument();
+    expect(screen.getByText("CONF123")).toBeInTheDocument();
+    expect(screen.getByText("MtnUganda")).toBeInTheDocument();
+    expect(screen.getByText(/145,000\.00/)).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Continue Shopping/ }).getAttribute("href"),
-    ).toBe("/merchandise");
+      screen.getByText(/verified by Pawdigree's backend/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("#42")).not.toBeInTheDocument();
+    expect(getPaymentStatus).toHaveBeenCalledWith(42);
+    expect(
+      screen.getByRole("link", { name: /Continue to Order Tracking/ }),
+    ).toHaveAttribute("href", "/customer/tracking/42");
   });
 
-  it("prepares tracking navigation and handles missing receipt state", () => {
+  it.each(["PENDING", "FAILED"] as const)(
+    "does not render a receipt for %s payment",
+    async (status) => {
+      vi.mocked(getPaymentStatus).mockResolvedValue({
+        ...payment,
+        status,
+      });
+
+      renderReceipt();
+
+      expect(
+        await screen.findByRole("heading", { name: "No receipt yet" }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(status)).toBeInTheDocument();
+      expect(screen.queryByText("PAW-42-ref")).not.toBeInTheDocument();
+    },
+  );
+
+  it("omits optional transaction details when the backend leaves them empty", async () => {
+    vi.mocked(getPaymentStatus).mockResolvedValue({
+      ...payment,
+      gateway_transaction_id: "",
+      confirmation_code: "",
+      payment_channel: "",
+    });
+
     renderReceipt();
 
-    fireEvent.click(screen.getByRole("link", { name: /Track My Order/ }));
     expect(
-      screen.getByRole("heading", { name: "Track Your Order" }),
-    ).toBeTruthy();
-    expect(screen.getByText("DEMO-ORDER-ONLY")).toBeTruthy();
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Payment Receipt",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Transaction information")).not.toBeInTheDocument();
+    expect(screen.queryByText("track-99")).not.toBeInTheDocument();
+    expect(screen.queryByText("CONF123")).not.toBeInTheDocument();
+    expect(screen.queryByText("MtnUganda")).not.toBeInTheDocument();
+  });
 
-    cleanup();
-    renderReceipt(null);
+  it("rejects a payment response that belongs to a different order", async () => {
+    vi.mocked(getPaymentStatus).mockResolvedValue({
+      ...payment,
+      order: 43,
+    });
+
+    renderReceipt();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Payment could not be verified",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("PAW-42-ref")).not.toBeInTheDocument();
+  });
+
+  it("does not display receipt content on the legacy route without an order ID", () => {
+    renderReceipt("/customer/receipt");
+
     expect(
       screen.getByRole("heading", {
-        name: "Demo confirmation data is unavailable",
+        name: "A confirmed receipt is not available",
       }),
-    ).toBeTruthy();
+    ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: /Return to Checkout/ }).getAttribute("href"),
-    ).toBe("/customer/checkout");
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Payment Receipt",
+      }),
+    ).toBeInTheDocument();
+    expect(getPaymentStatus).not.toHaveBeenCalled();
   });
 });

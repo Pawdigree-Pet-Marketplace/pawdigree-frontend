@@ -8,8 +8,6 @@ export type PaymentStatus =
   | "REFUND_REQUIRED"
   | "REFUNDED";
 
-export type SandboxPaymentResult = "success" | "failed";
-
 export interface PaymentMethodsResponse {
   methods: string[];
   currency: string;
@@ -24,9 +22,28 @@ export interface Payment {
   amount: string;
   currency: string;
   status: PaymentStatus;
+  gateway_reference: string;
+  gateway_transaction_id: string;
+  confirmation_code: string;
+  payment_channel: string;
   payment_url: string;
   paid_at: string | null;
   created_at: string;
+}
+
+export type SandboxPaymentResult = "success" | "failed";
+
+const paymentStatuses: PaymentStatus[] = [
+  "PENDING",
+  "PAID",
+  "FAILED",
+  "REFUND_REQUIRED",
+  "REFUNDED",
+];
+
+function isPaymentStatus(value: unknown): value is PaymentStatus {
+  return typeof value === "string" &&
+    paymentStatuses.some((status) => status === value);
 }
 
 function getPaymentsUrl(endpoint: string): string {
@@ -76,12 +93,56 @@ async function handlePaymentResponse(
     !data ||
     typeof data !== "object" ||
     !("id" in data) ||
-    !("status" in data)
+    typeof data.id !== "number" ||
+    !("order" in data) ||
+    typeof data.order !== "number" ||
+    !("order_status" in data) ||
+    typeof data.order_status !== "string" ||
+    !("order_expires_at" in data) ||
+    !(typeof data.order_expires_at === "string" || data.order_expires_at === null) ||
+    !("method" in data) ||
+    typeof data.method !== "string" ||
+    !("amount" in data) ||
+    typeof data.amount !== "string" ||
+    !("currency" in data) ||
+    typeof data.currency !== "string" ||
+    !("status" in data) ||
+    !isPaymentStatus(data.status) ||
+    !("gateway_reference" in data) ||
+    typeof data.gateway_reference !== "string" ||
+    !("gateway_transaction_id" in data) ||
+    typeof data.gateway_transaction_id !== "string" ||
+    !("confirmation_code" in data) ||
+    typeof data.confirmation_code !== "string" ||
+    !("payment_channel" in data) ||
+    typeof data.payment_channel !== "string" ||
+    !("payment_url" in data) ||
+    typeof data.payment_url !== "string" ||
+    !("paid_at" in data) ||
+    !(typeof data.paid_at === "string" || data.paid_at === null) ||
+    !("created_at" in data) ||
+    typeof data.created_at !== "string"
   ) {
     throw new Error("The backend returned an invalid payment response.");
   }
 
-  return data as Payment;
+  return {
+    id: data.id,
+    order: data.order,
+    order_status: data.order_status,
+    order_expires_at: data.order_expires_at,
+    method: data.method,
+    amount: data.amount,
+    currency: data.currency,
+    status: data.status,
+    gateway_reference: data.gateway_reference,
+    gateway_transaction_id: data.gateway_transaction_id,
+    confirmation_code: data.confirmation_code,
+    payment_channel: data.payment_channel,
+    payment_url: data.payment_url,
+    paid_at: data.paid_at,
+    created_at: data.created_at,
+  };
 }
 
 // GET /api/payments/methods/
@@ -101,7 +162,11 @@ export async function getPaymentMethods(): Promise<PaymentMethodsResponse> {
     typeof data !== "object" ||
     !("methods" in data) ||
     !Array.isArray(data.methods) ||
-    !("currency" in data)
+    !("currency" in data) ||
+    !data.methods.every(
+      (method): method is string => typeof method === "string",
+    ) ||
+    typeof data.currency !== "string"
   ) {
     throw new Error("The backend returned invalid payment methods.");
   }
@@ -142,11 +207,15 @@ export async function getPaymentStatus(
   return handlePaymentResponse(response);
 }
 
-// POST /api/payments/sandbox/simulate/
+// POST /api/payments/sandbox/simulate/ (development sandbox only)
 export async function simulateSandboxPayment(
   reference: string,
   result: SandboxPaymentResult,
 ): Promise<Payment> {
+  if (!reference.trim()) {
+    throw new Error("A payment reference is required for sandbox simulation.");
+  }
+
   const response = await customerAuthenticatedFetch(
     getPaymentsUrl("/sandbox/simulate/"),
     {
@@ -154,10 +223,7 @@ export async function simulateSandboxPayment(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        reference,
-        result,
-      }),
+      body: JSON.stringify({ reference, result }),
     },
   );
 

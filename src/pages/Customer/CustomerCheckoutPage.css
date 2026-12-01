@@ -143,7 +143,18 @@
 .customer-checkout-section-heading > svg {
   flex: 0 0 auto;
   margin-top: 2px;
-  color: #216c68;
+  color: #fb8665;
+}
+
+.customer-checkout-profile-note {
+  margin: -8px 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid #fb8665;
+  border-radius: 0 8px 8px 0;
+  background: #fff7f2;
+  color: #555e5b;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .customer-checkout-section-heading h2,
@@ -250,9 +261,10 @@
 }
 
 .customer-checkout-actions {
-  display: grid;
-  grid-template-columns: 1fr 1.25fr;
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
   margin-top: 4px;
 }
 
@@ -262,14 +274,17 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 46px;
-  padding: 11px 15px;
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px 15px;
   border-radius: 9px;
   font-family: "Nunito", sans-serif;
   font-size: 13px;
   font-weight: 800;
   text-align: center;
   text-decoration: none;
+  white-space: normal;
 }
 
 .customer-checkout-back-link {
@@ -493,10 +508,6 @@
   .customer-checkout-form-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-  }
-
-  .customer-checkout-actions {
-    grid-template-columns: 1fr;
   }
 
   .customer-checkout-summary {

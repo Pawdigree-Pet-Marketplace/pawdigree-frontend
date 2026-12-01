@@ -152,8 +152,8 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 42px;
-  padding: 9px 16px;
+  min-height: 44px;
+  padding: 10px 15px;
   border: 1px solid #dce5df;
   border-radius: 9px;
   background: #fff;
@@ -210,11 +210,24 @@
 }
 
 .customer-cart-items-heading h2 {
+  position: relative;
   margin: 0;
+  padding-left: 11px;
   color: #2c302f;
   font-family: "Fredoka", sans-serif;
   font-size: 21px;
   font-weight: 600;
+}
+
+.customer-cart-items-heading h2::before {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: #fb8665;
+  content: "";
 }
 
 .customer-cart-items-heading p {
@@ -386,21 +399,21 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 4px;
-  border: 1px solid #e7e5de;
-  border-radius: 7px;
-  background: #fbfaf7;
+  padding: 2px;
+  border: 1px solid #f3c1b2;
+  border-radius: 9px;
+  background: #fff8f5;
 }
 
 .customer-cart-quantity button {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 34px;
+  height: 34px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: 7px;
   background: transparent;
   color: #216c68;
   cursor: pointer;
@@ -425,9 +438,9 @@
 }
 
 .customer-cart-quantity > span {
-  min-width: 17px;
-  color: #2c302f;
-  font-size: 12px;
+  min-width: 22px;
+  color: #a65337;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
 }
@@ -483,9 +496,16 @@
   white-space: nowrap;
 }
 
+.customer-cart-category-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 10px;
+}
+
 .customer-cart-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
 }
 
@@ -494,12 +514,12 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 42px;
-  padding: 8px 12px;
-  border: 1px solid #f0c4b8;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #f3c1b2;
   border-radius: 9px;
-  background: #fff;
-  color: #b44f3c;
+  background: #fff8f5;
+  color: #a65337;
   font-family: inherit;
   font-size: 13px;
   font-weight: 800;
@@ -579,15 +599,16 @@
 }
 
 .customer-cart-summary .customer-cart-button {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  width: fit-content;
+  max-width: 100%;
   min-height: 44px;
   margin-top: 13px;
-  padding: 10px 14px;
+  padding: 10px 15px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 9px;
   background: #216c68;
   color: #fff;
   font-family: "Nunito", sans-serif;
@@ -609,17 +630,19 @@
 
 .customer-cart-guest-checkout {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
   margin-top: 13px;
 }
 
 .customer-cart-guest-checkout p {
+  flex: 1 0 100%;
   margin: 0;
   color: #68716d;
   font-size: 12px;
   line-height: 1.5;
-  text-align: center;
+  text-align: left;
 }
 
 .customer-cart-summary .customer-cart-guest-checkout .customer-cart-button {
@@ -627,17 +650,25 @@
 }
 
 .customer-cart-register-link {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #dce5df;
+  border-radius: 9px;
+  background: #fff;
   color: #216c68;
   font-size: 13px;
   font-weight: 800;
-  text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 
 .customer-cart-register-link:hover {
+  border-color: #b9d0c9;
+  background: #f3f7f3;
   color: #185652;
-  text-decoration: underline;
 }
 
 @media (max-width: 1150px) {
@@ -742,8 +773,8 @@
   .customer-cart-remove {
     grid-area: remove;
     justify-self: end;
-    width: 30px;
-    height: 30px;
+    width: 36px;
+    height: 36px;
   }
 
   .customer-cart-remove span {
@@ -757,8 +788,9 @@
   .customer-cart-clear-button,
   .customer-cart-continue-link {
     min-width: 0;
-    padding: 8px 6px;
-    font-size: 12px;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 13px;
   }
 }
 
