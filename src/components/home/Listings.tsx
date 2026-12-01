@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_QUERY } from '../../data/pets'
 import { fetchPets } from '../../services/petsApi'
-import { customerAuthenticatedFetch } from '../../services/customerAuthenticatedFetch'
-import useSession from '../../hooks/useSession'
+import { useFavourites } from '../../hooks/useFavourites'
 import useScrollReveal from '../../hooks/useScrollReveal'
 import { HeartIcon } from '../icons'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import type { PublicPet } from '../../data/pets'
 import './Listings.css'
 
@@ -32,13 +31,9 @@ function PetListingImage({ pet }: { pet: PublicPet }) {
 }
 
 export default function Listings() {
-  const isCustomerSignedIn = useSession('CUSTOMER')
-  const location = useLocation()
-  const navigate = useNavigate()
+  const { ids: favourites, toggle } = useFavourites()
   const [pets, setPets] = useState<PublicPet[]>([])
   const listingsRef = useScrollReveal<HTMLDivElement>(pets)
-  const [favourites, setFavourites] = useState<number[]>([])
-  const customerFavourites = isCustomerSignedIn ? favourites : []
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [retryCount, setRetryCount] = useState(0)
   const [pendingPet, setPendingPet] = useState<number | null>(null)
@@ -57,35 +52,11 @@ export default function Listings() {
     return () => { cancelled = true }
   }, [retryCount])
 
-  useEffect(() => {
-    let cancelled = false
-    if (!isCustomerSignedIn) return
-    customerAuthenticatedFetch('/api/favourites/ids/')
-      .then(async (response) => {
-        if (!response.ok) throw new Error('Could not load favourites')
-        return response.json() as Promise<number[]>
-      })
-      .then((ids) => { if (!cancelled) setFavourites(ids) })
-      .catch(() => { if (!cancelled) setFavourites([]) })
-    return () => { cancelled = true }
-  }, [isCustomerSignedIn])
-
   const toggleFavourite = async (petId: number) => {
-    if (!isCustomerSignedIn) {
-      navigate('/login', { state: { from: location } })
-      return
-    }
     if (pendingPet !== null) return
     setPendingPet(petId)
-    const isFavourite = customerFavourites.includes(petId)
     try {
-      const response = await customerAuthenticatedFetch(`/api/favourites/${petId}/`, {
-        method: isFavourite ? 'DELETE' : 'PUT',
-      })
-      if (!response.ok) throw new Error('Could not update favourite')
-      setFavourites((current) => isFavourite
-        ? current.filter((id) => id !== petId)
-        : [...current, petId])
+      await toggle(petId)
     } catch {
       // Keep the current state when the API request fails.
     } finally {
@@ -123,7 +94,7 @@ export default function Listings() {
           <p>No pet listings are available right now.</p>
         ) : pets.map((pet, index) => {
           const age = pet.age < 12 ? `${pet.age} months` : `${Math.floor(pet.age / 12)} ${Math.floor(pet.age / 12) === 1 ? 'year' : 'years'}`
-          const isFavourite = customerFavourites.includes(pet.pet_id)
+          const isFavourite = favourites.includes(pet.pet_id)
           return (
           <article
             key={pet.pet_id}

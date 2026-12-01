@@ -1,7 +1,7 @@
 
 import { useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { ShoppingBag, Store, Eye } from "lucide-react";
+import { ShoppingBag, Store, Eye, Heart } from "lucide-react";
 import type { Product } from "../../data/merchandise";
 import AddToCartButton from "../cart/AddToCartButton";
 import "./MerchCard.css";
@@ -36,9 +36,11 @@ function ProductImage({ product }: { product: Product }) {
 interface MerchCardProps {
   product: Product;
   index?: number;
+  isFavourite?: boolean;
+  onToggleFavourite?: (id: number) => void | Promise<void>;
 }
 
-export default function MerchCard({ product, index = 0 }: MerchCardProps) {
+export default function MerchCard({ product, index = 0, isFavourite = false, onToggleFavourite }: MerchCardProps) {
   const inStock = product.is_available;
   const hasPrice = product.price !== null && product.price !== "";
 
@@ -56,6 +58,18 @@ export default function MerchCard({ product, index = 0 }: MerchCardProps) {
     >
       <div className="merch-card__media">
         <ProductImage product={product} />
+
+        {onToggleFavourite && (
+          <button
+            type="button"
+            className={`merch-card__fav${isFavourite ? " is-fav" : ""}`}
+            aria-label={isFavourite ? `Remove ${product.name} from favourites` : `Save ${product.name} to favourites`}
+            aria-pressed={isFavourite}
+            onClick={() => void onToggleFavourite(product.id)}
+          >
+            <Heart size={18} fill={isFavourite ? "currentColor" : "none"} aria-hidden="true" />
+          </button>
+        )}
 
         {product.category_name && (
           <span className="merch-card__chip">

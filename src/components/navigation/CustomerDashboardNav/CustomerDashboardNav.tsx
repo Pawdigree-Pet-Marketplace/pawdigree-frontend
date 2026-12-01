@@ -7,6 +7,7 @@ import {
   ClipboardList,
   Stethoscope,
   HeartHandshake,
+  Heart,
   BookOpen,
   CalendarDays,
   Menu,
@@ -36,6 +37,7 @@ const navigationItems = [
   { label: "My Bookings", href: "/customer/bookings", Icon: CalendarDays },
   { label: "Pet Services", href: "/services", Icon: Stethoscope },
   { label: "Adoption", href: "/customer/adoption", Icon: HeartHandshake },
+  { label: "Favourites", href: "/customer/favourites", Icon: Heart },
 ];
 
 export default function CustomerDashboardNav() {
@@ -73,6 +75,8 @@ export default function CustomerDashboardNav() {
         return pathname === "/pets" && isAdoption;
       case "Notifications":
         return pathname === "/customer/notifications";
+      case "Favourites":
+        return pathname === "/customer/favourites" || pathname === "/favourites";
       default:
         return false;
     }

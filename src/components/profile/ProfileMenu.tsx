@@ -15,7 +15,7 @@ const items = [
   { label: 'My orders', icon: ShoppingBag, path: '/customer/orders' },
   { label: 'Adoption applications', icon: FileText },
   { label: 'My bookings', icon: CalendarDays },
-  { label: 'Saved pets', icon: Heart },
+  { label: 'My Favourites', icon: Heart, path: '/customer/favourites' },
   { label: 'Messages', icon: MessageSquare },
   { label: 'Security & password', icon: ShieldCheck },
 ]

@@ -56,7 +56,7 @@ function PetImage({ pet }: { pet: PublicPet }) {
 export interface PetCardProps {
   pet: PublicPet;
   isFav: boolean;
-  onToggleFav: (id: number) => void;
+  onToggleFav: (id: number) => void | Promise<void>;
   index?: number;
   reason?: string;
   variant?: "grid" | "feature";
@@ -77,6 +77,7 @@ export default function PetCard({
   const [addingToCart, setAddingToCart] = useState(false);
   const [addedToCart, setAddedToCart] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [favouriteError, setFavouriteError] = useState("");
 
   const key = speciesKey(pet.species);
   const SpeciesIcon = key ? SPECIES_ICON[key] : PawPrint;
@@ -135,7 +136,10 @@ export default function PetCard({
               ? `Remove ${pet.name} from favourites`
               : `Save ${pet.name} to favourites`
           }
-          onClick={() => onToggleFav(pet.pet_id)}
+          onClick={() => {
+            setFavouriteError("");
+            void Promise.resolve(onToggleFav(pet.pet_id)).catch(() => setFavouriteError("Could not update this favourite. Please try again."));
+          }}
         >
           <Heart
             size={17}
@@ -143,6 +147,7 @@ export default function PetCard({
             aria-hidden="true"
           />
         </button>
+        {favouriteError && <span className="pet-card__fav-error" role="alert">{favouriteError}</span>}
 
         {reason ? (
           <span className="pet-card__ribbon">

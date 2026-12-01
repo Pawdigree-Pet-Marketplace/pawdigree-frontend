@@ -55,6 +55,7 @@ import VendorServiceAvailabilityPage from "./pages/Vendor/VendorServiceAvailabil
 import VendorAdoptionApplicationsPage from "./pages/Vendor/VendorAdoptionApplicationsPage";
 import CustomerAdoptionPage from "./pages/Customer/CustomerAdoptionPage";
 import CustomerNotificationsPage from "./pages/Customer/CustomerNotificationsPage";
+import CustomerFavouritesPage from "./pages/Customer/CustomerFavouritesPage";
 import VendorNotificationsPage from "./pages/Vendor/VendorNotificationsPage";
 import VendorChangeRequests from "./pages/Vendor/VendorChangeRequests";
 import VendorMerchandisePage from "./pages/Vendor/VendorMerchandisePage";
@@ -87,6 +88,7 @@ function App() {
       />
       {/* Public pages use customer navigation when a customer is signed in. */}
       <Route element={<CustomerAwareLayout />}>
+        <Route path="/favourites" element={<CustomerFavouritesPage />} />
         <Route path="/explore-pets" element={<ExplorePets />} />
         <Route path="/merchandise" element={<MerchandisePage />} />
         <Route path="/services" element={<ServicesPage />} />
@@ -161,6 +163,14 @@ function App() {
         element={
           <ProtectedRoute role="CUSTOMER">
             <CustomerNotificationsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/customer/favourites"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <Navigate to="/favourites" replace />
           </ProtectedRoute>
         }
       />

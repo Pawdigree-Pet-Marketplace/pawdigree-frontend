@@ -62,6 +62,9 @@ function renderSection() {
 }
 
 beforeEach(() => {
+  localStorage.clear()
+  sessionStorage.clear()
+  window.dispatchEvent(new StorageEvent('storage', { key: 'pawdigree:favourites' }))
   sessionState.customerSignedIn = false
   TestIntersectionObserver.instances = []
   vi.stubGlobal('IntersectionObserver', TestIntersectionObserver)
@@ -188,14 +191,15 @@ describe('homepage pet listings', () => {
     expect(await screen.findByRole('heading', { name: 'Explore Pets' })).toBeInTheDocument()
   })
 
-  it('keeps the existing anonymous favourite behaviour and opens sign in', async () => {
+  it('saves anonymous favourites locally and reflects the heart state', async () => {
     vi.mocked(fetchPets).mockResolvedValue({ count: 1, results: [pet(1)] })
 
     renderSection()
 
     fireEvent.click(await screen.findByRole('button', { name: /save buddy 1 to favourites/i }))
 
-    expect(await screen.findByRole('heading', { name: 'Customer login' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /remove buddy 1 from favourites/i })).toHaveAttribute('aria-pressed', 'true')
+    expect(JSON.parse(localStorage.getItem('pawdigree:favourites') ?? '[]')).toEqual([1])
   })
 
   it('shows the image placeholder when a pet has no saved image', async () => {
