@@ -1,9 +1,8 @@
-import { useId, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
 import { MapPin, SlidersHorizontal, Store, X } from "lucide-react";
 import Button from "../common/Button";
 import Typeahead from "../common/Typeahead";
 import {
-  POPULAR_LOCATIONS,
   SORT_OPTIONS,
   SPECIES,
   type PetFilters as Filters,
@@ -12,6 +11,7 @@ import {
   type Suggestion,
   type SuggestionKind,
 } from "../../data/pets";
+import { fetchPetLocations } from "../../services/petsApi";
 import { SPECIES_ICON } from "./speciesIcons";
 import "./speciesColors.css";
 import "./PetFilters.css";
@@ -53,6 +53,38 @@ export default function PetFilters({
 }: PetFiltersProps) {
   const uid = useId();
   const [locationInput, setLocationInput] = useState("");
+  const [availableLocations, setAvailableLocations] = useState<string[]>([]);
+  const [locationsLoading, setLocationsLoading] = useState(true);
+  const [locationsError, setLocationsError] = useState("");
+
+  const loadLocations = useCallback(async (showLoading: boolean) => {
+    if (showLoading) setLocationsLoading(true);
+    setLocationsError("");
+    try {
+      setAvailableLocations(await fetchPetLocations());
+    } catch {
+      setLocationsError("Available towns could not load. Please try again.");
+    } finally {
+      if (showLoading) setLocationsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => { void loadLocations(true); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadLocations]);
+
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") void loadLocations(false);
+    };
+    window.addEventListener("focus", refreshWhenVisible);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    return () => {
+      window.removeEventListener("focus", refreshWhenVisible);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [loadLocations]);
 
   function set<K extends keyof Filters>(key: K, value: Filters[K]) {
     setDraft({ ...draft, [key]: value });
@@ -220,9 +252,9 @@ export default function PetFilters({
           <div
             className="pet-filters__popular"
             role="group"
-            aria-label="Popular locations"
+            aria-label="Available pet locations"
           >
-            {POPULAR_LOCATIONS.map((loc) => {
+            {availableLocations.map((loc) => {
               const on = draft.locations.some(
                 (l) => l.toLowerCase() === loc.toLowerCase(),
               );
@@ -239,6 +271,18 @@ export default function PetFilters({
               );
             })}
           </div>
+          {locationsLoading && (
+            <p className="pet-filters__hint" role="status">Loading available towns…</p>
+          )}
+          {locationsError && (
+            <div className="pet-filters__location-error" role="alert">
+              <span>{locationsError}</span>
+              <button type="button" onClick={() => void loadLocations(true)}>Retry</button>
+            </div>
+          )}
+          {!locationsLoading && !locationsError && availableLocations.length === 0 && (
+            <p className="pet-filters__hint" role="status">No towns with public pets are available yet.</p>
+          )}
         </div>
 
         <div className="pet-filters__group">

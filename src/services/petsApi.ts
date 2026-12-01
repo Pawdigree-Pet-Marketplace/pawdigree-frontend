@@ -4,7 +4,7 @@
  *
  * Live endpoints (all GET, no login):
  *   /pets/public/?search=&breed=&gender=&listing_type=&age_min=&age_max=
- *                &species=dog,cat&vendor=&location=Kampala,Jinja&price_min=&price_max=
+ *                &species=dog,cat&vendor=&location=Town1,Town2&price_min=&price_max=
  *                &sort=&page=&page_size=12              -> { count, next, previous, results: PublicPet[] }
  *   /pets/public/{id}/                                    -> PublicPet (used by the detail page)
  *   /pets/public/locations/                               -> string[]  (towns that have pets)
@@ -99,17 +99,39 @@ export async function fetchTrendingSearches(): Promise<TrendingSearch[]> {
   return apiRequest<TrendingSearch[]>("/pets/trending-searches/");
 }
 
-let locationsCache: Promise<string[]> | null = null;
+const LOCATION_CACHE_TTL_MS = 5 * 60 * 1000;
+let locationsCache: { towns: string[]; fetchedAt: number } | null = null;
+let locationsRequest: Promise<string[]> | null = null;
 
-/** Towns that currently have pets (fetched once, A to Z). */
-function fetchLocations(): Promise<string[]> {
-  if (!locationsCache) {
-    locationsCache = apiRequest<string[]>("/pets/public/locations/").catch((err) => {
-      locationsCache = null; // try again next time
-      throw err;
-    });
+/** Towns with public pets; cached briefly and refreshed after the TTL. */
+export async function fetchPetLocations(options: { refresh?: boolean } = {}): Promise<string[]> {
+  if (locationsRequest) return locationsRequest;
+  if (
+    !options.refresh &&
+    locationsCache &&
+    Date.now() - locationsCache.fetchedAt < LOCATION_CACHE_TTL_MS
+  ) {
+    return locationsCache.towns;
   }
-  return locationsCache;
+
+  const request = apiRequest<string[]>("/pets/public/locations/").then((response) => {
+    if (!Array.isArray(response)) {
+      throw new Error("The locations service returned an unexpected response.");
+    }
+    const towns = response
+      .filter((town): town is string => typeof town === "string")
+      .map((town) => town.trim())
+      .filter(Boolean);
+    locationsCache = { towns, fetchedAt: Date.now() };
+    return towns;
+  });
+
+  locationsRequest = request;
+  try {
+    return await request;
+  } finally {
+    if (locationsRequest === request) locationsRequest = null;
+  }
 }
 
 /**
@@ -136,7 +158,7 @@ export async function fetchSuggestions(q: string, kinds: SuggestionKind[]): Prom
     take("breed", SPECIES.map((s) => ({ label: s.plural, hint: "Species" })));
   }
   if (kinds.includes("location")) {
-    const towns = await fetchLocations();
+    const towns = await fetchPetLocations();
     take("location", towns.map((label) => ({ label })));
   }
   return out;

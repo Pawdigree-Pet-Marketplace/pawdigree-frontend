@@ -10,7 +10,7 @@ afterEach(() => apiRequestMock.mockReset());
 describe("fetchGlobalSuggestions", () => {
   it("queries all public resources in parallel and normalizes list and paged responses", async () => {
     apiRequestMock.mockImplementation((path: string) => {
-      if (path.startsWith("/businesses/")) return Promise.resolve([{ id: "business-uuid", name: "Ari Havens", city_district: "Kampala", logo: "/media/ari.png" }]);
+      if (path.startsWith("/businesses/")) return Promise.resolve([{ id: "business-uuid", slug: "ari-havens", name: "Ari Havens", city_district: "Kampala", logo: "/media/ari.png" }]);
       if (path.startsWith("/pets/")) return Promise.resolve({ count: 1, results: [{ pet_id: 12, name: "Ari", breed: "Mixed breed", business_name: "Ari Havens", images: [{ image: "/media/ari-pet.jpg", is_primary: true }] }] });
       if (path.startsWith("/products/")) return Promise.resolve({ results: [{ id: 9, name: "Ari collar", price: "25000.00", business_name: "Ari Havens", main_image: "https://cdn.test/collar.jpg" }] });
       return Promise.resolve({ count: 1, results: [{ service_id: 4, name: "Ari grooming", service_type: "Grooming", business_name: "Ari Havens", image: "/media/grooming.jpg" }] });
@@ -27,7 +27,7 @@ describe("fetchGlobalSuggestions", () => {
     ]));
     expect(suggestions.suggestions.map(({ kind }) => kind)).toEqual(["business", "pet", "product", "service"]);
     expect(suggestions.suggestions.map(({ href }) => href)).toEqual([
-      "/vendors/business-uuid", "/pets/12", "/merchandise/9", "/services/4",
+      "/vendors/ari-havens", "/pets/12", "/merchandise/9", "/services/4",
     ]);
     expect(suggestions.suggestions[0]).toMatchObject({ label: "Ari Havens", hint: "Kampala", image: "https://api.pawdigree.test/media/ari.png" });
     expect(suggestions.suggestions[1]).toMatchObject({ label: "Ari", hint: "Mixed breed · Ari Havens", image: "https://api.pawdigree.test/media/ari-pet.jpg" });

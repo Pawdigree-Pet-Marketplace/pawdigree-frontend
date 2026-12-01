@@ -1,14 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
 import {
   cleanup,
   fireEvent,
   render as rtlRender,
   screen,
+  within,
   waitFor,
 } from "@testing-library/react";
 import ExplorePets from "./ExplorePets";
 import {
   fetchFeatured,
+  fetchPetLocations,
   fetchPets,
   fetchSuggestions,
   fetchTrendingSearches,
@@ -31,6 +34,7 @@ function render(ui: React.ReactNode) {
 
 vi.mock("../../services/petsApi", () => ({
   fetchPets: vi.fn(),
+  fetchPetLocations: vi.fn(),
   fetchFeatured: vi.fn(),
   fetchTrendingSearches: vi.fn(),
   fetchSuggestions: vi.fn(),
@@ -96,6 +100,7 @@ beforeEach(() => {
   localStorage.clear();
 
   vi.mocked(fetchPets).mockResolvedValue({ count: 2, results: [rex, amber] });
+  vi.mocked(fetchPetLocations).mockResolvedValue(["Kampala", "Entebbe"]);
   vi.mocked(fetchFeatured).mockResolvedValue([]);
   vi.mocked(fetchTrendingSearches).mockResolvedValue([]);
   vi.mocked(fetchSuggestions).mockResolvedValue([]);
@@ -220,6 +225,63 @@ describe("ExplorePets page", () => {
         expect.objectContaining({ page: 2 }),
       ),
     );
+  });
+
+  it("combines locations with search, resets pagination, and clears back to all pets", async () => {
+    const user = userEvent.setup();
+    vi.mocked(fetchPets).mockImplementation(async (query) => ({
+      count: query.locations.length ? 4 : 30,
+      results: [rex, amber],
+    }));
+    rtlRender(
+      <MemoryRouter initialEntries={["/explore-pets?search=Rex&page=2"]}>
+        <ExplorePets />
+        <RouteSearch />
+      </MemoryRouter>,
+    );
+    await screen.findByRole("heading", { name: "Rex" });
+    expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
+    expect(document.querySelector(".pager__status")).toHaveTextContent("of 3");
+
+    const filterForm = document.getElementById("pet-filters") as HTMLFormElement;
+    const towns = within(filterForm).getByRole("group", { name: "Available pet locations" });
+    await user.click(within(towns).getByRole("button", { name: "Kampala" }));
+    await user.click(within(filterForm).getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "Rex", locations: ["Kampala"], page: 1 }),
+    ));
+    expect(screen.getByTestId("route-search")).toHaveTextContent("search=Rex");
+
+    await user.click(within(filterForm).getByRole("button", { name: "Clear all" }));
+    await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "", locations: [], page: 1 }),
+    ));
+    expect(screen.getByRole("heading", { name: "All pets" })).toBeInTheDocument();
+  });
+
+  it("applies multiple selected towns in one pet query", async () => {
+    const user = userEvent.setup();
+    const kampalaPet = makePet({ pet_id: 3, name: "Kampala Rex", location: "Kampala" });
+    const entebbePet = makePet({ pet_id: 4, name: "Entebbe Amber", location: "Entebbe" });
+    vi.mocked(fetchPets).mockImplementation(async (query) => ({
+      count: query.locations.length ? 2 : 4,
+      results: query.locations.length ? [kampalaPet, entebbePet] : [rex, amber],
+    }));
+    render(<ExplorePets />);
+    await screen.findByRole("heading", { name: "Rex" });
+
+    const filterForm = document.getElementById("pet-filters") as HTMLFormElement;
+    const towns = within(filterForm).getByRole("group", { name: "Available pet locations" });
+    await user.click(within(towns).getByRole("button", { name: "Kampala" }));
+    await user.click(within(towns).getByRole("button", { name: "Entebbe" }));
+    await user.click(within(filterForm).getByRole("button", { name: "Apply filters" }));
+
+    await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ locations: ["Kampala", "Entebbe"], page: 1 }),
+    ));
+    expect(await screen.findByRole("heading", { name: "Kampala Rex" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Entebbe Amber" })).toBeInTheDocument();
   });
 
   it("saves a pet to favourites and remembers it", async () => {

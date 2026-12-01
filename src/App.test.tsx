@@ -71,7 +71,7 @@ vi.mock("./pages/Customer/CustomerVendorProfilePage", async () => {
   const { useParams: readParams } = await import("react-router-dom");
 
   return {
-    default: () => <main><h1>Vendor profile route {readParams().id}</h1></main>,
+    default: () => <main><h1>Vendor profile route {readParams().slug}</h1></main>,
   };
 });
 

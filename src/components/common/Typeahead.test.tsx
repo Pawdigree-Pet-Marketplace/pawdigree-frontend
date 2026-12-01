@@ -7,7 +7,7 @@ import type { Suggestion } from "../../data/pets";
 import Typeahead from "./Typeahead";
 
 const suggestions: Suggestion[] = [
-  { kind: "business", label: "Ari Havens", hint: "Kampala", image: "/business.png", href: "/vendors/business-uuid" },
+  { kind: "business", label: "Ari Havens", hint: "Kampala", image: "/business.png", href: "/vendors/ari-havens" },
   { kind: "pet", label: "Ari", hint: "Mixed breed", image: "/pet.png", href: "/pets/12" },
   { kind: "product", label: "Ari collar", hint: "UGX 25,000", image: "/product.png", href: "/merchandise/9" },
   { kind: "service", label: "Ari grooming", hint: "Grooming", image: "/service.png", href: "/services/4" },
@@ -69,7 +69,7 @@ describe("Typeahead marketplace behavior", () => {
     expect(document.querySelector(".ta__match")).toHaveTextContent("Ari");
 
     await user.keyboard("{ArrowDown}{Enter}");
-    expect(screen.getByTestId("location")).toHaveTextContent("/vendors/business-uuid");
+    expect(screen.getByTestId("location")).toHaveTextContent("/vendors/ari-havens");
   });
 
   it("renders each resource type in the same icon, title, detail and thumbnail order", async () => {
@@ -96,7 +96,7 @@ describe("Typeahead marketplace behavior", () => {
   });
 
   it.each([
-    ["Ari Havens", "/vendors/business-uuid", /Ari Havens/],
+    ["Ari Havens", "/vendors/ari-havens", /Ari Havens/],
     ["Ari", "/pets/12", /Mixed breed/],
     ["Ari collar", "/merchandise/9", /Ari collar/],
     ["Ari grooming", "/services/4", /Ari grooming/],

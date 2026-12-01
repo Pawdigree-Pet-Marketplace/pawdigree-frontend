@@ -22,6 +22,7 @@ import { type PublicPet } from "../../data/pets";
 import API_BASE_URL from "../../services/api";
 import { vendorAuthenticatedFetch } from "../../services/vendorAuthenticatedFetch";
 import { fetchPetsByBusiness } from "../../services/petsApi";
+import { fetchPublicBusinessById } from "../../services/publicBusinessesApi";
 
 import "./VendorBusinessProfilePage.css";
 
@@ -493,8 +494,10 @@ function VendorProfileView({
   };
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/vendors/${business.id}`;
     try {
+      if (!business.id) return;
+      const publicBusiness = await fetchPublicBusinessById(String(business.id));
+      const url = `${window.location.origin}/vendors/${encodeURIComponent(publicBusiness.slug)}`;
       if (navigator.share) {
         await navigator.share({
           title: name,

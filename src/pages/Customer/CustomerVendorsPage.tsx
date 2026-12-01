@@ -6,6 +6,7 @@ import "./CustomerVendorsPage.css";
 
 type PublicVendor = {
   id: number | string;
+  slug?: string;
   name: string;
   description?: string | null;
   address?: string | null;
@@ -151,7 +152,7 @@ function CustomerVendorsPage() {
               {visibleVendors.map((vendor) => (
                 <Link
                   className="vendor-card"
-                  to={`/vendors/${encodeURIComponent(vendor.id)}`}
+                  to={`/vendors/${encodeURIComponent(vendor.slug || String(vendor.id))}`}
                   key={vendor.id}
                 >
                   <div className="vendor-card-cover">
