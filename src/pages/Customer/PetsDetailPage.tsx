@@ -15,6 +15,7 @@ import BackButton from "../../components/BackButton/BackButton";
 import { DEFAULT_QUERY, type PublicPet } from "../../data/pets";
 import { useCart } from "../../context/CartContext";
 import { fetchPet, fetchPets } from "../../services/petsApi";
+import { fetchPublicBusinessById } from "../../services/publicBusinessesApi";
 import ReviewsSection from "../../components/reviews/ReviewsSection";
 import { primaryImage } from "../../utils/petUtils";
 import "./PetsDetailPage.css";
@@ -22,6 +23,7 @@ import "./PetsDetailPage.css";
 type Loaded = {
   id: string;
   pet?: PublicPet;
+  vendorSlug?: string;
   similar: PublicPet[];
 };
 
@@ -154,10 +156,18 @@ export default function PetDetailsPage() {
       )
       .catch(() => [] as PublicPet[]);
 
-    Promise.all([petReq, similarReq])
-      .then(([pet, similar]) => {
+    const vendorSlugReq = petReq.then((pet) => {
+      if (pet.business_slug) return pet.business_slug;
+      if (pet.business == null) return undefined;
+      return fetchPublicBusinessById(String(pet.business))
+        .then((business) => business.slug)
+        .catch(() => undefined);
+    });
+
+    Promise.all([petReq, similarReq, vendorSlugReq])
+      .then(([pet, similar, vendorSlug]) => {
         if (!cancelled) {
-          setLoaded({ id: petId, pet, similar });
+          setLoaded({ id: petId, pet, vendorSlug, similar });
         }
       })
       .catch(() => {
@@ -420,7 +430,7 @@ export default function PetDetailsPage() {
                 {pet.business != null && (
                   <Link
                     className="pd-button pd-button-outline pd-vendor-button"
-                    to={`/vendors/${pet.business}`}
+                    to={`/vendors/${encodeURIComponent(current.vendorSlug || String(pet.business))}`}
                   >
                     View Profile
                   </Link>

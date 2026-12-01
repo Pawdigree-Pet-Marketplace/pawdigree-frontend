@@ -23,7 +23,8 @@ export type SortKey =
 /** One pet as returned by GET /api/pets/public/. Fields marked ? may be missing. */
 export interface PublicPet {
   pet_id: number;
-  business?: number | null; // id of the seller's business
+  business?: number | string | null; // UUID or id of the seller's business; keep for internal API requests
+  business_slug?: string;
   business_name?: string; // seller name, shown on the card
   listing_type: ListingType;
   name: string;
@@ -125,9 +126,6 @@ export const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 ];
 
 export const PAGE_SIZE = 12;
-
-/** One-tap location shortcuts shown under the location field. */
-export const POPULAR_LOCATIONS = ["Kampala", "Entebbe", "Jinja", "Mukono"];
 
 export const EMPTY_FILTERS: PetFilters = {
   species: [],

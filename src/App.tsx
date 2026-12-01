@@ -105,7 +105,7 @@ function App() {
         <Route path="/pets" element={<CustomerPetCataloguePage />} />
         <Route path="/pets/:petId" element={<PetsDetailPage />} />
         <Route path="/vendors" element={<CustomerVendorsPage />} />
-        <Route path="/vendors/:id" element={<CustomerVendorProfilePage />} />
+        <Route path="/vendors/:slug" element={<CustomerVendorProfilePage />} />
         <Route
           path="/profile"
           element={

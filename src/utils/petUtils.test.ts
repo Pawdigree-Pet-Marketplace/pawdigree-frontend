@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countWords, formatAge, paramsToQuery } from "./petUtils";
+import { countWords, formatAge, paramsToQuery, queryToParams } from "./petUtils";
 
 describe("formatAge", () => {
   it("labels ages in months as old, including singular month", () => {
@@ -23,5 +23,35 @@ describe("countWords", () => {
 describe("paramsToQuery", () => {
   it("accepts the adoption filter in route-normalized lowercase URLs", () => {
     expect(paramsToQuery("?listing_type=adoption").listingType).toBe("ADOPTION");
+  });
+
+  it("round-trips multiple location filters from the query string", () => {
+    expect(paramsToQuery("?location=Kampala%2CEntebbe").locations).toEqual([
+      "Kampala",
+      "Entebbe",
+    ]);
+  });
+});
+
+describe("queryToParams location filters", () => {
+  it("sends multiple towns comma-separated while retaining other filters", () => {
+    const params = queryToParams({
+      search: "Rex",
+      species: [],
+      listingType: "",
+      locations: ["Kampala", "Entebbe"],
+      vendor: "",
+      gender: "",
+      minAge: "",
+      maxAge: "",
+      minPrice: "",
+      maxPrice: "",
+      sort: "newest",
+      page: 1,
+    });
+
+    expect(params.get("search")).toBe("Rex");
+    expect(params.get("location")).toBe("Kampala,Entebbe");
+    expect(params.getAll("location")).toEqual(["Kampala,Entebbe"]);
   });
 });

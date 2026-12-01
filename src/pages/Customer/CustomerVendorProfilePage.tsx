@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import {
   Phone,
   Mail,
@@ -10,21 +10,15 @@ import {
   Check,
 } from "lucide-react";
 import BackButton from "../../components/BackButton/BackButton";
-import { type Business } from "../../components/VendorBusinessUpdateForm/VendorBusinessUpdateForm";
 import { type PublicPet } from "../../data/pets";
-import API_BASE_URL, { apiRequest } from "../../services/api";
+import API_BASE_URL from "../../services/api";
 import { fetchPetsByBusiness } from "../../services/petsApi";
+import { fetchPublicBusinessById, fetchPublicBusinessBySlug, type PublicBusiness } from "../../services/publicBusinessesApi";
 import "./CustomerVendorProfilePage.css";
 
-type Loaded = { id: string; business?: Business; pets: PublicPet[] | null };
+type Loaded = { id: string; business?: PublicBusiness; pets: PublicPet[] | null };
 
 /* ---------- helpers ---------- */
-
-function extractList<T>(d: unknown): T[] {
-  if (Array.isArray(d)) return d as T[];
-  const results = (d as { results?: unknown } | null)?.results;
-  return Array.isArray(results) ? (results as T[]) : [];
-}
 
 function imageUrl(path?: string | null) {
   if (!path) return undefined;
@@ -82,19 +76,7 @@ function formatHours(hours: unknown): { day: string; time: string }[] {
   return [];
 }
 
-/** Tries the detail endpoint first, then falls back to the vendors list (known to exist). */
-async function fetchBusiness(id: string): Promise<Business> {
-  try {
-    return await apiRequest<Business>(
-      `/businesses/public/${encodeURIComponent(id)}/`,
-    );
-  } catch {
-    const res = await apiRequest<unknown>("/businesses/public/");
-    const found = extractList<Business>(res).find((b) => String(b.id) === id);
-    if (!found) throw new Error("Vendor not found");
-    return found;
-  }
-}
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 /* ---------- small pieces ---------- */
 
@@ -204,34 +186,43 @@ function SafeImage({
 /* ---------- page ---------- */
 
 export default function CustomerVendorProfilePage() {
-  const { id } = useParams<{ id: string }>();
+  const { slug = "" } = useParams<{ slug: string }>();
+  const navigate = useNavigate();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
+    if (!slug || loaded?.id === slug || loaded?.business?.slug === slug) return;
     let cancelled = false;
 
     (async () => {
       try {
-        const business = await fetchBusiness(id);
+        const isLegacyId = UUID_PATTERN.test(slug);
+        const business = isLegacyId
+          ? await fetchPublicBusinessById(slug)
+          : await fetchPublicBusinessBySlug(slug);
         const vendorName = business.name || business.business_name || "";
-        const pets = await fetchPetsByBusiness(id, vendorName).catch(
+        const pets = await fetchPetsByBusiness(String(business.id), vendorName).catch(
           () => null,
         );
-        if (!cancelled) setLoaded({ id, business, pets });
+        if (!cancelled) {
+          setLoaded({ id: slug, business, pets });
+          if (isLegacyId && business.slug) {
+            navigate(`/vendors/${encodeURIComponent(business.slug)}`, { replace: true });
+          }
+        }
       } catch {
-        if (!cancelled) setLoaded({ id, pets: null });
+        if (!cancelled) setLoaded({ id: slug, pets: null });
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [loaded?.business?.slug, loaded?.id, navigate, slug]);
 
-  const current = loaded?.id === id ? loaded : null;
+  const current = loaded?.id === slug || loaded?.business?.slug === slug ? loaded : null;
   const business = current?.business;
   const pets = current?.pets ?? [];
   const status: "loading" | "ready" | "error" = !current
@@ -252,7 +243,8 @@ export default function CustomerVendorProfilePage() {
   const visiblePets = showAll ? pets : pets.slice(0, 6);
 
   const handleShare = async () => {
-    const url = `${window.location.origin}/vendors/${encodeURIComponent(id ?? "")}`;
+    if (!business?.slug) return;
+    const url = `${window.location.origin}/vendors/${encodeURIComponent(business.slug)}`;
     try {
       if (navigator.share) {
         await navigator.share({

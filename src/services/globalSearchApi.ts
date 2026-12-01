@@ -5,6 +5,7 @@ const RESULT_LIMIT = 5;
 
 type BusinessResult = {
   id: string;
+  slug?: string;
   name: string;
   city_district?: string;
   categories?: string[];
@@ -96,7 +97,7 @@ export async function fetchGlobalSuggestions(query: string, signal?: AbortSignal
       label: item.name,
       hint: [item.city_district, item.categories?.slice(0, 2).join(", ")].filter(Boolean).join(" · ") || "Business",
       image: absoluteImage(item.logo || item.cover_image),
-      href: `/vendors/${encodeURIComponent(item.id)}`,
+      href: `/vendors/${encodeURIComponent(item.slug || item.id)}`,
     })));
   }
   if (pets.status === "fulfilled") {
