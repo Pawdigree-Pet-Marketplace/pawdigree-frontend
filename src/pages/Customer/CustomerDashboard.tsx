@@ -47,6 +47,37 @@ const emptyFilters: PetFilters = {
   maxAge: "",
 };
 
+function validatePetFilters(filters: PetFilters): string {
+  if (
+    [filters.minAge, filters.maxAge].some(
+      (value) => value !== "" && !/^\d+$/.test(value),
+    )
+  ) {
+    return "Enter ages as nonnegative whole numbers of months.";
+  }
+
+  if (
+    filters.minAge !== "" &&
+    filters.maxAge !== "" &&
+    Number(filters.minAge) > Number(filters.maxAge)
+  ) {
+    return "Minimum age must be less than or equal to maximum age.";
+  }
+
+  return "";
+}
+
+function petsQueryFor(search: string, filters: PetFilters): string {
+  const params = new URLSearchParams();
+  if (search.trim()) params.set("search", search.trim());
+  if (filters.purpose) params.set("listing_type", filters.purpose);
+  if (filters.gender) params.set("gender", filters.gender);
+  if (filters.breed.trim()) params.set("breed", filters.breed.trim());
+  if (filters.minAge) params.set("age_min", filters.minAge);
+  if (filters.maxAge) params.set("age_max", filters.maxAge);
+  return params.toString();
+}
+
 function petImageUrl(path?: string | null): string | undefined {
   if (!path) return undefined;
   if (/^(https?:|data:|blob:)/i.test(path)) return path;
@@ -86,9 +117,11 @@ export default function CustomerDashboard() {
   });
   const [pets, setPets] = useState<Pet[]>([]);
   const [isLoadingPets, setIsLoadingPets] = useState(true);
+  const [isApplyingFilters, setIsApplyingFilters] = useState(false);
   const [petsError, setPetsError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const exploreSliderRef = useRef<HTMLDivElement>(null);
+  const filterTimerRef = useRef<number | null>(null);
 
   function scrollExploreSlider(direction: -1 | 1) {
     const slider = exploreSliderRef.current;
@@ -103,14 +136,12 @@ export default function CustomerDashboard() {
     });
   }
   const [submittedSearch, setSubmittedSearch] = useState("");
-  const [purpose, setPurpose] = useState("");
-  const [gender, setGender] = useState("");
-  const [breed, setBreed] = useState("");
-  const [minAge, setMinAge] = useState("");
-  const [maxAge, setMaxAge] = useState("");
+  const [draftFilters, setDraftFilters] =
+    useState<PetFilters>(emptyFilters);
   const [appliedFilters, setAppliedFilters] =
     useState<PetFilters>(emptyFilters);
   const [filterError, setFilterError] = useState("");
+  const petsQuery = petsQueryFor(submittedSearch, appliedFilters);
 
   useEffect(() => {
     if (!isAuthorized) return;
@@ -122,19 +153,8 @@ export default function CustomerDashboard() {
       setPetsError("");
 
       try {
-        const params = new URLSearchParams();
-        if (submittedSearch.trim())
-          params.set("search", submittedSearch.trim());
-        if (appliedFilters.purpose)
-          params.set("listing_type", appliedFilters.purpose);
-        if (appliedFilters.gender) params.set("gender", appliedFilters.gender);
-        if (appliedFilters.breed.trim())
-          params.set("breed", appliedFilters.breed.trim());
-        if (appliedFilters.minAge) params.set("age_min", appliedFilters.minAge);
-        if (appliedFilters.maxAge) params.set("age_max", appliedFilters.maxAge);
-        const query = params.toString();
         const response = await apiRequest<Pet[] | { results: Pet[] }>(
-          `/pets/public/${query ? `?${query}` : ""}`,
+          `/pets/public/${petsQuery ? `?${petsQuery}` : ""}`,
         );
         const results = Array.isArray(response) ? response : response.results;
 
@@ -155,10 +175,25 @@ export default function CustomerDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [isAuthorized, submittedSearch, appliedFilters]);
+  }, [isAuthorized, petsQuery]);
+
+  useEffect(
+    () => () => {
+      if (filterTimerRef.current !== null) {
+        window.clearTimeout(filterTimerRef.current);
+      }
+    },
+    [],
+  );
 
   const hasActiveCriteria = Boolean(
     submittedSearch.trim() || Object.values(appliedFilters).some(Boolean),
+  );
+  const hasCriteriaToClear = Boolean(
+    searchTerm.trim() ||
+      submittedSearch.trim() ||
+      Object.values(draftFilters).some(Boolean) ||
+      Object.values(appliedFilters).some(Boolean),
   );
   const filteredPets = useMemo(() => {
     return hasActiveCriteria ? pets : pets.slice(0, 4);
@@ -166,6 +201,16 @@ export default function CustomerDashboard() {
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (filterTimerRef.current !== null) {
+      window.clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = null;
+    }
+    setIsApplyingFilters(false);
+
+    const validationError = validatePetFilters(draftFilters);
+    setFilterError(validationError);
+    if (!validationError) setAppliedFilters(draftFilters);
+
     setSubmittedSearch(searchTerm);
     document.getElementById("dashboard-listings")?.scrollIntoView({
       behavior: "smooth",
@@ -173,35 +218,49 @@ export default function CustomerDashboard() {
     });
   }
 
-  function handleApplyFilters(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (
-      [minAge, maxAge].some((value) => value !== "" && !/^\d+$/.test(value))
-    ) {
-      setFilterError("Enter ages as nonnegative whole numbers of months.");
+  function handleFilterChange<Key extends keyof PetFilters>(
+    key: Key,
+    value: PetFilters[Key],
+  ) {
+    const nextFilters = { ...draftFilters, [key]: value };
+    setDraftFilters(nextFilters);
+
+    const validationError = validatePetFilters(nextFilters);
+    setFilterError(validationError);
+
+    if (filterTimerRef.current !== null) {
+      window.clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = null;
+    }
+
+    if (validationError) {
+      setIsApplyingFilters(false);
       return;
     }
-    if (minAge !== "" && maxAge !== "" && Number(minAge) > Number(maxAge)) {
-      setFilterError("Minimum age must be less than or equal to maximum age.");
-      return;
-    }
-    setFilterError("");
-    setAppliedFilters({ purpose, gender, breed, minAge, maxAge });
-    document
-      .getElementById("dashboard-listings")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+    const queryChanged =
+      petsQueryFor(submittedSearch, nextFilters) !== petsQuery;
+    setIsApplyingFilters(queryChanged);
+
+    filterTimerRef.current = window.setTimeout(() => {
+      setAppliedFilters(nextFilters);
+      filterTimerRef.current = null;
+      setIsApplyingFilters(false);
+      if (queryChanged) setIsLoadingPets(true);
+    }, 250);
   }
 
   function clearCriteria() {
     setSearchTerm("");
     setSubmittedSearch("");
-    setPurpose("");
-    setGender("");
-    setBreed("");
-    setMinAge("");
-    setMaxAge("");
+    setDraftFilters(emptyFilters);
     setAppliedFilters(emptyFilters);
     setFilterError("");
+    setIsApplyingFilters(false);
+    if (filterTimerRef.current !== null) {
+      window.clearTimeout(filterTimerRef.current);
+      filterTimerRef.current = null;
+    }
   }
 
   if (!isAuthorized) return null;
@@ -286,15 +345,17 @@ export default function CustomerDashboard() {
 
         <form
           className="dashboard-filters"
-          onSubmit={handleApplyFilters}
+          onSubmit={(event) => event.preventDefault()}
           aria-label="Filter pet listings"
         >
           <div className="dashboard-filter-grid">
             <label>
               Purpose
               <select
-                value={purpose}
-                onChange={(event) => setPurpose(event.target.value)}
+                value={draftFilters.purpose}
+                onChange={(event) =>
+                  handleFilterChange("purpose", event.target.value)
+                }
               >
                 <option value="">Any purpose</option>
                 <option value="ADOPTION">Adoption</option>
@@ -304,8 +365,10 @@ export default function CustomerDashboard() {
             <label>
               Gender
               <select
-                value={gender}
-                onChange={(event) => setGender(event.target.value)}
+                value={draftFilters.gender}
+                onChange={(event) =>
+                  handleFilterChange("gender", event.target.value)
+                }
               >
                 <option value="">Any gender</option>
                 <option value="MALE">Male</option>
@@ -315,8 +378,10 @@ export default function CustomerDashboard() {
             <label>
               Breed
               <input
-                value={breed}
-                onChange={(event) => setBreed(event.target.value)}
+                value={draftFilters.breed}
+                onChange={(event) =>
+                  handleFilterChange("breed", event.target.value)
+                }
                 placeholder="Any breed"
               />
             </label>
@@ -327,8 +392,10 @@ export default function CustomerDashboard() {
                 min="0"
                 step="1"
                 inputMode="numeric"
-                value={minAge}
-                onChange={(event) => setMinAge(event.target.value)}
+                value={draftFilters.minAge}
+                onChange={(event) =>
+                  handleFilterChange("minAge", event.target.value)
+                }
               />
             </label>
             <label>
@@ -338,14 +405,15 @@ export default function CustomerDashboard() {
                 min="0"
                 step="1"
                 inputMode="numeric"
-                value={maxAge}
-                onChange={(event) => setMaxAge(event.target.value)}
+                value={draftFilters.maxAge}
+                onChange={(event) =>
+                  handleFilterChange("maxAge", event.target.value)
+                }
               />
             </label>
           </div>
-          <div className="dashboard-filter-actions">
-            <button type="submit">Apply filters</button>
-            {hasActiveCriteria && (
+          {hasCriteriaToClear && (
+            <div className="dashboard-filter-actions">
               <button
                 type="button"
                 className="dashboard-filter-clear"
@@ -353,8 +421,8 @@ export default function CustomerDashboard() {
               >
                 Clear search and filters
               </button>
-            )}
-          </div>
+            </div>
+          )}
           {filterError && (
             <p className="dashboard-filter-error" role="alert">
               {filterError}
@@ -422,7 +490,7 @@ export default function CustomerDashboard() {
             </Link>
 
             <Link
-              to="/vendors"
+              to="/services"
               className="dashboard-explore-slide"
               style={
                 {
@@ -554,7 +622,7 @@ export default function CustomerDashboard() {
             </Link>
           </div>
           <Link to="/customer/adoption?view=requests">My Adoption Requests</Link>
-          {isLoadingPets ? (
+          {isLoadingPets || isApplyingFilters ? (
             <div className="dashboard-empty-state" role="status">
               <div className="dashboard-empty-icon" aria-hidden="true">
                 <Heart size={34} />

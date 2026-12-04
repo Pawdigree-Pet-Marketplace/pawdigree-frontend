@@ -10,7 +10,10 @@ import {
 import API_BASE_URL, { apiRequest } from "../../services/api";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatAge } from "../../utils/petUtils";
+import PetSkeletonCard from "../../components/pets/PetSkeletonCard";
 import "./CustomerPetCataloguePage.css";
+
+const PET_CATALOGUE_PAGE_SIZE = 20;
 
 type Pet = {
   pet_id: number;
@@ -99,58 +102,37 @@ function queryFor(filters: Filters) {
   return query;
 }
 
-export default function CustomerPetCataloguePage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.toString();
+type CatalogueResultsProps = {
+  filters: Filters;
+  query: string;
+  knownPageCount: number;
+  onPageCountChange: (pageCount: number) => void;
+  onPageChange: (page: number) => void;
+  onClear: () => void;
+};
 
-  const [authorized] = useState(() =>
-    Boolean(
-      (localStorage.getItem("token") ||
-        sessionStorage.getItem("token")) &&
-        (localStorage.getItem("role") ||
-          sessionStorage.getItem("role")) === "CUSTOMER"
-    )
-  );
-
-  const [filters, setFilters] = useState(() => readFilters(search));
-  const [draft, setDraft] = useState(() => readFilters(search));
-  const [syncedSearch, setSyncedSearch] = useState(search);
-
+function CatalogueResults({
+  filters,
+  query,
+  knownPageCount,
+  onPageCountChange,
+  onPageChange,
+  onClear,
+}: CatalogueResultsProps) {
   const [pets, setPets] = useState<Pet[]>([]);
   const [count, setCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [filterError, setFilterError] = useState("");
-
-  if (search !== syncedSearch) {
-    setSyncedSearch(search);
-
-    const next = readFilters(search);
-
-    if (
-      queryFor(next).toString() !==
-      queryFor(filters).toString()
-    ) {
-      setFilters(next);
-    }
-
-    setDraft(next);
-  }
 
   useEffect(() => {
-    if (!authorized) return;
-
     let cancelled = false;
 
     async function load() {
-      setLoading(true);
-      setError("");
-
       try {
         const response = await apiRequest<{
           count: number;
           results: Pet[];
-        }>(`/pets/public/?${queryFor(filters)}`);
+        }>(`/pets/public/?${query}`);
 
         if (!cancelled) {
           setPets(
@@ -158,13 +140,14 @@ export default function CustomerPetCataloguePage() {
               ...pet,
               images: pet.images?.map((image) => ({
                 ...image,
-                image:
-                  petImageUrl(image.image) ?? image.image,
+                image: petImageUrl(image.image) ?? image.image,
               })),
             }))
           );
-
           setCount(response.count);
+          onPageCountChange(
+            Math.ceil(response.count / PET_CATALOGUE_PAGE_SIZE)
+          );
         }
       } catch {
         if (!cancelled) {
@@ -184,7 +167,195 @@ export default function CustomerPetCataloguePage() {
     return () => {
       cancelled = true;
     };
-  }, [authorized, filters]);
+  }, [onPageCountChange, query]);
+
+  const pages = Math.ceil(count / PET_CATALOGUE_PAGE_SIZE);
+
+  return (
+    <>
+      <div className="dashboard-section-heading">
+        <div>
+          <p className="dashboard-eyebrow">AVAILABLE NOW</p>
+          <h2>Pet listings</h2>
+          {loading ? (
+            <p role="status">Finding pets for you...</p>
+          ) : error ? null : (
+            <p>
+              {count} listing{count === 1 ? "" : "s"} found
+            </p>
+          )}
+        </div>
+
+        <Link
+          to="/customer/dashboard"
+          className="dashboard-text-link"
+        >
+          Back to dashboard <ArrowRight size={16} />
+        </Link>
+      </div>
+
+      {loading ? (
+        <div className="dashboard-pet-grid">
+          {Array.from({ length: PET_CATALOGUE_PAGE_SIZE }, (_, index) => (
+            <PetSkeletonCard key={index} />
+          ))}
+        </div>
+      ) : error ? (
+        <div className="dashboard-empty-state" role="alert">
+          <h3>We couldn’t load the listings</h3>
+          <p>{error}</p>
+        </div>
+      ) : pets.length === 0 ? (
+        <div className="dashboard-empty-state">
+          <div className="dashboard-empty-icon">
+            <Search size={32} />
+          </div>
+
+          <h3>No pets match these filters</h3>
+
+          <p>
+            Try changing your search or clearing the filters.
+          </p>
+
+          <button
+            type="button"
+            className="dashboard-clear-search"
+            onClick={onClear}
+          >
+            Clear filters
+          </button>
+        </div>
+      ) : (
+        <div className="dashboard-pet-grid">
+          {pets.map((pet) => {
+            const image =
+              pet.images?.find((item) => item.is_primary)?.image ||
+              pet.images?.[0]?.image;
+
+            const age = formatAge(pet.age);
+
+            return (
+              <div key={pet.pet_id} className="pet-catalogue-card">
+                <Link
+                  to={`/pets/${pet.pet_id}`}
+                  className="dashboard-pet-card-link"
+                  aria-label={`View details for ${pet.name}`}
+                >
+                  <article className="dashboard-pet-card">
+                    {image ? (
+                      <img
+                        src={image}
+                        alt={pet.name}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="dashboard-pet-image-placeholder">
+                        <Heart size={30} />
+                        <Sparkles size={14} />
+                      </div>
+                    )}
+
+                    <div className="dashboard-pet-card-content">
+                      <p className="dashboard-pet-type">
+                        {pet.listing_type === "ADOPTION"
+                          ? "For adoption"
+                          : "For sale"}
+                      </p>
+
+                      <h3>{pet.name}</h3>
+
+                      <p>
+                        {[pet.breed, pet.species]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+
+                      <p>
+                        {age} · {pet.gender.toLowerCase()}
+                      </p>
+
+                      {pet.listing_type === "SALE" &&
+                        pet.price != null && (
+                          <p className="dashboard-pet-price">
+                            UGX{" "}
+                            {Number(pet.price).toLocaleString("en-UG")}
+                          </p>
+                        )}
+                    </div>
+                  </article>
+                </Link>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {knownPageCount > 1 && (
+        <nav
+          className="catalogue-pagination"
+          aria-label="Catalogue pages"
+        >
+          <button
+            type="button"
+            disabled={filters.page <= 1}
+            onClick={() => onPageChange(filters.page - 1)}
+          >
+            Previous
+          </button>
+
+          <span>
+            {loading || error
+              ? `Page ${filters.page}`
+              : `Page ${filters.page} of ${pages}`}
+          </span>
+
+          <button
+            type="button"
+            disabled={filters.page >= knownPageCount}
+            onClick={() => onPageChange(filters.page + 1)}
+          >
+            Next
+          </button>
+        </nav>
+      )}
+    </>
+  );
+}
+
+export default function CustomerPetCataloguePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.toString();
+
+  const [authorized] = useState(() =>
+    Boolean(
+      (localStorage.getItem("token") ||
+        sessionStorage.getItem("token")) &&
+        (localStorage.getItem("role") ||
+          sessionStorage.getItem("role")) === "CUSTOMER"
+    )
+  );
+
+  const [filters, setFilters] = useState(() => readFilters(search));
+  const [draft, setDraft] = useState(() => readFilters(search));
+  const [syncedSearch, setSyncedSearch] = useState(search);
+  const [knownPageCount, setKnownPageCount] = useState(0);
+
+  const [filterError, setFilterError] = useState("");
+
+  if (search !== syncedSearch) {
+    setSyncedSearch(search);
+
+    const next = readFilters(search);
+
+    if (
+      queryFor(next).toString() !==
+      queryFor(filters).toString()
+    ) {
+      setFilters(next);
+    }
+
+    setDraft(next);
+  }
 
   function applyFilters(nextDraft: Filters) {
     setDraft(nextDraft);
@@ -260,7 +431,7 @@ export default function CustomerPetCataloguePage() {
 
   if (!authorized) return null;
 
-  const pages = Math.ceil(count / 20);
+  const requestQuery = queryFor(filters).toString();
 
   return (
     <div className="customer-dashboard pet-catalogue">
@@ -421,153 +592,16 @@ export default function CustomerPetCataloguePage() {
           )}
         </form>
 
-        <section
-          className="dashboard-section dashboard-listings"
-          aria-live="polite"
-        >
-          <div className="dashboard-section-heading">
-            <div>
-              <p className="dashboard-eyebrow">
-                AVAILABLE NOW
-              </p>
-
-              <h2>Pet listings</h2>
-
-              <p>
-                {count} listing{count === 1 ? "" : "s"} found
-              </p>
-            </div>
-
-            <Link
-              to="/customer/dashboard"
-              className="dashboard-text-link"
-            >
-              Back to dashboard <ArrowRight size={16} />
-            </Link>
-          </div>
-
-          {loading ? (
-            <div className="dashboard-empty-state" role="status">
-              Finding pets for you...
-            </div>
-          ) : error ? (
-            <div className="dashboard-empty-state" role="alert">
-              <h3>We couldn’t load the listings</h3>
-              <p>{error}</p>
-            </div>
-          ) : pets.length === 0 ? (
-            <div className="dashboard-empty-state">
-              <div className="dashboard-empty-icon">
-                <Search size={32} />
-              </div>
-
-              <h3>No pets match these filters</h3>
-
-              <p>
-                Try changing your search or clearing the filters.
-              </p>
-
-              <button
-                type="button"
-                className="dashboard-clear-search"
-                onClick={clear}
-              >
-                Clear filters
-              </button>
-            </div>
-          ) : (
-            <div className="dashboard-pet-grid">
-              {pets.map((pet) => {
-                const image =
-                  pet.images?.find((item) => item.is_primary)
-                    ?.image || pet.images?.[0]?.image;
-
-                const age = formatAge(pet.age);
-
-                return (
-                  <div key={pet.pet_id} className="pet-catalogue-card">
-                    <Link
-                      to={`/pets/${pet.pet_id}`}
-                      className="dashboard-pet-card-link"
-                      aria-label={`View details for ${pet.name}`}
-                    >
-                    <article className="dashboard-pet-card">
-                      {image ? (
-                        <img
-                          src={image}
-                          alt={pet.name}
-                          loading="lazy"
-                        />
-                      ) : (
-                        <div className="dashboard-pet-image-placeholder">
-                          <Heart size={30} />
-                          <Sparkles size={14} />
-                        </div>
-                      )}
-
-                      <div className="dashboard-pet-card-content">
-                        <p className="dashboard-pet-type">
-                          {pet.listing_type === "ADOPTION"
-                            ? "For adoption"
-                            : "For sale"}
-                        </p>
-
-                        <h3>{pet.name}</h3>
-
-                        <p>
-                          {[pet.breed, pet.species]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </p>
-
-                        <p>
-                          {age} · {pet.gender.toLowerCase()}
-                        </p>
-
-                        {pet.listing_type === "SALE" &&
-                          pet.price != null && (
-                            <p className="dashboard-pet-price">
-                              UGX{" "}
-                              {Number(pet.price).toLocaleString(
-                                "en-UG"
-                              )}
-                            </p>
-                          )}
-                      </div>
-                    </article>
-                    </Link>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {pages > 1 && (
-            <nav
-              className="catalogue-pagination"
-              aria-label="Catalogue pages"
-            >
-              <button
-                type="button"
-                disabled={filters.page <= 1}
-                onClick={() => changePage(filters.page - 1)}
-              >
-                Previous
-              </button>
-
-              <span>
-                Page {filters.page} of {pages}
-              </span>
-
-              <button
-                type="button"
-                disabled={filters.page >= pages}
-                onClick={() => changePage(filters.page + 1)}
-              >
-                Next
-              </button>
-            </nav>
-          )}
+        <section className="dashboard-section dashboard-listings">
+          <CatalogueResults
+            key={requestQuery}
+            filters={filters}
+            query={requestQuery}
+            knownPageCount={knownPageCount}
+            onPageCountChange={setKnownPageCount}
+            onPageChange={changePage}
+            onClear={clear}
+          />
         </section>
     </div>
   );
