@@ -1,0 +1,131 @@
+.merch-skeleton-card,
+.merch-skeleton-card *,
+.merch-skeleton-card *::before,
+.merch-skeleton-card *::after {
+  box-sizing: border-box;
+}
+
+.merch-skeleton-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e7e5de;
+  border-radius: 22px;
+  box-shadow: 0 5px 16px rgb(44 48 47 / 5%);
+  pointer-events: none;
+}
+
+.merch-skeleton-card__media {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  background: var(--sand);
+}
+
+.merch-skeleton-card__image {
+  position: absolute;
+  inset: 0;
+}
+
+.merch-skeleton-card__category {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+.merch-skeleton-card__favourite {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgb(44 48 47 / 14%);
+}
+
+.merch-skeleton-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+}
+
+.merch-skeleton-card__title {
+  min-height: 2.5em;
+}
+
+.merch-skeleton-card__price {
+  display: flex;
+  flex-direction: column;
+  min-height: 2.45em;
+  gap: 2px;
+  margin-top: 4px;
+}
+
+.merch-skeleton-card__stock {
+  min-height: 1.2em;
+}
+
+.merch-skeleton-card__vendor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px dashed #e7e5de;
+}
+
+.merch-skeleton-card__vendor .skeleton-circle {
+  flex: 0 0 13px;
+}
+
+.merch-skeleton-card__actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.merch-skeleton-card__action {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.merch-skeleton-card__action-shape {
+  height: 36px;
+}
+
+@media (max-width: 560px) {
+  .merch-skeleton-card {
+    border-radius: 18px;
+  }
+
+  .merch-skeleton-card__media {
+    aspect-ratio: 1 / 1;
+  }
+
+  .merch-skeleton-card__body {
+    padding: 10px 12px 12px;
+  }
+
+  .merch-skeleton-card__actions {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .merch-skeleton-card__action-shape {
+    height: 34px;
+  }
+}
+
+@media (max-width: 340px) {
+  .merch-skeleton-card__actions {
+    gap: 4px;
+  }
+}

@@ -1,6 +1,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -14,7 +15,7 @@ import {
   fetchMerchCategories,
   fetchProducts,
 } from "../../services/publicMerchandiseApi";
-import type { Product } from "../../data/merchandise";
+import type { PagedProducts, Product } from "../../data/merchandise";
 
 vi.mock("../../services/publicMerchandiseApi", () => ({
   fetchProducts: vi.fn(),
@@ -39,6 +40,14 @@ function makeProduct(overrides: Partial<Product> = {}): Product {
     main_image: null,
     ...overrides,
   };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
 }
 
 function renderPage(entry = "/merchandise") {
@@ -90,6 +99,83 @@ afterEach(() => {
 });
 
 describe("MerchandisePage", () => {
+  it("shows twelve skeletons on initial load and replaces them with products", async () => {
+    const request = deferred<PagedProducts>();
+    vi.mocked(fetchProducts).mockReturnValueOnce(request.promise);
+
+    renderPage();
+
+    const loadingStatus = screen.getByRole("status", { name: "Loading products" });
+    expect(loadingStatus.querySelectorAll(".merch-skeleton-card")).toHaveLength(12);
+    expect(screen.getByRole("searchbox", { name: "Search merchandise" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Sort by")).toBeInTheDocument();
+
+    await act(async () => {
+      request.resolve({ count: 1, results: [makeProduct()] });
+      await request.promise;
+    });
+
+    expect(await screen.findByRole("heading", { name: "Chew Bone" })).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "Loading products" })).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".merch-skeleton-card")).toHaveLength(0);
+  });
+
+  it("shows skeletons during search and filter refreshes while controls remain available", async () => {
+    renderPage("/merchandise?search=dog");
+    await screen.findByRole("heading", { name: "Chew Bone" });
+
+    const filterRefresh = deferred<PagedProducts>();
+    const searchRefresh = deferred<PagedProducts>();
+    vi.mocked(fetchProducts)
+      .mockReturnValueOnce(filterRefresh.promise)
+      .mockReturnValueOnce(searchRefresh.promise);
+
+    fireEvent.change(screen.getByLabelText("Sort by"), {
+      target: { value: "price_asc" },
+    });
+    await waitFor(() => expect(fetchProducts).toHaveBeenCalledTimes(2));
+
+    let loadingStatus = screen.getByRole("status", { name: "Loading products" });
+    expect(loadingStatus.querySelectorAll(".merch-skeleton-card")).toHaveLength(12);
+    expect(screen.getByRole("searchbox", { name: "Search merchandise" })).toHaveValue("dog");
+    expect(screen.getByLabelText("Sort by")).toHaveValue("price_asc");
+
+    await act(async () => {
+      filterRefresh.resolve({
+        count: 1,
+        results: [makeProduct({ id: 2, name: "Dog Toy" })],
+      });
+      await filterRefresh.promise;
+    });
+    expect(await screen.findByRole("heading", { name: "Dog Toy" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".merch-skeleton-card")).toHaveLength(0);
+
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search merchandise" }), {
+      target: { value: "cat" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Search merchandise" }));
+    await waitFor(() => expect(fetchProducts).toHaveBeenCalledTimes(3));
+
+    loadingStatus = screen.getByRole("status", { name: "Loading products" });
+    expect(loadingStatus.querySelectorAll(".merch-skeleton-card")).toHaveLength(12);
+    expect(screen.getByRole("searchbox", { name: "Search merchandise" })).toHaveValue("cat");
+    expect(screen.getByLabelText("Sort by")).toHaveValue("price_asc");
+
+    await act(async () => {
+      searchRefresh.resolve({
+        count: 1,
+        results: [makeProduct({ id: 3, name: "Cat Toy" })],
+      });
+      await searchRefresh.promise;
+    });
+
+    expect(await screen.findByRole("heading", { name: "Cat Toy" })).toBeInTheDocument();
+    expect(document.querySelectorAll(".merch-skeleton-card")).toHaveLength(0);
+    expect(fetchProducts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "cat", sort: "price_asc" }),
+    );
+  });
+
   it("shows the heading and the products returned by the API", async () => {
     renderPage();
 

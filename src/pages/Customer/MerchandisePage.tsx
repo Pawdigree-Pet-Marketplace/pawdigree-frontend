@@ -276,7 +276,11 @@ export default function MerchandisePage() {
 
             {favouriteError && <p role="alert">{favouriteError}</p>}
             {status === "loading" ? (
-              <MerchGrid products={[]} loading />
+              <MerchGrid
+                products={[]}
+                loading
+                skeletonCount={MERCH_PAGE_SIZE}
+              />
             ) : status === "error" ? (
               <EmptyState
                 role="alert"

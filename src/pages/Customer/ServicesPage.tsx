@@ -16,6 +16,7 @@ import {
 import Button from "../../components/common/Button";
 import EmptyState from "../../components/common/EmptyState";
 import Pagination from "../../components/common/Pagination";
+import ServiceSkeletonCard from "../../components/services/ServiceSkeletonCard";
 import {
   SERVICE_PAGE_SIZE,
   type Service,
@@ -180,34 +181,25 @@ function ServiceCard({ service }: { service: Service }) {
   );
 }
 
-export default function ServicesPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const paramsKey = searchParams.toString();
+interface ServicesResultsProps {
+  filters: ServiceFilters;
+  hasFilters: boolean;
+  onRetry: () => void;
+  onClearFilters: () => void;
+  onPageChange: (page: number) => void;
+}
 
-  const filters = useMemo(
-    () => readFilters(new URLSearchParams(paramsKey)),
-    [paramsKey],
-  );
-
+function ServicesResults({
+  filters,
+  hasFilters,
+  onRetry,
+  onClearFilters,
+  onPageChange,
+}: ServicesResultsProps) {
   const [services, setServices] = useState<Service[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  const updateFilters = useCallback(
-    (patch: Partial<ServiceFilters>) => {
-      setSearchParams(
-        writeFilters({
-          ...filters,
-          ...patch,
-          page: 1,
-        }),
-      );
-    },
-    [filters, setSearchParams],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -234,7 +226,125 @@ export default function ServicesPage() {
     return () => {
       cancelled = true;
     };
-  }, [filters, reloadKey]);
+  }, [filters]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(totalCount / SERVICE_PAGE_SIZE),
+  );
+
+  const from =
+    totalCount === 0
+      ? 0
+      : (filters.page - 1) * SERVICE_PAGE_SIZE + 1;
+
+  const to =
+    totalCount === 0
+      ? 0
+      : from + services.length - 1;
+
+  return (
+    <div className="services-results">
+      <div className="services-results-heading">
+        <div>
+          <h2 id="services-heading">
+            {hasFilters ? "Matching services" : "Explore Pet Services"}
+          </h2>
+
+          <p
+            role={loading ? "status" : undefined}
+            aria-live={loading ? undefined : "polite"}
+          >
+            {loading
+              ? "Finding services..."
+              : `Showing ${from}–${to} of ${totalCount.toLocaleString(
+                  "en-UG",
+                )} services`}
+          </p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="services-grid">
+          {Array.from({ length: SERVICE_PAGE_SIZE }, (_, index) => (
+            <ServiceSkeletonCard key={index} />
+          ))}
+        </div>
+      ) : error ? (
+        <EmptyState
+          role="alert"
+          icon={<Stethoscope size={34} />}
+          title="We couldn't load pet services"
+          text="Something went wrong while loading services. Please try again."
+        >
+          <Button onClick={onRetry}>Try again</Button>
+        </EmptyState>
+      ) : services.length === 0 ? (
+        <EmptyState
+          icon={<Stethoscope size={34} />}
+          title={
+            hasFilters
+              ? "No services match your search"
+              : "No services available yet"
+          }
+          text={
+            hasFilters
+              ? "Try changing your search or removing some filters."
+              : "Approved pet businesses will appear here when they list their services."
+          }
+        >
+          {hasFilters && (
+            <Button onClick={onClearFilters}>
+              Clear search and filters
+            </Button>
+          )}
+        </EmptyState>
+      ) : (
+        <div className="services-grid">
+          {services.map((service) => (
+            <ServiceCard
+              key={service.service_id}
+              service={service}
+            />
+          ))}
+        </div>
+      )}
+
+      {!loading && !error && totalPages > 1 && (
+        <Pagination
+          page={filters.page}
+          totalPages={totalPages}
+          onChange={onPageChange}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function ServicesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramsKey = searchParams.toString();
+
+  const filters = useMemo(
+    () => readFilters(new URLSearchParams(paramsKey)),
+    [paramsKey],
+  );
+
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const updateFilters = useCallback(
+    (patch: Partial<ServiceFilters>) => {
+      setSearchParams(
+        writeFilters({
+          ...filters,
+          ...patch,
+          page: 1,
+        }),
+      );
+    },
+    [filters, setSearchParams],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -254,27 +364,12 @@ export default function ServicesPage() {
     };
   }, []);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(totalCount / SERVICE_PAGE_SIZE),
-  );
-
   const hasFilters =
     Boolean(filters.search) ||
     Boolean(filters.category) ||
     Boolean(filters.cityDistrict) ||
     Boolean(filters.minPrice) ||
     Boolean(filters.maxPrice);
-
-  const from =
-    totalCount === 0
-      ? 0
-      : (filters.page - 1) * SERVICE_PAGE_SIZE + 1;
-
-  const to =
-    totalCount === 0
-      ? 0
-      : from + services.length - 1;
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -427,78 +522,14 @@ export default function ServicesPage() {
           className="services-content"
           aria-labelledby="services-heading"
         >
-          <div className="services-results">
-            <div className="services-results-heading">
-              <div>
-                <h2 id="services-heading">
-                  {hasFilters ? "Matching services" : "Explore Pet Services"}
-                </h2>
-
-                <p aria-live="polite">
-                  {loading
-                    ? "Finding services..."
-                    : `Showing ${from}–${to} of ${totalCount.toLocaleString(
-                        "en-UG",
-                      )} services`}
-                </p>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="services-message" role="status">
-                <div className="services-loader" />
-                <p>Finding pet services for you...</p>
-              </div>
-            ) : error ? (
-              <EmptyState
-                role="alert"
-                icon={<Stethoscope size={34} />}
-                title="We couldn't load pet services"
-                text="Something went wrong while loading services. Please try again."
-              >
-                <Button onClick={() => setReloadKey((key) => key + 1)}>
-                  Try again
-                </Button>
-              </EmptyState>
-            ) : services.length === 0 ? (
-              <EmptyState
-                icon={<Stethoscope size={34} />}
-                title={
-                  hasFilters
-                    ? "No services match your search"
-                    : "No services available yet"
-                }
-                text={
-                  hasFilters
-                    ? "Try changing your search or removing some filters."
-                    : "Approved pet businesses will appear here when they list their services."
-                }
-              >
-                {hasFilters && (
-                  <Button onClick={clearFilters}>
-                    Clear search and filters
-                  </Button>
-                )}
-              </EmptyState>
-            ) : (
-              <div className="services-grid">
-                {services.map((service) => (
-                  <ServiceCard
-                    key={service.service_id}
-                    service={service}
-                  />
-                ))}
-              </div>
-            )}
-
-            {!loading && !error && totalPages > 1 && (
-              <Pagination
-                page={filters.page}
-                totalPages={totalPages}
-                onChange={goToPage}
-              />
-            )}
-          </div>
+          <ServicesResults
+            key={JSON.stringify([paramsKey, reloadKey])}
+            filters={filters}
+            hasFilters={hasFilters}
+            onRetry={() => setReloadKey((key) => key + 1)}
+            onClearFilters={clearFilters}
+            onPageChange={goToPage}
+          />
         </section>
       </div>
     </main>

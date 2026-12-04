@@ -1,0 +1,40 @@
+.customer-dashboard .pet-catalogue-skeleton-card {
+  height: 100%;
+  pointer-events: none;
+  animation: none !important;
+  transition: none !important;
+}
+
+.customer-dashboard .pet-catalogue-skeleton-card:hover {
+  transform: none !important;
+}
+
+.pet-catalogue-skeleton-card__media {
+  position: relative;
+  overflow: hidden;
+}
+
+.pet-catalogue-skeleton-card__image {
+  position: absolute;
+  inset: 0;
+}
+
+.pet-catalogue-skeleton-card__type {
+  margin-bottom: 8px;
+}
+
+.pet-catalogue-skeleton-card__name {
+  margin-bottom: 5px;
+  font-size: 1.08rem;
+  line-height: 1.25;
+}
+
+.pet-catalogue-skeleton-card__detail {
+  margin-bottom: 5px;
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.pet-catalogue-skeleton-card__price {
+  margin-top: 7px;
+}

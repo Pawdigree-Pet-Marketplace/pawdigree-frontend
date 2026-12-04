@@ -1,0 +1,179 @@
+.services-skeleton-card,
+.services-skeleton-card *,
+.services-skeleton-card *::before,
+.services-skeleton-card *::after {
+  box-sizing: border-box;
+}
+
+.services-skeleton-card {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #e7e5de;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgb(44 48 47 / 5%);
+  pointer-events: none;
+}
+
+.services-skeleton-card__image {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  background: var(--sand);
+}
+
+.services-skeleton-card__image-fill {
+  position: absolute;
+  inset: 0;
+}
+
+.services-skeleton-card__availability {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  box-shadow: 0 3px 10px rgb(44 48 47 / 10%);
+}
+
+.services-skeleton-card__content {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+
+.services-skeleton-card__category {
+  min-height: 1.2em;
+}
+
+.services-skeleton-card__title {
+  min-height: 2.5em;
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+
+.services-skeleton-card__description {
+  min-height: calc(2 * 1.6em);
+  justify-content: space-between;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.services-skeleton-card__business {
+  display: flex;
+  min-width: 0;
+  min-height: 1.2em;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+}
+
+.services-skeleton-card__business .skeleton-circle,
+.services-skeleton-card__meta-item .skeleton-circle,
+.services-skeleton-card__rating .skeleton-circle {
+  flex: 0 0 auto;
+}
+
+.services-skeleton-card__business-name,
+.services-skeleton-card__meta-label,
+.services-skeleton-card__rating-reviews {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.services-skeleton-card__rating-count {
+  flex: 0 0 2rem;
+}
+
+.services-skeleton-card__meta {
+  display: grid;
+  min-width: 0;
+  min-height: 2.6em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.services-skeleton-card__meta-item {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 5px;
+  line-height: 1.35;
+}
+
+.services-skeleton-card__rating {
+  display: flex;
+  min-width: 0;
+  min-height: 1.3em;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+}
+
+.services-skeleton-card__footer {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #edf0ed;
+}
+
+.services-skeleton-card__price {
+  min-width: 0;
+  flex: 0 0 42%;
+}
+
+.services-skeleton-card__view {
+  width: 76px;
+  min-width: 76px;
+  height: 36px;
+}
+
+.services-skeleton-card__view-shape {
+  height: 100%;
+}
+
+@media (max-width: 560px) {
+  .services-skeleton-card {
+    border-radius: 18px;
+  }
+
+  .services-skeleton-card__image {
+    aspect-ratio: 1 / 1;
+  }
+
+  .services-skeleton-card__content {
+    padding: 10px 12px 12px;
+  }
+
+  .services-skeleton-card__title {
+    font-size: 1rem;
+  }
+
+  .services-skeleton-card__footer {
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .services-skeleton-card__price {
+    flex-basis: 38%;
+  }
+
+  .services-skeleton-card__view {
+    width: 66px;
+    min-width: 66px;
+  }
+}
+
+@media (max-width: 420px) {
+  .services-skeleton-card__image {
+    aspect-ratio: 5 / 4;
+  }
+}
