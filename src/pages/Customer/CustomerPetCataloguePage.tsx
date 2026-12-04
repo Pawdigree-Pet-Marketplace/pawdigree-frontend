@@ -186,11 +186,11 @@ export default function CustomerPetCataloguePage() {
     };
   }, [authorized, filters]);
 
-  function apply(event: FormEvent) {
-    event.preventDefault();
+  function applyFilters(nextDraft: Filters) {
+    setDraft(nextDraft);
 
     if (
-      [draft.minAge, draft.maxAge].some(
+      [nextDraft.minAge, nextDraft.maxAge].some(
         (value) => value !== "" && !/^\d+$/.test(value)
       )
     ) {
@@ -201,9 +201,9 @@ export default function CustomerPetCataloguePage() {
     }
 
     if (
-      draft.minAge &&
-      draft.maxAge &&
-      Number(draft.minAge) > Number(draft.maxAge)
+      nextDraft.minAge &&
+      nextDraft.maxAge &&
+      Number(nextDraft.minAge) > Number(nextDraft.maxAge)
     ) {
       setFilterError(
         "Minimum age must be less than or equal to maximum age."
@@ -213,10 +213,19 @@ export default function CustomerPetCataloguePage() {
 
     setFilterError("");
 
-    const next = { ...draft, page: 1 };
+    const next = { ...nextDraft, page: 1 };
 
     setFilters(next);
     setSearchParams(queryFor(next), { replace: true });
+  }
+
+  function handleSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    applyFilters(draft);
+  }
+
+  function updateFilters(patch: Partial<Filters>) {
+    applyFilters({ ...draft, ...patch });
   }
 
   function clear() {
@@ -279,7 +288,7 @@ export default function CustomerPetCataloguePage() {
 
         <form
           className="dashboard-search"
-          onSubmit={apply}
+          onSubmit={handleSearch}
           aria-label="Search pet catalogue"
         >
           <label htmlFor="catalogue-search">
@@ -310,7 +319,10 @@ export default function CustomerPetCataloguePage() {
 
         <form
           className="dashboard-filters"
-          onSubmit={apply}
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyFilters(draft);
+          }}
           aria-label="Filter pet catalogue"
         >
           <div className="dashboard-filter-grid">
@@ -319,10 +331,7 @@ export default function CustomerPetCataloguePage() {
               <input
                 value={draft.search}
                 onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    search: event.target.value,
-                  })
+                  updateFilters({ search: event.target.value })
                 }
                 placeholder="e.g. dog, cat, bird"
               />
@@ -333,10 +342,7 @@ export default function CustomerPetCataloguePage() {
               <select
                 value={draft.purpose}
                 onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    purpose: event.target.value,
-                  })
+                  updateFilters({ purpose: event.target.value })
                 }
               >
                 <option value="">Any purpose</option>
@@ -350,10 +356,7 @@ export default function CustomerPetCataloguePage() {
               <select
                 value={draft.gender}
                 onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    gender: event.target.value,
-                  })
+                  updateFilters({ gender: event.target.value })
                 }
               >
                 <option value="">Any gender</option>
@@ -368,10 +371,7 @@ export default function CustomerPetCataloguePage() {
               <input
                 value={draft.breed}
                 onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    breed: event.target.value,
-                  })
+                  updateFilters({ breed: event.target.value })
                 }
                 placeholder="Exact breed"
               />
@@ -385,10 +385,7 @@ export default function CustomerPetCataloguePage() {
                 step="1"
                 value={draft.minAge}
                 onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    minAge: event.target.value,
-                  })
+                  updateFilters({ minAge: event.target.value })
                 }
               />
             </label>
@@ -401,18 +398,13 @@ export default function CustomerPetCataloguePage() {
                 step="1"
                 value={draft.maxAge}
                 onChange={(event) =>
-                  setDraft({
-                    ...draft,
-                    maxAge: event.target.value,
-                  })
+                  updateFilters({ maxAge: event.target.value })
                 }
               />
             </label>
           </div>
 
           <div className="dashboard-filter-actions">
-            <button type="submit">Apply filters</button>
-
             <button
               type="button"
               className="dashboard-filter-clear"
@@ -493,12 +485,12 @@ export default function CustomerPetCataloguePage() {
                 const age = formatAge(pet.age);
 
                 return (
-                  <Link
-                    key={pet.pet_id}
-                    to={`/pets/${pet.pet_id}`}
-                    className="dashboard-pet-card-link"
-                    aria-label={`View details for ${pet.name}`}
-                  >
+                  <div key={pet.pet_id} className="pet-catalogue-card">
+                    <Link
+                      to={`/pets/${pet.pet_id}`}
+                      className="dashboard-pet-card-link"
+                      aria-label={`View details for ${pet.name}`}
+                    >
                     <article className="dashboard-pet-card">
                       {image ? (
                         <img
@@ -543,7 +535,8 @@ export default function CustomerPetCataloguePage() {
                           )}
                       </div>
                     </article>
-                  </Link>
+                    </Link>
+                  </div>
                 );
               })}
             </div>

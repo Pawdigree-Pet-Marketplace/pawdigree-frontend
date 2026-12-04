@@ -16,6 +16,7 @@ import { DEFAULT_QUERY, type PublicPet } from "../../data/pets";
 import { useCart } from "../../context/CartContext";
 import { fetchPet, fetchPets } from "../../services/petsApi";
 import { fetchPublicBusinessById } from "../../services/publicBusinessesApi";
+import DetailComparisonButton from "../../components/comparison/DetailComparisonButton";
 import ReviewsSection from "../../components/reviews/ReviewsSection";
 import { primaryImage } from "../../utils/petUtils";
 import "./PetsDetailPage.css";
@@ -359,37 +360,68 @@ export default function PetDetailsPage() {
 
             {/* Adoption pets keep their application action. */}
             {isAdoption && isAvailable && (
-              <Link
-                className="pd-button pd-button-primary"
-                to={`/adoption-request?pet_id=${pet.pet_id}`}
-              >
-                Adopt This Pet
-              </Link>
+              <div className="pd-primary-actions">
+                <Link
+                  className="pd-button pd-button-primary"
+                  to={`/adoption-request?pet_id=${pet.pet_id}`}
+                >
+                  <PawPrint size={17} aria-hidden="true" />
+                  <span>Adopt This Pet</span>
+                </Link>
+                <DetailComparisonButton
+                  listingType="pet"
+                  listingId={pet.pet_id}
+                  listingName={pet.name}
+                  listingImage={primaryImage(pet)}
+                  petListingSubtype={pet.listing_type}
+                />
+              </div>
             )}
 
             {/* Available pets for sale can be added without leaving this page. */}
             {!isAdoption && isAvailable && (
-              <div className="pd-cart-action">
-                <button
-                  type="button"
-                  className="pd-button pd-button-primary"
-                  onClick={() => void handleAddToCart()}
-                  disabled={addingToCart}
-                >
-                  <ShoppingCart size={17} aria-hidden="true" />
+              <div className="pd-primary-actions">
+                <div className="pd-cart-action">
+                  <button
+                    type="button"
+                    className="pd-button pd-button-primary"
+                    onClick={() => void handleAddToCart()}
+                    disabled={addingToCart}
+                  >
+                    <ShoppingCart size={17} aria-hidden="true" />
 
-                  {addingToCart
-                    ? "Adding..."
-                    : addedToCart
-                      ? "Added to cart"
-                      : "Add to Cart"}
-                </button>
+                    {addingToCart
+                      ? "Adding..."
+                      : addedToCart
+                        ? "Added to cart"
+                        : "Add to Cart"}
+                  </button>
 
-                {cartError && (
-                  <p className="pd-cart-error" role="alert">
-                    {cartError}
-                  </p>
-                )}
+                  {cartError && (
+                    <p className="pd-cart-error" role="alert">
+                      {cartError}
+                    </p>
+                  )}
+                </div>
+                <DetailComparisonButton
+                  listingType="pet"
+                  listingId={pet.pet_id}
+                  listingName={pet.name}
+                  listingImage={primaryImage(pet)}
+                  petListingSubtype={pet.listing_type}
+                />
+              </div>
+            )}
+
+            {!isAvailable && (
+              <div className="pd-primary-actions is-comparison-only">
+                <DetailComparisonButton
+                  listingType="pet"
+                  listingId={pet.pet_id}
+                  listingName={pet.name}
+                  listingImage={primaryImage(pet)}
+                  petListingSubtype={pet.listing_type}
+                />
               </div>
             )}
 

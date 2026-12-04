@@ -7,6 +7,14 @@
   padding-top: 0;
 }
 
+.customer-shell-content .services-page {
+  padding-top: 0;
+}
+
+.customer-shell-content .services-hero {
+  margin-top: 0;
+}
+
 .customer-shell-content .vendors-page {
   width: 100%;
   padding-top: 16px;

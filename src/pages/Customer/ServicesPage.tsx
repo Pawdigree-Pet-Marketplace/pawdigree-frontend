@@ -131,7 +131,10 @@ function ServiceCard({ service }: { service: Service }) {
 
         <div className="services-card-business">
           <PawPrint size={16} aria-hidden="true" />
-          <span>
+          <span
+            className="services-card-business-name"
+            title={service.business_name || "Verified Pawdigree business"}
+          >
             {service.business_name || "Verified Pawdigree business"}
           </span>
         </div>
@@ -139,12 +142,19 @@ function ServiceCard({ service }: { service: Service }) {
         <div className="services-card-meta">
           <span>
             <MapPin size={15} aria-hidden="true" />
-            {service.city_district || "Location not specified"}
+            <span
+              className="services-card-meta-label"
+              title={service.city_district || "Location not specified"}
+            >
+              {service.city_district || "Location not specified"}
+            </span>
           </span>
 
           <span>
             <Clock size={15} aria-hidden="true" />
-            {formatDuration(service.duration)}
+            <span className="services-card-meta-label">
+              {formatDuration(service.duration)}
+            </span>
           </span>
         </div>
 
@@ -311,34 +321,28 @@ export default function ServicesPage() {
             Find the care your furry friend deserves.
           </p>
 
-        </header>
+          <form
+            key={filters.search}
+            className="services-search"
+            role="search"
+            onSubmit={handleSearch}
+          >
+            <Search size={21} aria-hidden="true" />
 
-        <form
-          key={filters.search}
-          className="services-search"
-          role="search"
-          onSubmit={handleSearch}
-        >
-          <Search size={21} aria-hidden="true" />
+            <input
+              type="search"
+              name="search"
+              placeholder="Search grooming, veterinary care..."
+              aria-label="Search pet services"
+              defaultValue={filters.search}
+            />
 
-          <input
-            type="search"
-            name="search"
-            placeholder="Search grooming, veterinary care..."
-            aria-label="Search pet services"
-            defaultValue={filters.search}
-          />
+            <button type="submit" aria-label="Search services">
+              <ArrowRight size={21} />
+            </button>
+          </form>
 
-          <button type="submit" aria-label="Search services">
-            <ArrowRight size={21} />
-          </button>
-        </form>
-
-        <section
-          className="services-content"
-          aria-labelledby="services-heading"
-        >
-          <aside className="services-filter-panel">
+          <div className="services-filter-toolbar" aria-label="Service filters">
             <div className="services-filter-heading">
               <h2>Filter services</h2>
 
@@ -349,60 +353,66 @@ export default function ServicesPage() {
               )}
             </div>
 
-            <div className="services-filter-field">
-              <label htmlFor="service-category">Category</label>
+            <div className="services-filter-controls">
+              <div className="services-filter-field">
+                <label htmlFor="service-category">Category</label>
 
-              <select
-                id="service-category"
-                value={filters.category}
-                onChange={(event) =>
-                  updateFilters({ category: event.target.value })
-                }
-              >
-                <option value="">All categories</option>
+                <select
+                  id="service-category"
+                  value={filters.category}
+                  onChange={(event) =>
+                    updateFilters({ category: event.target.value })
+                  }
+                >
+                  <option value="">All categories</option>
 
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="services-filter-field">
-              <label htmlFor="service-district">City or district</label>
+              <div className="services-filter-field">
+                <label htmlFor="service-district">City or district</label>
 
-              <input
-                id="service-district"
-                type="text"
-                placeholder="e.g. Kampala"
-                value={filters.cityDistrict}
-                onChange={(event) =>
-                  updateFilters({ cityDistrict: event.target.value })
-                }
-              />
-            </div>
-
-            <div className="services-filter-field">
-              <label>Price range (UGX)</label>
-
-              <div className="services-price-inputs">
                 <input
+                  id="service-district"
+                  type="text"
+                  placeholder="e.g. Kampala"
+                  value={filters.cityDistrict}
+                  onChange={(event) =>
+                    updateFilters({ cityDistrict: event.target.value })
+                  }
+                />
+              </div>
+
+              <div className="services-filter-field">
+                <label htmlFor="service-min-price">Minimum price</label>
+
+                <input
+                  id="service-min-price"
                   type="number"
                   min="0"
-                  placeholder="Minimum"
-                  aria-label="Minimum service price"
+                  inputMode="numeric"
+                  placeholder="No minimum"
                   value={filters.minPrice}
                   onChange={(event) =>
                     updateFilters({ minPrice: event.target.value })
                   }
                 />
+              </div>
+
+              <div className="services-filter-field">
+                <label htmlFor="service-max-price">Maximum price</label>
 
                 <input
+                  id="service-max-price"
                   type="number"
                   min="0"
-                  placeholder="Maximum"
-                  aria-label="Maximum service price"
+                  inputMode="numeric"
+                  placeholder="No maximum"
                   value={filters.maxPrice}
                   onChange={(event) =>
                     updateFilters({ maxPrice: event.target.value })
@@ -410,17 +420,18 @@ export default function ServicesPage() {
                 />
               </div>
             </div>
+          </div>
+        </header>
 
-            <p className="services-filter-note">
-              Prices and availability are provided by the service businesses.
-            </p>
-          </aside>
-
+        <section
+          className="services-content"
+          aria-labelledby="services-heading"
+        >
           <div className="services-results">
             <div className="services-results-heading">
               <div>
                 <h2 id="services-heading">
-                  {hasFilters ? "Matching services" : "Explore pet services"}
+                  {hasFilters ? "Matching services" : "Explore Pet Services"}
                 </h2>
 
                 <p aria-live="polite">

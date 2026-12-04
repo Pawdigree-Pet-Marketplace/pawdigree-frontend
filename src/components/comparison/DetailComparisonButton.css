@@ -1,0 +1,31 @@
+.detail-comparison-action {
+  min-width: 0;
+}
+
+.detail-comparison-button {
+  min-width: 0;
+  gap: 8px;
+}
+
+.detail-comparison-button > svg {
+  flex: 0 0 auto;
+}
+
+.detail-comparison-button > span {
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.detail-comparison-button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 38%);
+  outline-offset: 3px;
+}
+
+.detail-comparison-action__feedback {
+  margin: 8px 0 0;
+  color: #91443d;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}

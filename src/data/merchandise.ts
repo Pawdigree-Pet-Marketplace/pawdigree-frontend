@@ -44,7 +44,7 @@ export const MERCH_SORT_OPTIONS: { value: MerchSort; label: string }[] = [
   { value: "price_desc", label: "Price: high to low" },
 ];
 
-/** Everything the sidebar edits. */
+/** Everything the merchandise filters edit. */
 export interface MerchFilterValues {
   category: string;
   /** Business name to search for. */
