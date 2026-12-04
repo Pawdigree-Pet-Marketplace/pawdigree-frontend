@@ -20,11 +20,92 @@
 @media (max-width: 600px) { .catalogue-decor-paw-one { right: 7%; width: 34px; height: 34px; } .catalogue-decor-paw-two { right: 20%; width: 23px; height: 23px; } }
 @media (prefers-reduced-motion: reduce) { .pet-catalogue .catalogue-heading, .catalogue-decor-paw, .catalogue-decor-sparkle { animation: none; } }
 
+/* Catalogue search and filters align to the full content width. */
+.customer-dashboard.pet-catalogue .dashboard-search {
+  width: 100%;
+  margin: 0 0 16px;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-search > label {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-search-row {
+  min-height: 48px;
+  gap: 9px;
+  padding: 4px 5px 4px 13px;
+  border-radius: 12px;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-search-row > svg {
+  width: 20px;
+  height: 20px;
+  margin-left: 1px;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-search-row input {
+  min-height: 38px;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-search-row button {
+  flex-basis: 38px;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-filters {
+  padding: 18px 20px;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-filter-actions {
+  justify-content: flex-end;
+  margin-top: 10px;
+  padding-top: 0;
+  border-top: 0;
+  animation: none;
+}
+
+.customer-dashboard.pet-catalogue .dashboard-filter-actions .dashboard-filter-clear {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: 0.82rem;
+}
+
+@media (max-width: 700px) {
+  .customer-dashboard.pet-catalogue .dashboard-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .customer-dashboard.pet-catalogue .dashboard-filter-grid label:last-child {
+    grid-column: auto;
+  }
+
+  .customer-dashboard.pet-catalogue .dashboard-filters {
+    padding: 16px;
+  }
+}
+
 /* Make each pet card clickable without changing its design */
 .pet-catalogue .dashboard-pet-card-link {
   display: block;
   color: inherit;
   text-decoration: none;
+  height: 100%;
+}
+
+.pet-catalogue .pet-catalogue-card {
+  min-width: 0;
+}
+
+.pet-catalogue .dashboard-pet-card-link .dashboard-pet-card {
   height: 100%;
 }
 

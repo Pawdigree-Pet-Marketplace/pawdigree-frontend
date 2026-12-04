@@ -1,6 +1,6 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import { fetchServiceById } from "../../services/publicServicesApi";
@@ -9,6 +9,8 @@ import {
   createServiceBooking,
 } from "../../services/bookings/bookingApi";
 import { getSessionRole } from "../../services/auth/authStorage";
+import { ComparisonProvider } from "../../context/ComparisonContext";
+import ComparisonTray from "../../components/comparison/ComparisonTray";
 
 import ServiceDetailsPage from "./ServiceDetailsPage";
 
@@ -62,7 +64,7 @@ const service = {
   category_name: "Grooming",
   business_name: "Happy Paws Clinic",
   city_district: "Kampala",
-  image: null,
+  image: "https://example.test/grooming.jpg",
   average_rating: 4.8,
   review_count: 20,
 };
@@ -100,17 +102,20 @@ function LoginLocationProbe() {
 function renderPage(initialEntry = "/services/12") {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <Routes>
-        <Route
-          path="/services/:serviceId"
-          element={<ServiceDetailsPage />}
-        />
+      <ComparisonProvider>
+        <Routes>
+          <Route
+            path="/services/:serviceId"
+            element={<ServiceDetailsPage />}
+          />
 
-        <Route
-          path="/login"
-          element={<LoginLocationProbe />}
-        />
-      </Routes>
+          <Route
+            path="/login"
+            element={<LoginLocationProbe />}
+          />
+        </Routes>
+        <ComparisonTray />
+      </ComparisonProvider>
     </MemoryRouter>,
   );
 }
@@ -118,6 +123,7 @@ function renderPage(initialEntry = "/services/12") {
 describe("ServiceDetailsPage booking workflow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
 
     vi.mocked(fetchServiceById).mockResolvedValue(service);
 
@@ -195,6 +201,57 @@ describe("ServiceDetailsPage booking workflow", () => {
     expect(timeButton).toHaveAttribute("aria-pressed", "true");
 
     // Browsing and selecting a time should not redirect a guest.
+    expect(screen.queryByTestId("login-location")).not.toBeInTheDocument();
+  });
+
+  it("allows a guest to compare a service beside the booking action", async () => {
+    vi.mocked(getSessionRole).mockReturnValue(null);
+
+    renderPage("/services/12?bookingDate=2026-11-26");
+
+    await screen.findByRole("heading", { name: "Pet Grooming" });
+    const compareButton = screen.getByRole("button", {
+      name: "Add Pet Grooming to comparison",
+    });
+    const bookingButton = screen.getByRole("button", {
+      name: /confirm booking/i,
+    });
+    const actions = compareButton.closest(".service-booking-actions");
+
+    expect(bookingButton.parentElement).toBe(actions);
+    expect(compareButton.parentElement?.parentElement).toBe(actions);
+    expect(bookingButton).toHaveClass("service-booking-submit");
+    expect(compareButton).toHaveClass(
+      "pw-btn",
+      "pw-btn--primary",
+      "service-booking-submit",
+      "detail-comparison-button",
+    );
+    const bookingStyle = window.getComputedStyle(bookingButton);
+    const comparisonStyle = window.getComputedStyle(compareButton);
+    for (const property of [
+      "width",
+      "height",
+      "minHeight",
+      "padding",
+      "borderRadius",
+      "fontSize",
+      "fontWeight",
+      "lineHeight",
+    ] as const) {
+      expect(comparisonStyle[property]).toBe(bookingStyle[property]);
+    }
+
+    fireEvent.click(compareButton);
+
+    const tray = screen.getByRole("complementary", {
+      name: "Listing comparison tray",
+    });
+    expect(within(tray).getByText("Pet Grooming")).toBeInTheDocument();
+    expect(tray.querySelector(".comparison-tray__image")).toHaveAttribute(
+      "src",
+      "https://example.test/grooming.jpg",
+    );
     expect(screen.queryByTestId("login-location")).not.toBeInTheDocument();
   });
 

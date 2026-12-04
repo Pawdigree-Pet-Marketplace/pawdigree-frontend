@@ -5,6 +5,7 @@ import { Link, MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
 import App from "./App";
 import { saveAuthSession, type UserRole } from "./services/auth/authStorage";
+import { ComparisonProvider } from "./context/ComparisonContext";
 
 const { customerFetchMock, vendorFetchMock } = vi.hoisted(() => ({
   customerFetchMock: vi.fn(),
@@ -171,7 +172,9 @@ function renderApp(path: string, role?: UserRole) {
 
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <App />
+      <ComparisonProvider>
+        <App />
+      </ComparisonProvider>
       <LocationProbe />
       <HistoryControls />
     </MemoryRouter>,
@@ -236,6 +239,17 @@ describe("App route configuration", () => {
     expect(screen.getByRole("contentinfo")).toBeInTheDocument();
     expect(document.querySelector(".top-navbar"))
       .toHaveClass("top-navbar--transparent", "top-navbar--glow");
+  });
+
+  it("allows guests to open the comparison page without redirecting", () => {
+    renderApp("/compare");
+
+    expect(currentPath()).toBe("/compare");
+    expect(
+      screen.getByRole("heading", { name: "Compare listings" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Browse merchandise" }))
+      .toHaveAttribute("href", "/merchandise");
   });
 
   it("serves the public vendor landing page instead of the protected vendor catch-all", () => {

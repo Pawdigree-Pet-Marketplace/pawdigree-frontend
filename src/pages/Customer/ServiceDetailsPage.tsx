@@ -26,6 +26,7 @@ import {
 import type { FreeTimesResponse } from "../../services/bookings/bookingApi";
 import { getSessionRole } from "../../services/auth/authStorage";
 import ReviewsSection from "../../components/reviews/ReviewsSection";
+import DetailComparisonButton from "../../components/comparison/DetailComparisonButton";
 import type { Service } from "../../data/services";
 import "./ServiceDetailsPage.css";
 
@@ -510,13 +511,24 @@ function ServiceDetailsPage() {
           </div>
 
           {!available ? (
-            <div className="service-booking-unavailable">
-              <AlertCircle size={20} />
-              <p>
-                This service is currently unavailable for booking.
-                Please check again later.
-              </p>
-            </div>
+            <>
+              <div className="service-booking-unavailable">
+                <AlertCircle size={20} />
+                <p>
+                  This service is currently unavailable for booking.
+                  Please check again later.
+                </p>
+              </div>
+              <div className="service-booking-actions is-comparison-only">
+                <DetailComparisonButton
+                  listingType="service"
+                  listingId={service.service_id}
+                  listingName={service.name}
+                  listingImage={service.image ?? undefined}
+                  className="service-booking-submit"
+                />
+              </div>
+            </>
           ) : (
             <>
               {/* Date selection */}
@@ -622,21 +634,33 @@ function ServiceDetailsPage() {
               )}
 
               {/* Confirm booking */}
-              <button
-                type="button"
-                className="service-booking-submit"
-                onClick={handleBookingSubmit}
-                disabled={
-                  !selectedTime ||
-                  timesLoading ||
-                  bookingLoading ||
-                  !available
-                }
-              >
-                {bookingLoading
-                  ? "Submitting booking..."
-                  : "Confirm Booking"}
-              </button>
+              <div className="service-booking-actions">
+                <button
+                  type="button"
+                  className="service-booking-submit"
+                  onClick={handleBookingSubmit}
+                  disabled={
+                    !selectedTime ||
+                    timesLoading ||
+                    bookingLoading ||
+                    !available
+                  }
+                >
+                  <CalendarDays size={18} aria-hidden="true" />
+                  <span>
+                    {bookingLoading
+                      ? "Submitting booking..."
+                      : "Confirm Booking"}
+                  </span>
+                </button>
+                <DetailComparisonButton
+                  listingType="service"
+                  listingId={service.service_id}
+                  listingName={service.name}
+                  listingImage={service.image ?? undefined}
+                  className="service-booking-submit"
+                />
+              </div>
 
               <p className="service-booking-note">
                 Your booking request will be sent to the service

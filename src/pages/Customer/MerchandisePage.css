@@ -18,6 +18,16 @@
   box-sizing: border-box;
 }
 
+.mp-hero .mp-search {
+  max-width: 840px;
+}
+
+.mp-hero .merch-filters {
+  margin-top: 20px;
+  padding-top: 17px;
+  border-top: 1px solid rgb(33 108 104 / 14%);
+}
+
 .mp-page h1,
 .mp-page h2,
 .mp-page p {
@@ -224,38 +234,9 @@
 ========================================= */
 
 .mp-results {
-  margin-top: 36px;
+  margin-top: 30px;
   margin-bottom: 56px;
   scroll-margin-top: 110px;
-}
-
-.mp-results-layout {
-  display: grid;
-  grid-template-columns: minmax(220px, 0.32fr) minmax(0, 0.68fr);
-  align-items: start;
-  gap: 28px;
-  width: 100%;
-}
-
-/* =========================================
-   FILTER CARD POSITIONING
-   Internal filter controls are unchanged.
-========================================= */
-
-.mp-sidebar {
-  width: 100%;
-  min-width: 0;
-  align-self: start;
-}
-
-.mp-sidebar > * {
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.mp-backdrop {
-  display: none;
 }
 
 /* =========================================
@@ -300,40 +281,6 @@
 
 /* Filter toggle */
 
-.mp-filter-toggle {
-  display: none;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  color: var(--teal);
-  background: #fff;
-  border: 1.5px solid var(--teal);
-  border-radius: 999px;
-  font: inherit;
-  font-weight: 800;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.18s ease;
-}
-
-.mp-filter-toggle:hover {
-  background: #edf5f1;
-}
-
-.mp-badge {
-  display: grid;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  place-items: center;
-  color: #fff;
-  background: var(--coral);
-  border-radius: 999px;
-  font-size: 0.72rem;
-}
-
 /* =========================================
    TABLET
 ========================================= */
@@ -343,50 +290,6 @@
     width: calc(100% - 40px);
   }
 
-  .mp-results-layout {
-    grid-template-columns: minmax(210px, 0.34fr) minmax(0, 0.66fr);
-    gap: 22px;
-  }
-}
-
-/* =========================================
-   MOBILE FILTER LAYOUT
-========================================= */
-
-@media (max-width: 1023px) {
-  .mp-results-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-
-  .mp-sidebar {
-    display: contents;
-  }
-
-  .mp-filter-toggle {
-    display: inline-flex;
-  }
-
-  .mp-backdrop {
-    position: fixed;
-    z-index: 1000;
-    inset: 0;
-    display: block;
-    background: rgb(44 48 47 / 48%);
-    opacity: 0;
-    visibility: hidden;
-    transition:
-      opacity 0.3s ease,
-      visibility 0s linear 0.3s;
-  }
-
-  .mp-backdrop.is-open {
-    opacity: 1;
-    visibility: visible;
-    transition:
-      opacity 0.3s ease,
-      visibility 0s;
-  }
 }
 
 @media (max-width: 768px) {
@@ -416,7 +319,7 @@
 
   .mp-search {
     min-height: 58px;
-    margin-top: 20px;
+    margin-top: 18px;
     padding: 5px 6px 5px 15px;
   }
 
@@ -431,7 +334,7 @@
   }
 
   .mp-results {
-    margin-top: 28px;
+    margin-top: 24px;
   }
 }
 
@@ -440,10 +343,6 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
-  }
-
-  .mp-filter-toggle {
-    width: 100%;
   }
 
   .mp-hero {

@@ -6,6 +6,7 @@ import Merchandise from './Merchandise'
 import Testimonials from './Testimonials'
 import { fetchProducts } from '../../services/publicMerchandiseApi'
 import { fetchServices } from '../../services/publicServicesApi'
+import { ComparisonProvider } from '../../context/ComparisonContext'
 
 vi.mock('../../services/publicMerchandiseApi', () => ({ fetchProducts: vi.fn() }))
 vi.mock('../../services/publicServicesApi', () => ({ fetchServices: vi.fn() }))
@@ -25,12 +26,14 @@ const product = {
 
 function renderMerchandiseRoutes() {
   return render(
-    <MemoryRouter initialEntries={['/']}>
-      <Routes>
-        <Route path="/" element={<Merchandise />} />
-        <Route path="/merchandise" element={<h1>Merchandise marketplace</h1>} />
-      </Routes>
-    </MemoryRouter>,
+    <ComparisonProvider>
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route path="/" element={<Merchandise />} />
+          <Route path="/merchandise" element={<h1>Merchandise marketplace</h1>} />
+        </Routes>
+      </MemoryRouter>
+    </ComparisonProvider>,
   )
 }
 

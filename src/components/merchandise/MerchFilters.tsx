@@ -1,5 +1,5 @@
-import { useId, useState, type FormEvent } from "react";
-import { SlidersHorizontal, X } from "lucide-react";
+import { useId, useState } from "react";
+import { SlidersHorizontal } from "lucide-react";
 import Button from "../common/Button";
 import {
   MERCH_SORT_OPTIONS,
@@ -21,28 +21,21 @@ function pickFilterValues(v: MerchFilterValues): MerchFilterValues {
   };
 }
 
-/** id the page's "Filters & sort" button points at (aria-controls). */
-export const MERCH_FILTERS_ID = "merch-filters";
-
 interface MerchFiltersProps {
-  /** The filters currently applied. The panel edits its own draft copy. */
+  /** The filters currently applied. */
   applied: MerchFilterValues;
   categories: MerchCategory[];
-  onApply: (values: MerchFilterValues) => void;
+  onChange: (values: MerchFilterValues) => void;
   onClear: () => void;
-  onClose: () => void;
-  open: boolean;
   canClear: boolean;
 }
 
-/** Filters and sort. Edits a draft; the page applies it. Remount (key) to reset the draft. */
+/** Filters and sort, applying each valid change immediately. */
 export default function MerchFilters({
   applied,
   categories,
-  onApply,
+  onChange,
   onClear,
-  onClose,
-  open,
   canClear,
 }: MerchFiltersProps) {
   const uid = useId();
@@ -50,54 +43,86 @@ export default function MerchFilters({
     pickFilterValues(applied),
   );
   const [error, setError] = useState("");
+  const [vendorFocused, setVendorFocused] = useState(false);
+  const [previousApplied, setPreviousApplied] = useState(applied);
+  const hasDraftFilters = Boolean(
+    draft.category ||
+      draft.vendor ||
+      draft.minPrice ||
+      draft.maxPrice ||
+      draft.inStock ||
+      draft.sort !== "newest",
+  );
+  const showClear = canClear || hasDraftFilters;
 
-  function set<K extends keyof MerchFilterValues>(
+  if (applied !== previousApplied) {
+    const next = pickFilterValues(applied);
+
+    if (vendorFocused) {
+      next.vendor = draft.vendor;
+    }
+
+    setDraft(next);
+    setError("");
+    setPreviousApplied(applied);
+  }
+
+  function update<K extends keyof MerchFilterValues>(
     key: K,
     value: MerchFilterValues[K],
   ) {
-    setDraft((current) => ({ ...current, [key]: value }));
-  }
+    if (Object.is(draft[key], value)) return;
 
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+    const next = { ...draft, [key]: value };
+    setDraft(next);
     if (
-      [draft.minPrice, draft.maxPrice].some((v) => v !== "" && !/^\d+$/.test(v))
+      [next.minPrice, next.maxPrice].some(
+        (v) => v !== "" && !/^\d+$/.test(v),
+      )
     ) {
       setError("Enter prices as whole numbers.");
       return;
     }
     if (
-      draft.minPrice !== "" &&
-      draft.maxPrice !== "" &&
-      Number(draft.minPrice) > Number(draft.maxPrice)
+      next.minPrice !== "" &&
+      next.maxPrice !== "" &&
+      Number(next.minPrice) > Number(next.maxPrice)
     ) {
       setError("Minimum price must be less than or equal to maximum price.");
       return;
     }
     setError("");
-    onApply({ ...draft, vendor: draft.vendor.trim() });
+    onChange({ ...next, vendor: next.vendor.trim() });
+  }
+
+  function clearFilters() {
+    setDraft(pickFilterValues(applied));
+    setError("");
+    onClear();
   }
 
   return (
-    <form
-      id={MERCH_FILTERS_ID}
-      className={`merch-filters${open ? " is-open" : ""}`}
+    <div
+      className="merch-filters merch-filters--inline"
+      role="group"
       aria-label="Filter and sort merchandise"
-      onSubmit={submit}
     >
       <div className="merch-filters__head">
         <h2>
           <SlidersHorizontal size={18} aria-hidden="true" />
-          Filters
+          Filter products
         </h2>
-        <button
-          type="button"
-          className="merch-filters__close"
-          onClick={onClose}
-          aria-label="Close filters"
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
+
+        {showClear && (
+          <Button
+            type="button"
+            variant="ghost"
+            className="merch-filters__clear"
+            onClick={clearFilters}
+          >
+            Clear filters
+          </Button>
+        )}
       </div>
 
       <div className="merch-filters__scroll">
@@ -109,7 +134,7 @@ export default function MerchFilters({
             id={`${uid}-sort`}
             className="merch-filters__field"
             value={draft.sort}
-            onChange={(e) => set("sort", e.target.value as MerchSort)}
+            onChange={(e) => update("sort", e.target.value as MerchSort)}
           >
             {MERCH_SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -139,7 +164,7 @@ export default function MerchFilters({
                 key={label}
                 className={draft.inStock === value ? "is-on" : ""}
                 aria-pressed={draft.inStock === value}
-                onClick={() => set("inStock", value)}
+                onClick={() => update("inStock", value)}
               >
                 {label}
               </button>
@@ -156,7 +181,7 @@ export default function MerchFilters({
               id={`${uid}-category`}
               className="merch-filters__field"
               value={draft.category}
-              onChange={(e) => set("category", e.target.value)}
+              onChange={(e) => update("category", e.target.value)}
             >
               <option value="">All categories</option>
               {categories.map((c) => (
@@ -179,7 +204,9 @@ export default function MerchFilters({
             autoComplete="off"
             placeholder="Search by business name"
             value={draft.vendor}
-            onChange={(e) => set("vendor", e.target.value)}
+            onFocus={() => setVendorFocused(true)}
+            onBlur={() => setVendorFocused(false)}
+            onChange={(e) => update("vendor", e.target.value)}
           />
         </div>
 
@@ -195,7 +222,7 @@ export default function MerchFilters({
               placeholder="Min"
               aria-label="Minimum price in UGX"
               value={draft.minPrice}
-              onChange={(e) => set("minPrice", e.target.value)}
+              onChange={(e) => update("minPrice", e.target.value)}
             />
             <span aria-hidden="true">to</span>
             <input
@@ -207,7 +234,7 @@ export default function MerchFilters({
               placeholder="Max"
               aria-label="Maximum price in UGX"
               value={draft.maxPrice}
-              onChange={(e) => set("maxPrice", e.target.value)}
+              onChange={(e) => update("maxPrice", e.target.value)}
             />
           </div>
         </fieldset>
@@ -218,15 +245,6 @@ export default function MerchFilters({
           </p>
         )}
       </div>
-
-      <div className="merch-filters__actions">
-        <Button type="submit">Apply filters</Button>
-        {canClear && (
-          <Button variant="ghost" onClick={onClear}>
-            Clear all
-          </Button>
-        )}
-      </div>
-    </form>
+    </div>
   );
 }

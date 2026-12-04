@@ -57,6 +57,7 @@ import VendorAdoptionApplicationsPage from "./pages/Vendor/VendorAdoptionApplica
 import CustomerAdoptionPage from "./pages/Customer/CustomerAdoptionPage";
 import CustomerNotificationsPage from "./pages/Customer/CustomerNotificationsPage";
 import CustomerFavouritesPage from "./pages/Customer/CustomerFavouritesPage";
+import ListingComparisonPage from "./pages/Customer/ListingComparisonPage";
 import VendorNotificationsPage from "./pages/Vendor/VendorNotificationsPage";
 import VendorChangeRequests from "./pages/Vendor/VendorChangeRequests";
 import VendorMerchandisePage from "./pages/Vendor/VendorMerchandisePage";
@@ -89,6 +90,7 @@ function App() {
       />
       {/* Public pages use customer navigation when a customer is signed in. */}
       <Route element={<CustomerAwareLayout />}>
+        <Route path="/compare" element={<ListingComparisonPage />} />
         <Route path="/favourites" element={<CustomerFavouritesPage />} />
         <Route path="/explore-pets" element={<ExplorePets />} />
         <Route path="/merchandise" element={<MerchandisePage />} />

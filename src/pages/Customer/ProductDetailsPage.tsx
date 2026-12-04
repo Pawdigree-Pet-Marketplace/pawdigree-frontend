@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Heart, ImageOff, PackageCheck, Store } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
 import AddToCartButton from "../../components/cart/AddToCartButton";
+import DetailComparisonButton from "../../components/comparison/DetailComparisonButton";
 import type { Product } from "../../data/merchandise";
 import ReviewsSection from "../../components/reviews/ReviewsSection";
 import { fetchProduct } from "../../services/publicMerchandiseApi";
@@ -166,11 +167,19 @@ export default function ProductDetailsPage() {
             </div>
           )}
 
-          {available ? (
-            <AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price ?? 0), image: product.main_image ?? undefined }} />
-          ) : (
-            <button className="product-detail-add-button" type="button" disabled aria-disabled="true">Out of stock</button>
-          )}
+          <div className="product-detail-primary-actions">
+            {available ? (
+              <AddToCartButton product={{ id: product.id, name: product.name, price: Number(product.price ?? 0), image: product.main_image ?? undefined }} />
+            ) : (
+              <button className="product-detail-add-button" type="button" disabled aria-disabled="true">Out of stock</button>
+            )}
+            <DetailComparisonButton
+              listingType="product"
+              listingId={product.id}
+              listingName={product.name}
+              listingImage={product.main_image ?? product.images?.[0]?.image ?? undefined}
+            />
+          </div>
           <p className="product-detail-cart-note">Secure checkout through your Pawdigree cart.</p>
         </section>
       </article>
