@@ -7,20 +7,23 @@ import { useVendorBusinesses, useVendorBusiness } from "../../services/vendorBus
 import VendorDashboardTour from "../../components/vendor/VendorDashboardTour/VendorDashboardTour";
 import { VendorBusinessList } from "../../components/vendor/VendorBusinessSwitcher/VendorBusinessSwitcher";
 import {
+  fetchVendorDashboardStats,
   fetchVendorDashboardBookings,
   fetchVendorDashboardOrders,
   fetchVendorDashboardPetSales,
+  formatDashboardMoney,
   type VendorBookingActivity,
+  type VendorDashboardStats,
   type VendorSale,
 } from "../../services/vendorDashboardApi";
 import "./VendorDashboardPage.css";
 
 type MetricState = "loading" | "loaded" | "error";
 const metrics = [
-  { icon: DollarSign, label: "Total Sales", value: "Unavailable", note: "Current APIs do not expose a complete vendor sales total.", key: "sales" },
-  { icon: ShoppingCart, label: "Orders", value: "—", note: "Paid merchandise orders plus paid pet sales; unpaid reservations are excluded.", key: "orders" },
-  { icon: Wallet, label: "Revenue (Net)", value: "Unavailable", note: "Net revenue cannot be calculated from current API data.", key: "revenue" },
-  { icon: CalendarCheck, label: "Pending Bookings", value: "—", note: "Bookings awaiting a vendor decision.", key: "bookings" },
+  { icon: DollarSign, label: "Total Sales", key: "sales" },
+  { icon: ShoppingCart, label: "Orders", key: "orders" },
+  { icon: Wallet, label: "Revenue (Net)", key: "revenue" },
+  { icon: CalendarCheck, label: "Pending Bookings", key: "bookings" },
 ];
 
 function dateLabel(value: string) {
@@ -39,8 +42,8 @@ function VendorDashboardPage() {
   const [vendorId, setVendorId] = useState("");
   const [orders, setOrders] = useState<VendorSale[]>([]);
   const [bookings, setBookings] = useState<VendorBookingActivity[]>([]);
-  const [orderCount, setOrderCount] = useState<number | null>(null);
-  const [pendingBookingCount, setPendingBookingCount] = useState<number | null>(null);
+  const [dashboardStats, setDashboardStats] = useState<VendorDashboardStats | null>(null);
+  const [statsState, setStatsState] = useState<MetricState>("loading");
   const [ordersState, setOrdersState] = useState<MetricState>("loading");
   const [bookingsState, setBookingsState] = useState<MetricState>("loading");
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
@@ -63,22 +66,26 @@ function VendorDashboardPage() {
   useEffect(() => {
     if (!token || role !== "VENDOR") return;
     let cancelled = false;
-    void Promise.all([fetchVendorDashboardOrders(), fetchVendorDashboardPetSales(), fetchVendorDashboardPetSales("PAID")])
-      .then(([productOrders, petSales, paidPetSales]) => {
+    void fetchVendorDashboardStats()
+      .then((stats) => {
+        if (!cancelled) {
+          setDashboardStats(stats);
+          setStatsState("loaded");
+        }
+      })
+      .catch(() => { if (!cancelled) setStatsState("error"); });
+    void Promise.all([fetchVendorDashboardOrders(), fetchVendorDashboardPetSales()])
+      .then(([productOrders, petSales]) => {
         if (!cancelled) {
           setOrders([...productOrders.results, ...petSales.results].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 5));
-          // Orders counts vendor-order records: paid merchandise rows plus paid pet-sale rows.
-          // The two backend queries are item-type exclusive; RESERVED pet holds are excluded.
-          setOrderCount(productOrders.count + paidPetSales.count);
           setOrdersState("loaded");
         }
       })
       .catch(() => { if (!cancelled) setOrdersState("error"); });
-    void Promise.all([fetchVendorDashboardBookings(), fetchVendorDashboardBookings("pending")])
-      .then(([recent, pending]) => {
+    void fetchVendorDashboardBookings()
+      .then((recent) => {
         if (!cancelled) {
           setBookings(recent.results);
-          setPendingBookingCount(pending.count);
           setBookingsState("loaded");
         }
       })
@@ -102,19 +109,21 @@ function VendorDashboardPage() {
         <section className="dashboard-metrics" aria-label="Vendor-wide summary" data-vendor-tour="overview">
           {metrics.map((metric) => {
             const Icon = metric.icon;
-            const state = metric.key === "orders" ? ordersState : metric.key === "bookings" ? bookingsState : "loaded";
-            const value = metric.key === "orders"
-              ? state === "loading" ? "…" : state === "error" ? "Unavailable" : orderCount ?? 0
-              : metric.key === "bookings"
-                ? state === "loading" ? "…" : state === "error" ? "Unavailable" : pendingBookingCount ?? 0
-                : metric.value;
+            const rawValue = metric.key === "sales" ? dashboardStats?.total_sales
+              : metric.key === "orders" ? dashboardStats?.orders
+                : metric.key === "revenue" ? dashboardStats?.revenue_net
+                  : dashboardStats?.pending_bookings;
+            const value = statsState === "loading" ? "Loading…"
+              : statsState === "error" ? "Could not load"
+                : typeof rawValue === "number" ? String(rawValue)
+                  : rawValue !== undefined && dashboardStats ? formatDashboardMoney(rawValue, dashboardStats.currency) : "Could not load";
             return <article className="dashboard-metric-card" key={metric.label}>
               <span className={`dashboard-metric-icon ${metric.key}`} aria-hidden="true"><Icon size={18} strokeWidth={1.9} /></span>
               <strong>{value}</strong>
               <div className="dashboard-metric-bottom"><span>{metric.label}</span></div>
-              <p className="dashboard-metric-note">{metric.key === "orders" && state === "error" || metric.key === "bookings" && state === "error" ? "Could not load this figure." : metric.note}</p>
             </article>;
           })}
+          {statsState === "error" && <p className="dashboard-activity-state" role="alert">Dashboard statistics could not be loaded. Please try again later.</p>}
         </section>
 
         <section className="dashboard-panel dashboard-orders-panel" aria-labelledby="recent-orders-title" data-vendor-tour="recent-orders">
