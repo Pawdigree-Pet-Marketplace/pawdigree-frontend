@@ -1,4 +1,3 @@
-
 /* =========================================
    SERVICE DETAILS PAGE
 ========================================= */
@@ -626,14 +625,14 @@
   }
 }
 
-
 /* =========================================
    SERVICE BOOKING CARD
 ========================================= */
 
 .service-booking-card {
-  margin-top: 28px;
-  padding: clamp(22px, 3vw, 34px);
+  max-width: 1080px;
+  margin: 24px auto 0;
+  padding: clamp(16px, 2.4vw, 26px);
   background: #ffffff;
   border: 1px solid #e7e5de;
   border-radius: 22px;
@@ -642,16 +641,16 @@
 
 .service-booking-heading {
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 28px;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
 .service-booking-heading-icon {
   display: grid;
-  flex: 0 0 52px;
-  width: 52px;
-  height: 52px;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
   place-items: center;
   color: #216c68;
   background: #e8f2ed;
@@ -663,7 +662,7 @@
 }
 
 .service-booking-eyebrow {
-  margin: 0 0 5px;
+  margin: 0 0 4px;
   color: #c86b50;
   font-size: 0.78rem;
   font-weight: 800;
@@ -672,139 +671,870 @@
 }
 
 .service-booking-heading h2 {
-  margin: 0 0 8px;
-  color: #2c302f;
-  font-size: clamp(1.4rem, 2.5vw, 1.8rem);
-  font-weight: 800;
-}
-
-.service-booking-heading > div:last-child > p:last-child {
   margin: 0;
-  color: #68716d;
-  line-height: 1.6;
-}
-
-.service-booking-field {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  margin-bottom: 24px;
-}
-
-.service-booking-field label,
-.service-booking-times-section h3 {
   color: #2c302f;
-  font-size: 0.96rem;
+  font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.service-booking-subheading {
+  margin: 0;
+  color: #2c302f;
+  font-size: 1.05rem;
   font-weight: 800;
 }
 
-.service-booking-field label span {
-  color: #68716d;
-  font-size: 0.85rem;
-  font-weight: 500;
+/* Numbered steps: 1 times, 2 pet, 3 notes, then the pinned button. */
+.service-step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.service-booking-field input,
-.service-booking-field textarea {
-  width: 100%;
-  padding: 13px 15px;
-  color: #2c302f;
+.service-step-badge {
+  display: grid;
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  color: #ffffff;
+  background: #216c68;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.service-booking-step {
+  margin-top: 26px;
+}
+
+/* ---------- Weekly hours (collapsed) ---------- */
+
+.service-weekly-details {
+  margin-bottom: 18px;
   background: #fbfaf7;
   border: 1px solid #e7e5de;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 0.94rem;
+  border-radius: 14px;
 }
 
-.service-booking-field input {
+.service-weekly-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-height: 48px;
+  padding: 10px 16px;
+  color: #216c68;
+  font-size: 0.92rem;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
 }
 
-.service-booking-field textarea {
-  min-height: 110px;
-  resize: vertical;
+.service-weekly-details summary::-webkit-details-marker {
+  display: none;
 }
 
-.service-booking-field input:focus,
-.service-booking-field textarea:focus {
-  outline: 3px solid rgb(33 108 104 / 16%);
-  border-color: #216c68;
+.service-weekly-details summary {
+  border-radius: 14px;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.service-booking-field small {
-  color: #68716d;
-  font-size: 0.78rem;
+.service-weekly-details summary:hover {
+  color: #185752;
+  background: #e8f2ed;
+}
+
+.service-weekly-details[open] summary {
+  border-radius: 14px 14px 0 0;
+}
+
+.service-weekly-details:hover {
+  border-color: #b9d6cd;
+}
+
+.service-weekly-details[open] {
+  cursor: pointer;
+}
+
+.service-weekly-details .service-weekly li {
+  cursor: default;
+}
+
+.service-weekly-details summary svg {
+  flex: 0 0 auto;
+  transition: transform 180ms ease;
+}
+
+.service-weekly-details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.service-weekly-details summary:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+  border-radius: 14px;
+}
+
+.service-weekly-details > .service-weekly,
+.service-weekly-details > .service-booking-loading {
+  margin: 0 16px 16px;
+}
+
+.service-weekly {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.service-weekly li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 13px;
+  background: #ffffff;
+  border: 1px solid #ece9df;
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+
+.service-weekly li span {
+  color: #2c302f;
+  font-weight: 800;
+}
+
+.service-weekly li strong {
+  color: #216c68;
+  font-weight: 700;
   text-align: right;
 }
 
-.service-booking-times-section {
-  margin-bottom: 26px;
+.service-weekly li.is-closed span,
+.service-weekly li.is-closed strong {
+  color: #9aa09c;
+  font-weight: 600;
 }
 
-.service-booking-times-section h3 {
-  margin: 0 0 14px;
-}
+/* ---------- Layout: calendar + appointments ---------- */
 
-.service-booking-times {
+.service-booking-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(115px, 1fr));
-  gap: 11px;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
 }
 
-.service-booking-time {
-  min-height: 46px;
-  padding: 10px 14px;
+.service-booking-main,
+.service-booking-side {
+  min-width: 0;
+}
+
+.service-booking-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 13px;
+  color: #7a4a30;
+  background: #fff0e8;
+  border: 1px solid #ffdcc3;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.service-booking-notice svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #fb8665;
+}
+
+.service-booking-notice p {
+  margin: 0;
+}
+
+/* ---------- Calendar ---------- */
+
+.service-cal {
+  min-width: 0;
+  padding: 14px;
+  background: #fbfaf7;
+  border: 1px solid #e7e5de;
+  border-radius: 18px;
+}
+
+.service-cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.service-cal-jump {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  justify-content: center;
+  gap: 8px;
+}
+
+.service-cal-jump select {
+  min-width: 0;
+  height: 42px;
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: 14px;
+  color: #2c302f;
+  background: #ffffff;
+  border: 1px solid #d9dedb;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.service-cal-jump select:first-child {
+  flex: 1 1 auto;
+  max-width: 150px;
+}
+
+.service-cal-jump select:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 28%);
+  border-color: #216c68;
+}
+
+.service-cal-nav {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
   color: #216c68;
   background: #ffffff;
-  border: 1px solid #c8d9d2;
-  border-radius: 11px;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 750;
+  border: 1px solid #d5e3dc;
+  border-radius: 50%;
   cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease,
-    transform 160ms ease;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
 
-.service-booking-time:hover {
+.service-cal-nav:hover:not(:disabled) {
   background: #e8f2ed;
   border-color: #216c68;
 }
 
-.service-booking-time.is-selected {
-  color: #ffffff;
-  background: #216c68;
-  border-color: #216c68;
-  box-shadow: 0 4px 12px rgb(33 108 104 / 18%);
+.service-cal-nav:disabled {
+  color: #c3c8c5;
+  background: transparent;
+  border-color: #ebe9e2;
+  cursor: default;
 }
 
-.service-booking-time:focus-visible,
-.service-booking-submit:focus-visible {
-  outline: 3px solid rgb(33 108 104 / 35%);
-  outline-offset: 3px;
+.service-cal-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.service-cal-weekdays,
+.service-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.service-cal-weekdays {
+  margin-bottom: 6px;
+}
+
+.service-cal-weekdays span {
+  color: #68716d;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.service-cal-blank {
+  min-height: 44px;
+}
+
+/* Dates are plain numbers, not buttons, so they never compete with the
+   solid teal "Confirm Booking" button. */
+.service-cal-day {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 44px;
+  place-items: center;
+  padding: 0 0 6px;
+  color: #2c302f;
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* Small dot under every bookable date. */
+.service-cal-day.is-open::before {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  background: #216c68;
+  border-radius: 50%;
+}
+
+.service-cal-day.is-open:hover {
+  background: #f0ece0;
+}
+
+.service-cal-day.is-today {
+  box-shadow: inset 0 0 0 1.5px #b8ad97;
+}
+
+/* Not bookable: muted, plain pointer. No "not-allowed" slashed circle. */
+.service-cal-day.is-unavailable {
+  color: #b7bcb9;
+  font-weight: 600;
+  cursor: default;
+}
+
+.service-cal-day.is-unavailable:hover {
+  background: #f4f2ec;
+}
+
+.service-cal-day.is-pending {
+  color: #9a6a10;
+  background: #fff7e3;
+  font-weight: 700;
+}
+
+.service-cal-day.is-pending:hover {
+  background: #ffefc4;
+}
+
+.service-cal-day.is-loading {
+  animation: service-cal-pulse 1.2s ease-in-out infinite;
+}
+
+/* Dates the customer has picked times on. */
+.service-cal-day.has-selection {
+  color: #b8573a;
+  background: #feebe3;
+  box-shadow: inset 0 0 0 1.5px #fb8665;
+}
+
+.service-cal-day.has-selection::before {
+  background: #fb8665;
+}
+
+.service-cal-day:focus-visible,
+.service-cal-nav:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 38%);
+  outline-offset: 2px;
+}
+
+.service-cal-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  place-items: center;
+  color: #ffffff;
+  background: #fb8665;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* Hover / focus tooltip: says why a date is unavailable. */
+.service-cal-day[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  width: max-content;
+  max-width: 170px;
+  padding: 7px 10px;
+  color: #ffffff;
+  background: #2c302f;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+  white-space: normal;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 4px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.service-cal-day[data-tip]:hover::after,
+.service-cal-day[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Keep tooltips inside the card on the outer columns. */
+.service-cal-grid > :nth-child(7n + 1)::after,
+.service-cal-grid > :nth-child(7n + 2)::after {
+  left: 0;
+  transform: translate(0, 4px);
+}
+
+.service-details-loading { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:clamp(22px,4vw,48px); padding:24px; border-radius:20px; background:var(--white); }
+.service-details-loading__content { display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding:8px 0; }
+@media (max-width:700px) { .service-details-loading { grid-template-columns:minmax(0,1fr); padding:16px; } .service-details-loading > .skeleton-block-container { min-height:220px; } }
+.service-cal-grid > :nth-child(7n + 1):hover::after,
+.service-cal-grid > :nth-child(7n + 2):hover::after,
+.service-cal-grid > :nth-child(7n + 1):focus-visible::after,
+.service-cal-grid > :nth-child(7n + 2):focus-visible::after {
+  transform: translate(0, 0);
+}
+
+.service-cal-grid > :nth-child(7n)::after,
+.service-cal-grid > :nth-child(7n + 6)::after {
+  right: 0;
+  left: auto;
+  transform: translate(0, 4px);
+}
+
+.service-cal-grid > :nth-child(7n):hover::after,
+.service-cal-grid > :nth-child(7n + 6):hover::after,
+.service-cal-grid > :nth-child(7n):focus-visible::after,
+.service-cal-grid > :nth-child(7n + 6):focus-visible::after {
+  transform: translate(0, 0);
+}
+
+.service-cal-hint,
+.service-cal-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 11px 13px;
+  color: #68716d;
+  background: #ffffff;
+  border: 1px dashed #e0ddd2;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.service-cal-hint svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #216c68;
+}
+
+.service-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #68716d;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.service-cal-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.service-cal-key {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.service-cal-key.is-open {
+  background: #ffffff;
+  border: 3px solid #216c68;
+}
+
+.service-cal-key.is-chosen {
+  background: #feebe3;
+  border: 2px solid #fb8665;
+}
+
+.service-cal-key.is-pending {
+  background: #fff7e3;
+  border: 2px solid #e0a63a;
+}
+
+.service-cal-key.is-closed {
+  background: #ecebe6;
+}
+
+@keyframes service-cal-pulse {
+  50% {
+    background: #f1efe9;
+  }
+}
+
+
+/* ---------- Panels: your times, pet, notes ---------- */
+
+.service-booking-side {
+  display: grid;
+  gap: 12px;
+}
+
+.service-panel,
+.service-pet {
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px;
+  background: #fbfaf7;
+  border: 1px solid #e7e5de;
+  border-radius: 16px;
+}
+
+.service-panel-title {
+  margin: 0 0 10px;
+  color: #2c302f;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.service-panel-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 13px;
+  color: #52625d;
+  background: #ffffff;
+  border: 1px dashed #cfe0da;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.service-panel-empty svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #216c68;
 }
 
 .service-booking-loading,
 .service-booking-empty {
   margin: 0;
-  padding: 17px;
+  padding: 12px 0;
   color: #68716d;
-  background: #fbfaf7;
-  border: 1px dashed #e7e5de;
-  border-radius: 12px;
   font-size: 0.9rem;
-  line-height: 1.6;
 }
+
+.service-booking-empty p {
+  margin: 0 0 8px;
+}
+
+.service-times-retry {
+  min-height: 38px;
+  padding: 0 16px;
+  color: #216c68;
+  background: #eef5f3;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.service-times-retry:hover {
+  background: #ddeee9;
+}
+
+/* Chosen times */
+.service-summary-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service-summary-day {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 10px 14px;
+  color: #b8573a;
+  background: #feebe3;
+  border: 1px solid #ffdcc3;
+  border-radius: 14px;
+}
+
+.service-summary-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.service-summary-info > strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.service-summary-info ul {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service-summary-info li {
+  color: #8a5a47;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.service-summary-side {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.service-summary-side span {
+  margin-right: 4px;
+  color: #2c302f;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.service-summary-side button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: #b8573a;
+  background: #ffffff;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.service-summary-side button:hover {
+  background: #fff7f3;
+}
+
+.service-summary-side button:focus-visible {
+  outline: 3px solid rgb(251 134 101 / 45%);
+}
+
+.service-summary-price-note {
+  margin: 10px 0 0;
+  color: #68716d;
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+/* ---------- Pet ---------- */
+
+.service-pet-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.service-pet-heading h3 {
+  font-size: 0.95rem;
+}
+
+.service-pet-heading p {
+  margin: 1px 0 0;
+  color: #68716d;
+  font-size: 0.78rem;
+}
+
+.service-pet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.service-pet-field {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.service-pet-field label {
+  color: #2c302f;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.service-pet-field label.is-required::after {
+  content: " *";
+  color: #d9603f;
+}
+
+.service-pet-optional {
+  color: #7b8883;
+  font-weight: 600;
+}
+
+.service-pet-field input,
+.service-pet-field select,
+.service-pet-field textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 12px;
+  color: #2c302f;
+  background-color: #ffffff;
+  border: 1px solid #d9dedb;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.service-pet-field textarea {
+  min-height: 78px;
+  padding: 10px 12px;
+  resize: vertical;
+}
+
+.service-pet-field input:hover:not(:disabled),
+.service-pet-field textarea:hover {
+  border-color: #216c68;
+}
+
+.service-pet-field input:focus-visible,
+.service-pet-field textarea:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 22%);
+  border-color: #216c68;
+}
+
+.service-pet-field input[aria-invalid="true"],
+.service-pet-field textarea[aria-invalid="true"] {
+  background: #fff7f4;
+  border-color: #e59a86;
+}
+
+.service-pet-age {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  gap: 6px;
+}
+
+.service-pet-symptoms {
+  margin-top: 12px;
+}
+
+.service-pet-symptoms-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #68716d;
+  font-size: 0.74rem;
+}
+
+.service-pet-error {
+  color: #b23a2e;
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ---------- Notes ---------- */
+
+.service-booking-field label {
+  color: #2c302f;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.service-booking-field label span {
+  color: #7b8883;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.service-booking-field .service-step-head {
+  margin-bottom: 10px;
+}
+
+.service-booking-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 74px;
+  padding: 10px 12px;
+  color: #2c302f;
+  background: #ffffff;
+  border: 1px solid #d9dedb;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  resize: vertical;
+}
+
+.service-booking-field textarea:hover {
+  border-color: #216c68;
+}
+
+.service-booking-field textarea:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 22%);
+  border-color: #216c68;
+}
+
+.service-booking-field small {
+  display: block;
+  margin-top: 6px;
+  color: #68716d;
+  font-size: 0.74rem;
+  text-align: right;
+}
+
+/* ---------- Feedback ---------- */
 
 .service-booking-feedback {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  margin: 18px 0;
-  padding: 14px 16px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
   border-radius: 12px;
   font-size: 0.9rem;
   line-height: 1.55;
@@ -812,7 +1542,7 @@
 
 .service-booking-feedback svg {
   flex: 0 0 auto;
-  margin-top: 1px;
+  margin-top: 2px;
 }
 
 .service-booking-feedback.is-error {
@@ -822,84 +1552,15 @@
 }
 
 .service-booking-feedback.is-success {
-  color: #216c68;
-  background: #e8f2ed;
-  border: 1px solid #c8d9d2;
+  color: #1d5d4f;
+  background: #e8f4ef;
+  border: 1px solid #c5e0d5;
 }
 
-.service-booking-submit {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 52px;
-  margin-top: 8px;
-  padding: 13px 20px;
-  color: #ffffff;
-  background: #216c68;
-  border: 0;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 0.96rem;
-  font-weight: 800;
-  cursor: pointer;
-  transition:
-    background-color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.service-booking-submit:hover:not(:disabled) {
-  background: #185752;
-  box-shadow: 0 5px 14px rgb(33 108 104 / 18%);
-  transform: translateY(-1px);
-}
-
-.service-booking-submit:disabled {
-  background: #a9b9b3;
-  cursor: not-allowed;
-}
-
-.service-booking-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-  gap: 12px;
-}
-
-.service-booking-actions.is-comparison-only {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.service-booking-actions .service-booking-submit {
-  height: 54px;
-  min-height: 54px;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.2;
-  white-space: normal;
-}
-
-.service-booking-actions .service-booking-submit > svg {
-  flex: 0 0 auto;
-}
-
-.service-booking-actions .service-booking-submit > span {
-  min-width: 0;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.service-booking-note {
-  margin: 12px 0 0;
-  color: #68716d;
-  font-size: 0.82rem;
-  line-height: 1.5;
-  text-align: center;
+.service-booking-feedback.is-info {
+  color: #7a4a30;
+  background: #fff0e8;
+  border: 1px solid #ffdcc3;
 }
 
 .service-booking-unavailable {
@@ -913,20 +1574,511 @@
   border-radius: 12px;
 }
 
-.service-booking-unavailable svg {
+.service-booking-unavailable p {
+  margin: 0;
+}
+
+/* ---------- Total and next step (sits at the end of the form) ---------- */
+
+.service-booking-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.service-booking-actions .detail-comparison-action {
   flex: 0 0 auto;
 }
 
-.service-booking-unavailable p {
+.service-summary-total {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed #d9e6e1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.service-summary-total-label {
+  color: #68716d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.service-summary-total strong {
+  color: #216c68;
+  font-size: 1.2rem;
+  font-weight: 900;
+}
+
+.service-summary-total small {
+  color: #68716d;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.service-booking-submit {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 200px;
+  min-height: 50px;
+  padding: 0 26px;
+  color: #ffffff;
+  background: #216c68;
+  border: 2px solid #216c68;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.service-booking-submit:hover:not(:disabled) {
+  background: #185752;
+  border-color: #185752;
+}
+
+.service-booking-submit:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.service-booking-submit:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 38%);
+  outline-offset: 2px;
+}
+
+/* The compare button sits beside Confirm: same size, outlined so only
+   Confirm is solid teal. */
+.service-booking-actions .detail-comparison-button.service-booking-submit {
+  gap: 8px;
+  color: #216c68;
+  background: #ffffff;
+  border: 2px solid #216c68;
+}
+
+.service-booking-actions .detail-comparison-button.service-booking-submit:hover:not(:disabled) {
+  color: #ffffff;
+  background: #216c68;
+}
+
+/* The "next step" state is an outline, so only Confirm is solid teal. */
+.service-booking-submit.is-next {
+  color: #216c68;
+  background: #ffffff;
+}
+
+.service-booking-submit.is-next:hover:not(:disabled) {
+  color: #ffffff;
+}
+
+.service-booking-submit:disabled {
+  color: #9aa09c;
+  background: #eceae4;
+  border-color: #eceae4;
+  cursor: default;
+}
+
+/* ---------- Day popup ---------- */
+
+@keyframes service-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
+.service-dialog-backdrop {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(44 48 47 / 55%);
+}
+
+.service-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(500px, 100%);
+  max-height: calc(100dvh - 32px);
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgb(44 48 47 / 28%);
+  animation: service-dialog-in 200ms ease;
+}
+
+.service-dialog-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 10px 20px;
+}
+
+.service-dialog-eyebrow {
+  margin: 0 0 2px;
+  color: #c86b50;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.service-dialog-header h3 {
   margin: 0;
-  line-height: 1.6;
+  color: #2c302f;
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.service-dialog-close {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: #2c302f;
+  background: #f4f2ec;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.service-dialog-close:hover {
+  background: #e9e6dc;
+}
+
+/* Everything between the header and the buttons. It only scrolls on a very
+   short screen; the buttons below are always in view. */
+.service-dialog-body {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 20px 14px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.service-day-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 9px 12px;
+  color: #216c68;
+  background: #eef5f3;
+  border-radius: 12px;
+  font-size: 0.86rem;
+}
+
+.service-day-open strong {
+  font-weight: 800;
+}
+
+.service-day-open small {
+  margin-left: auto;
+  color: #52625d;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.service-day-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  color: #8a6212;
+  background: #fff7e3;
+  border-radius: 12px;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.service-day-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.service-day-label,
+.service-day-time label {
+  margin: 0 0 6px;
+  color: #2c302f;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+/* Start-time pills: tinted, outlined when picked, never solid teal. */
+.service-day-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.service-day-picks button {
+  min-height: 38px;
+  padding: 0 14px;
+  color: #216c68;
+  background: #eef5f3;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.service-day-picks button:hover:not(:disabled) {
+  background: #ddeee9;
+  border-color: #b9d6cd;
+}
+
+.service-day-picks button.is-selected {
+  color: #b8573a;
+  background: #feebe3;
+  border-color: #fb8665;
+}
+
+.service-day-picks button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 38%);
+  outline-offset: 2px;
+}
+
+.service-day-picks button:disabled {
+  color: #b5c1bc;
+  background: #f4f2ec;
+  cursor: default;
+}
+
+.service-day-time {
+  display: grid;
+}
+
+.service-day-time input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #2c302f;
+  background: #ffffff;
+  border: 1px solid #d9dedb;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.service-day-time input:hover:not(:disabled) {
+  border-color: #216c68;
+}
+
+.service-day-time input:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 22%);
+  border-color: #216c68;
+}
+
+.service-day-time input[aria-invalid="true"] {
+  background: #fff7f4;
+  border-color: #e59a86;
+}
+
+.service-day-hint {
+  margin: 6px 0 0;
+  color: #52625d;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.service-day-hint.is-ok {
+  color: #216c68;
+  font-weight: 800;
+}
+
+.service-day-hint.is-error {
+  color: #b23a2e;
+  font-weight: 700;
+}
+
+.service-day-limit {
+  margin: 0;
+  color: #91443d;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Times already chosen on this date */
+.service-day-chosen-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.service-day-chosen h4 {
+  margin: 0;
+  color: #2c302f;
+  font-size: 0.84rem;
+}
+
+.service-day-chosen-head button {
+  padding: 4px 2px;
+  color: #b8573a;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.service-day-chosen-head button:hover {
+  text-decoration: underline;
+}
+
+.service-day-chosen ul {
+  display: grid;
+  gap: 6px;
+  max-height: 124px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.service-day-chosen li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 12px;
+  color: #b8573a;
+  background: #feebe3;
+  border: 1px solid #ffdcc3;
+  border-radius: 12px;
+}
+
+.service-day-chosen li strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.service-day-chosen li b {
+  color: #2c302f;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.service-day-chosen li button {
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: #b8573a;
+  background: #ffffff;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.service-day-chosen li button:hover {
+  background: #fff7f3;
+}
+
+/* Buttons stay in view whatever the screen height. */
+.service-dialog-footer {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 10px;
+  padding: 12px 20px 18px;
+  border-top: 1px solid #efece4;
+}
+
+.service-day-add,
+.service-dialog-done {
+  min-height: 48px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.service-day-add {
+  flex: 1 1 auto;
+  color: #ffffff;
+  background: #216c68;
+  border: 2px solid #216c68;
+}
+
+.service-day-add:hover:not(:disabled) {
+  background: #185752;
+  border-color: #185752;
+}
+
+.service-day-add:disabled {
+  color: #9aa09c;
+  background: #eceae4;
+  border-color: #eceae4;
+  cursor: default;
+}
+
+.service-dialog-done {
+  flex: 0 0 auto;
+  padding: 0 24px;
+  color: #216c68;
+  background: #ffffff;
+  border: 2px solid #cfe0da;
+}
+
+.service-dialog-done:hover {
+  background: #eef5f3;
+  border-color: #216c68;
+}
+
+.service-day-add:focus-visible,
+.service-dialog-done:focus-visible,
+.service-dialog-close:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 38%);
+  outline-offset: 2px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 900px) {
+  .service-booking-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
 }
 
 @media (max-width: 560px) {
   .service-booking-card {
-    margin-top: 20px;
-    padding: 20px 16px;
-    border-radius: 17px;
+    margin-top: 18px;
+    padding: 14px 12px;
+    border-radius: 18px;
   }
 
   .service-booking-heading {
@@ -934,34 +2086,113 @@
   }
 
   .service-booking-heading-icon {
-    flex-basis: 44px;
-    width: 44px;
-    height: 44px;
+    flex-basis: 40px;
+    width: 40px;
+    height: 40px;
   }
 
-  .service-booking-times {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .service-weekly {
+    grid-template-columns: 1fr;
   }
 
+  .service-cal {
+    padding: 10px 8px;
+  }
+
+  .service-cal-weekdays,
+  .service-cal-grid {
+    gap: 2px;
+  }
+
+  .service-cal-day {
+    font-size: 0.88rem;
+  }
+
+  .service-cal-jump select {
+    padding-left: 10px;
+    font-size: 0.86rem;
+  }
+
+  .service-panel,
+  .service-pet {
+    padding: 12px;
+  }
+
+  .service-pet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The popup is a floating card with a margin on every side. */
+  .service-dialog-backdrop {
+    padding: 14px;
+  }
+
+  .service-dialog {
+    width: 100%;
+    max-height: calc(100dvh - 28px);
+    border-radius: 22px;
+  }
+
+  .service-dialog-header {
+    padding: 14px 14px 8px 16px;
+  }
+
+  .service-dialog-body {
+    gap: 10px;
+    padding: 0 16px 12px;
+  }
+
+  .service-dialog-footer {
+    padding: 10px 16px 14px;
+  }
+
+  .service-day-picks button {
+    min-height: 40px;
+  }
+
+  /* Buttons stack full width. */
   .service-booking-actions {
-    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .service-booking-actions .detail-comparison-action,
+  .service-booking-actions .service-booking-submit {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 340px) {
+  .service-cal-weekdays span {
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+
+  .service-cal-nav {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
   }
 
   .service-booking-actions .service-booking-submit {
-    height: 58px;
-    min-height: 58px;
-    padding: 0 8px;
-    font-size: 13px;
+    padding: 0 12px;
+    font-size: 0.9rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .service-booking-time,
-  .service-booking-submit {
+  .service-booking-submit,
+  .service-cal-day,
+  .service-cal-day::after,
+  .service-weekly-details summary svg,
+  .service-day-add,
+  .service-day-picks button {
     transition: none;
   }
-}
 
-.service-details-loading { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:clamp(22px,4vw,48px); padding:24px; border-radius:20px; background:var(--white); }
-.service-details-loading__content { display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding:8px 0; }
-@media (max-width:700px) { .service-details-loading { grid-template-columns:minmax(0,1fr); padding:16px; } .service-details-loading > .skeleton-block-container { min-height:220px; } }
+  .service-cal-day.is-loading,
+  .service-dialog {
+    animation: none;
+  }
+}
