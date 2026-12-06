@@ -1,3 +1,4 @@
+import SkeletonText from "../../components/common/SkeletonText";
 import { useEffect, useState } from "react";
 import { CalendarCheck, DollarSign, ShoppingCart, Wallet } from "lucide-react";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
@@ -103,7 +104,7 @@ export default function VendorBusinessDashboardPage() {
                 <span className={`dashboard-metric-icon ${metric.tone}`} aria-hidden="true">
                   <MetricIcon size={18} strokeWidth={1.9} />
                 </span>
-                <strong>{value}</strong>
+                {statsState === "loading" ? <span className="dashboard-metric-loading" role="status" aria-label={`Loading ${metric.label}`}><span className="skeleton-visually-hidden">Loading…</span><SkeletonText width="4rem" height="1.2rem" /></span> : <strong>{value}</strong>}
                 <div className="dashboard-metric-bottom"><span>{metric.label}</span></div>
               </article>
             );

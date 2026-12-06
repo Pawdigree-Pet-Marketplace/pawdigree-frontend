@@ -33,6 +33,9 @@ export default function Hero() {
         <img
           src={heroimage}
           alt="Pets available on Pawdigree"
+          loading="eager"
+          fetchPriority="high"
+          decoding="async"
           className="hero-photo-fill"
         />
       </div>

@@ -1,3 +1,5 @@
+import SkeletonText from "../../components/common/SkeletonText";
+import SkeletonBlock from "../../components/common/SkeletonBlock";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -165,21 +167,23 @@ export default function PetDetailsPage() {
         .catch(() => undefined);
     });
 
-    Promise.all([petReq, similarReq, vendorSlugReq])
-      .then(([pet, similar, vendorSlug]) => {
-        if (!cancelled) {
-          setLoaded({ id: petId, pet, vendorSlug, similar });
-        }
+    petReq
+      .then((pet) => {
+        if (!cancelled) setLoaded({ id: petId, pet, similar: [] });
       })
       .catch(() => {
-        if (!cancelled) {
-          setLoaded({ id: petId, similar: [] });
-        }
+        if (!cancelled) setLoaded({ id: petId, similar: [] });
       });
 
-    return () => {
-      cancelled = true;
-    };
+    similarReq.then((similar) => {
+      if (!cancelled) setLoaded((current) => current?.id === petId ? { ...current, similar } : current);
+    });
+
+    vendorSlugReq.then((vendorSlug) => {
+      if (!cancelled) setLoaded((current) => current?.id === petId ? { ...current, vendorSlug } : current);
+    });
+
+    return () => { cancelled = true; };
   }, [petId]);
 
   const current = loaded?.id === petId ? loaded : null;
@@ -187,15 +191,9 @@ export default function PetDetailsPage() {
 
   async function handleAddToCart() {
     if (!pet || addingToCart) return;
-
     setAddingToCart(true);
     setSuccessMessage("");
-
-    setCartFeedback({
-      petId: petId ?? "",
-      added: false,
-      error: null,
-    });
+    setCartFeedback({ petId: petId ?? "", added: false, error: null });
 
     try {
       await addPetToCart({
@@ -234,7 +232,7 @@ export default function PetDetailsPage() {
         </div>
 
         <main className="pd-main" aria-busy="true">
-          <p role="status">Loading pet…</p>
+          <div className="pet-detail-skeleton" role="status" aria-label="Loading pet"><span className="skeleton-visually-hidden">Loading pet…</span><SkeletonBlock className="pet-detail-skeleton__photo" width="100%" height="100%" variant="rectangular" /><div className="pet-detail-skeleton__content"><SkeletonBlock width="5.5rem" height="1.5rem" variant="pill" /><SkeletonText width="68%" height="1.5rem" /><SkeletonText lines={3} height="0.9rem" gap="0.75rem" /><SkeletonText width="45%" height="1.2rem" /><SkeletonBlock width="10rem" height="2.75rem" variant="pill" /></div></div>
         </main>
       </div>
     );

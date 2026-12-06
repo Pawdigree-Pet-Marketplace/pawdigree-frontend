@@ -1,9 +1,11 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearPublicGetCache } from "./publicGetCache";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "./api";
 import { fetchServices } from "./publicServicesApi";
 
 vi.mock("./api", () => ({ apiRequest: vi.fn() }));
 
+beforeEach(() => clearPublicGetCache());
 afterEach(() => vi.clearAllMocks());
 
 describe("public services API", () => {

@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
@@ -34,7 +35,7 @@ export default function VendorProfilePage() {
   return <VendorLayout title="My Profile" description="Your personal vendor account and associated businesses." vendorWorkspace>
     <main className="dashboard-content vendor-personal-profile">
       {error && <p className="catalogue-error" role="alert">{error}</p>}
-      {!profile && !error && <p role="status">Loading your profile…</p>}
+      {!profile && !error && <div className="vendor-profile-loading" role="status" aria-label="Loading your profile"><span className="skeleton-visually-hidden">Loading your profile…</span><SkeletonRows count={2} media="circle" /></div>}
       {profile && <>
         <section className="vendor-profile-card">
           <span className="vendor-profile-avatar"><UserRound size={30} aria-hidden="true" /></span>

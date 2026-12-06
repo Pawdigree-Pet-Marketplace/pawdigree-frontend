@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Image as ImageIcon, Pencil } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
@@ -78,7 +79,7 @@ export default function VendorPetListingDetailsPage() {
     <VendorLayout title={pet?.name || "Pet listing details"} description="Review the complete information for this pet listing." vendorWorkspace>
       <main className="dashboard-content vendor-pet-detail-page">
         <BackButton fallback={activeBusiness ? vendorBusinessPath(String(activeBusiness.id), "listings") : "/vendor/listings"} label="Back to listings" />
-        {loading && <p role="status">Loading listing details…</p>}
+        {loading && <div className="vendor-pet-detail-loading" role="status" aria-label="Loading listing details"><span className="skeleton-visually-hidden">Loading listing details…</span><SkeletonRows count={3} /></div>}
         {error && <p className="vendor-pet-detail-error" role="alert">{error}</p>}
         {pet && !loading && <>
           <section className="vendor-pet-detail-grid">

@@ -1,3 +1,5 @@
+import SkeletonText from "../../components/common/SkeletonText";
+import SkeletonCircle from "../../components/common/SkeletonCircle";
 import { useEffect, useState } from "react";
 import { Bone, PawPrint } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -97,7 +99,7 @@ export default function ProfilePage() {
       </header>
 
       <section className="profile-content" aria-label="Profile information">
-        {isLoading && <p role="status">Loading your profile...</p>}
+        {isLoading && <div className="profile-loading" role="status" aria-label="Loading your profile"><span className="skeleton-visually-hidden">Loading your profile...</span><SkeletonCircle size="4rem" /><SkeletonText width="55%" height="1.2rem" /><SkeletonText width="80%" height="0.85rem" /><SkeletonText width="68%" height="0.85rem" /></div>}
 
         {!isLoading && error && (
           <p role="alert">

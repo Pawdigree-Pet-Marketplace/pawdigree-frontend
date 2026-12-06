@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -153,10 +154,7 @@ export default function CustomerOrderDetailsPage() {
 
         {/* LOADING STATE */}
         {loading && (
-          <section className="customer-order-details-state">
-            <PackageCheck size={42} />
-            <p>Loading your order details...</p>
-          </section>
+          <section className="customer-order-details-loading" role="status" aria-label="Loading your order details"><span className="skeleton-visually-hidden">Loading your order details...</span><SkeletonRows count={3} /></section>
         )}
 
         {/* ERROR STATE */}

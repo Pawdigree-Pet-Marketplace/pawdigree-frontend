@@ -1,3 +1,6 @@
+import SkeletonText from "../../components/common/SkeletonText";
+import SkeletonBlock from "../../components/common/SkeletonBlock";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useLocation, useNavigate } from "react-router-dom";
 import {
@@ -623,10 +626,7 @@ function ServiceDetailsPage() {
       <main className="service-details-page">
         <ServiceDetailsHero />
 
-        <div className="service-details-message">
-          <div className="service-details-spinner" />
-          <p>Loading service details...</p>
-        </div>
+        <div className="service-details-loading" role="status" aria-label="Loading service details"><span className="skeleton-visually-hidden">Loading service details...</span><SkeletonBlock width="100%" height="19rem" variant="rounded" /><div className="service-details-loading__content"><SkeletonBlock width="6rem" height="1.4rem" variant="pill" /><SkeletonText width="68%" height="1.5rem" /><SkeletonText lines={3} height="0.85rem" gap="0.8rem" /><SkeletonText width="50%" height="1rem" /><SkeletonBlock width="11rem" height="2.75rem" variant="pill" /></div></div>
       </main>
     );
   }

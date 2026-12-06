@@ -1,5 +1,6 @@
 
 import { apiRequest } from "./api";
+import { cachedPublicGet } from "./publicGetCache";
 import { getCategories } from "./categoryService";
 import {
   SERVICE_PAGE_SIZE,
@@ -32,15 +33,15 @@ export async function fetchServices(
   if (query.minPrice) params.set("min_price", query.minPrice);
   if (query.maxPrice) params.set("max_price", query.maxPrice);
 
-  return apiRequest<PagedServices>(
-    `/services/public/?${params.toString()}`,
-  );
+  const path = `/services/public/?${params.toString()}`;
+  return cachedPublicGet(path, () => apiRequest<PagedServices>(path));
 }
 
 export async function fetchServiceById(
   id: number | string,
 ): Promise<Service> {
-  return apiRequest<Service>(`/services/public/${id}/`);
+  const path = `/services/public/${id}/`;
+  return cachedPublicGet(path, () => apiRequest<Service>(path));
 }
 
 export { getCategories };

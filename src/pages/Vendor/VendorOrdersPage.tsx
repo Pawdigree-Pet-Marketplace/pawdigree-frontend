@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -239,7 +240,7 @@ export default function VendorOrdersPage() {
             {bookingNotice && <div className="orders-notice" role="status"><CheckCircle2 size={17} />{bookingNotice}</div>}
             {bookingsError && <div className="orders-error" role="alert"><AlertCircle size={18} />{bookingsError}<button type="button" onClick={() => void loadBookings()}>Try again</button></div>}
             {bookingScopeAvailable && bookingsLoading ? (
-              <div className="orders-message" role="status"><RefreshCw size={22} className="orders-spinner" /><p>Loading your bookings…</p></div>
+              <div className="orders-bookings-loading" role="status" aria-label="Loading your bookings"><span className="skeleton-visually-hidden">Loading your bookings…</span><SkeletonRows count={3} /></div>
             ) : bookingScopeAvailable && !bookingsLoading && !bookingsError && bookings.length === 0 ? (
               <div className="orders-empty-state"><CalendarDays size={38} /><h3>No bookings yet</h3><p>New customer bookings will appear here.</p></div>
             ) : bookingScopeAvailable && !bookingsLoading && bookings.length > 0 ? (
@@ -323,10 +324,7 @@ export default function VendorOrdersPage() {
         )}
 
         {loading ? (
-          <div className="orders-message">
-            <RefreshCw size={22} className="orders-spinner" />
-            <p>Loading your orders...</p>
-          </div>
+          <div className="orders-loading" role="status" aria-label="Loading your orders"><span className="skeleton-visually-hidden">Loading your orders...</span><SkeletonRows count={4} /></div>
         ) : visibleOrders.length === 0 ? (
           <div className="orders-empty-state">
             <Package size={38} />

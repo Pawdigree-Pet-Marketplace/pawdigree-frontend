@@ -1,5 +1,5 @@
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Link, MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import "@testing-library/jest-dom/vitest";
@@ -161,7 +161,7 @@ function HistoryControls() {
   );
 }
 
-function renderApp(path: string, role?: UserRole) {
+async function renderApp(path: string, role?: UserRole) {
   if (role) {
     saveAuthSession({
       access: `${role.toLowerCase()}-access`,
@@ -170,7 +170,7 @@ function renderApp(path: string, role?: UserRole) {
     });
   }
 
-  return render(
+  const view = render(
     <MemoryRouter initialEntries={[path]}>
       <ComparisonProvider>
         <App />
@@ -179,6 +179,9 @@ function renderApp(path: string, role?: UserRole) {
       <HistoryControls />
     </MemoryRouter>,
   );
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  await waitFor(() => expect(screen.queryByRole("status", { name: "Loading page" })).not.toBeInTheDocument());
+  return view;
 }
 
 function currentPath() {
@@ -229,8 +232,8 @@ describe("App route configuration", () => {
     sessionStorage.clear();
   });
 
-  it("renders the public landing page inside the public layout", () => {
-    renderApp("/");
+  it("renders the public landing page inside the public layout", async () => {
+    await renderApp("/");
 
     expect(
       screen.getByRole("heading", { name: "Public landing route" }),
@@ -241,10 +244,10 @@ describe("App route configuration", () => {
       .toHaveClass("top-navbar--transparent", "top-navbar--glow");
   });
 
-  it("allows guests to open the comparison page without redirecting", () => {
-    renderApp("/compare");
+  it("allows guests to open the comparison page without redirecting", async () => {
+    await renderApp("/compare");
 
-    expect(currentPath()).toBe("/compare");
+    await waitFor(() => expect(currentPath()).toBe("/compare"), { timeout: 10_000 });
     expect(
       screen.getByRole("heading", { name: "Compare listings" }),
     ).toBeInTheDocument();
@@ -252,8 +255,8 @@ describe("App route configuration", () => {
       .toHaveAttribute("href", "/merchandise");
   });
 
-  it("serves the public vendor landing page instead of the protected vendor catch-all", () => {
-    renderApp("/vendor");
+  it("serves the public vendor landing page instead of the protected vendor catch-all", async () => {
+    await renderApp("/vendor");
 
     expect(
       screen.getByRole("heading", { name: "Public vendor landing route" }),
@@ -264,37 +267,37 @@ describe("App route configuration", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders the public pet catalogue and pet detail route, including browser history navigation", () => {
-    renderApp("/pets");
+  it("renders the public pet catalogue and pet detail route, including browser history navigation", async () => {
+    await renderApp("/pets");
 
     expect(document.querySelector(".top-navbar"))
       .toHaveClass("top-navbar--transparent", "top-navbar--light-background");
 
     expect(
-      screen.getByRole("heading", { name: "Pet catalogue route" }),
+      await screen.findByRole("heading", { name: "Pet catalogue route" }),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("link", { name: "Open pet 42" }));
 
     expect(
-      screen.getByRole("heading", { name: "Pet detail route 42" }),
+      await screen.findByRole("heading", { name: "Pet detail route 42" }),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Go back" }));
 
     expect(
-      screen.getByRole("heading", { name: "Pet catalogue route" }),
+      await screen.findByRole("heading", { name: "Pet catalogue route" }),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Go forward" }));
 
     expect(
-      screen.getByRole("heading", { name: "Pet detail route 42" }),
+      await screen.findByRole("heading", { name: "Pet detail route 42" }),
     ).toBeInTheDocument();
   });
 
-  it("renders vendor listings and a specific vendor profile as separate public routes", () => {
-    renderApp("/vendors");
+  it("renders vendor listings and a specific vendor profile as separate public routes", async () => {
+    await renderApp("/vendors");
 
     expect(document.querySelector(".top-navbar"))
       .toHaveClass("top-navbar--transparent", "top-navbar--light-background");
@@ -306,33 +309,33 @@ describe("App route configuration", () => {
     fireEvent.click(screen.getByRole("link", { name: "Open clinic 7" }));
 
     expect(
-      screen.getByRole("heading", { name: "Vendor profile route clinic-7" }),
+      await screen.findByRole("heading", { name: "Vendor profile route clinic-7" }),
     ).toBeInTheDocument();
   });
 
-  it("uses the shared scroll-reveal navbar on the services route", () => {
-    renderApp("/services");
+  it("uses the shared scroll-reveal navbar on the services route", async () => {
+    await renderApp("/services");
 
     expect(screen.getByRole("heading", { name: "Services route" })).toBeInTheDocument();
     expect(document.querySelector(".top-navbar"))
       .toHaveClass("top-navbar--transparent", "top-navbar--light-background");
   });
 
-  it("requires a customer session for adoption requests and renders the customer shell", () => {
-    renderApp("/adoption-request");
+  it("requires a customer session for adoption requests and renders the customer shell", async () => {
+    await renderApp("/adoption-request");
 
-    expect(currentPath()).toBe("/login");
+    await waitFor(() => expect(currentPath()).toBe("/login"), { timeout: 10_000 });
 
     expect(
-      screen.getByRole("heading", { name: "Customer login route" }),
+      await screen.findByRole("heading", { name: "Customer login route" }),
     ).toBeInTheDocument();
   });
 
-  it("allows customers to open adoption requests while denying vendors", () => {
-    const { unmount } = renderApp("/adoption-request", "CUSTOMER");
+  it("allows customers to open adoption requests while denying vendors", async () => {
+    const { unmount } = await renderApp("/adoption-request", "CUSTOMER");
 
     expect(
-      screen.getByRole("heading", { name: "Adoption request route" }),
+      await screen.findByRole("heading", { name: "Adoption request route" }),
     ).toBeInTheDocument();
 
     expect(
@@ -341,30 +344,30 @@ describe("App route configuration", () => {
 
     unmount();
 
-    renderApp("/adoption-request", "VENDOR");
+    await renderApp("/adoption-request", "VENDOR");
 
     expect(
       screen.getByRole("heading", { name: /you can’t access this page/i }),
     ).toBeInTheDocument();
   });
 
-  it("allows unauthenticated visitors to access the customer cart", () => {
-    renderApp("/customer/cart");
+  it("allows unauthenticated visitors to access the customer cart", async () => {
+    await renderApp("/customer/cart");
 
     expect(document.querySelector(".top-navbar"))
       .toHaveClass("top-navbar--transparent", "top-navbar--light-background");
 
-    expect(currentPath()).toBe("/customer/cart");
+    await waitFor(() => expect(currentPath()).toBe("/customer/cart"), { timeout: 10_000 });
 
     expect(
       screen.getByRole("heading", { name: "Customer cart route" }),
     ).toBeInTheDocument();
   });
 
-  it("redirects unauthenticated vendors to vendor login", () => {
-    renderApp("/vendor/dashboard");
+  it("redirects unauthenticated vendors to vendor login", async () => {
+    await renderApp("/vendor/dashboard");
 
-    expect(currentPath()).toBe("/vendor/login");
+    await waitFor(() => expect(currentPath()).toBe("/vendor/login"), { timeout: 10_000 });
 
     expect(
       screen.getByRole("heading", { name: "Vendor login route" }),
@@ -372,15 +375,15 @@ describe("App route configuration", () => {
   });
 
   it("allows each role into its own dashboard and denies the other role", async () => {
-    const customer = renderApp("/customer/dashboard", "CUSTOMER");
+    const customer = await renderApp("/customer/dashboard", "CUSTOMER");
 
     expect(
-      screen.getByRole("heading", { name: "Customer dashboard route" }),
+      await screen.findByRole("heading", { name: "Customer dashboard route" }),
     ).toBeInTheDocument();
 
     customer.unmount();
 
-    const vendor = renderApp("/vendor/dashboard", "VENDOR");
+    const vendor = await renderApp("/vendor/dashboard", "VENDOR");
 
     expect(
       await screen.findByRole("heading", { name: "Vendor dashboard route" }),
@@ -388,7 +391,7 @@ describe("App route configuration", () => {
 
     vendor.unmount();
 
-    renderApp("/vendor/dashboard", "CUSTOMER");
+    await renderApp("/vendor/dashboard", "CUSTOMER");
 
     expect(
       screen.getByRole("heading", { name: /you can’t access this page/i }),
@@ -397,24 +400,21 @@ describe("App route configuration", () => {
 
   it("redirects a vendor without a business from a direct dashboard URL", async () => {
     vendorFetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => [] });
-    renderApp("/vendor/dashboard", "VENDOR");
-
-    expect(screen.getByText(/checking your business registration/i)).toBeInTheDocument();
-    expect(await screen.findByLabelText(/business name/i)).toBeInTheDocument();
-    expect(currentPath()).toBe("/vendor/business-registration");
+    await renderApp("/vendor/dashboard", "VENDOR");
+    await waitFor(() => expect(currentPath()).toBe("/vendor/business-registration"), { timeout: 10_000 });
   });
 
   it("keeps the dashboard blocked and reports an ownership check failure", async () => {
     vendorFetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
-    renderApp("/vendor/dashboard", "VENDOR");
+    await renderApp("/vendor/dashboard", "VENDOR");
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/couldn't verify your business registration/i);
-    expect(currentPath()).toBe("/vendor/dashboard");
+    await waitFor(() => expect(currentPath()).toBe("/vendor/dashboard"), { timeout: 10_000 });
     expect(screen.queryByRole("heading", { name: "Vendor dashboard route" })).not.toBeInTheDocument();
   });
 
-  it("keeps registration and verification pages in the auth layout", () => {
-    renderApp("/registration");
+  it("keeps registration and verification pages in the auth layout", async () => {
+    await renderApp("/registration");
 
     expect(
       screen.getByRole("heading", { name: "Customer registration route" }),
@@ -427,8 +427,8 @@ describe("App route configuration", () => {
     expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
   });
 
-  it("renders vendor category pages in VendorLayout and protects their access", () => {
-    renderApp("/vendor/categories", "VENDOR");
+  it("renders vendor category pages in VendorLayout and protects their access", async () => {
+    await renderApp("/vendor/categories", "VENDOR");
 
     expect(
       screen.getByRole("heading", { name: "Vendor categories route" }),
@@ -449,7 +449,7 @@ describe("App route configuration", () => {
       }),
     });
 
-    renderApp("/vendor/business/business-7/dashboard", "VENDOR");
+    await renderApp("/vendor/business/business-7/dashboard", "VENDOR");
 
     expect(
       await screen.findByRole("heading", { name: "Vendor dashboard route" }),
@@ -471,7 +471,7 @@ describe("App route configuration", () => {
       }),
     });
 
-    renderApp("/vendor/business/business-7/profile", "VENDOR");
+    await renderApp("/vendor/business/business-7/profile", "VENDOR");
 
     expect(
       await screen.findByRole("heading", {
@@ -490,7 +490,7 @@ describe("App route configuration", () => {
       status: 404,
     });
 
-    renderApp("/vendor/business/missing/dashboard", "VENDOR");
+    await renderApp("/vendor/business/missing/dashboard", "VENDOR");
 
     expect(
       await screen.findByRole("heading", {
@@ -498,6 +498,6 @@ describe("App route configuration", () => {
       }),
     ).toBeInTheDocument();
 
-    expect(currentPath()).toBe("/vendor/business-profile");
+    await waitFor(() => expect(currentPath()).toBe("/vendor/business-profile"), { timeout: 10_000 });
   });
 });

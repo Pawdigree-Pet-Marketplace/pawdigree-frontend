@@ -17,6 +17,7 @@
 import { PAGE_SIZE, SPECIES, type FeaturedPet, type PagedPets, type PetQuery, type PublicPet, type Suggestion, type SuggestionKind, type TrendingSearch } from "../data/pets";
 import { matchScore, pickDiverse, queryToParams } from "../utils/petUtils";
 import API_BASE_URL, { apiRequest } from "./api";
+import { cachedPublicGet } from "./publicGetCache";
 
 /** Set to true once the backend has GET /api/pets/trending-searches/. */
 const TRENDING_READY = false;
@@ -44,14 +45,17 @@ function toPaged(res: RawPage, page: number): PagedPets {
 }
 
 export async function fetchPets(q: PetQuery): Promise<PagedPets> {
-  const res = await apiRequest<RawPage>(`/pets/public/?${queryToParams(q, true).toString()}`);
-  return toPaged(res, q.page);
+  const query = queryToParams(q, true).toString();
+  return cachedPublicGet(`/pets/public/?${query}`, async () => {
+    const res = await apiRequest<RawPage>(`/pets/public/?${query}`);
+    return toPaged(res, q.page);
+  });
 }
 
 /** One pet, for the detail page. */
 export async function fetchPet(id: string): Promise<PublicPet> {
-  const res = await apiRequest<PublicPet>(`/pets/public/${encodeURIComponent(id)}/`);
-  return withAbsoluteImages(res);
+  const path = `/pets/public/${encodeURIComponent(id)}/`;
+  return cachedPublicGet(path, async () => withAbsoluteImages(await apiRequest<PublicPet>(path)));
 }
 
 

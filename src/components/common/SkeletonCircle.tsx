@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Skeleton from "react-loading-skeleton";
 import "./SkeletonPrimitives.css";
 
 interface SkeletonCircleProps {
@@ -11,10 +12,8 @@ export default function SkeletonCircle({ size = "2.5rem", className, style }: Sk
   const classes = ["skeleton-shape", "skeleton-circle", className].filter(Boolean).join(" ");
 
   return (
-    <span
-      aria-hidden="true"
-      className={classes}
-      style={{ ...style, width: size, height: size }}
-    />
+    <span aria-hidden="true" className="skeleton-circle-container">
+      <Skeleton inline circle width={size} height={size} className={classes} style={style} />
+    </span>
   );
 }

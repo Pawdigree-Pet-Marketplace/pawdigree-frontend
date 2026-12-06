@@ -1,3 +1,4 @@
+import { clearPublicGetCache } from "./publicGetCache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "./api";
 import { fetchPublicBusinessById, fetchPublicBusinessBySlug } from "./publicBusinessesApi";
@@ -7,7 +8,7 @@ vi.mock("./api", () => ({
 }));
 
 describe("public business lookup", () => {
-  beforeEach(() => vi.mocked(apiRequest).mockReset());
+  beforeEach(() => { clearPublicGetCache(); vi.mocked(apiRequest).mockReset(); });
 
   it("fetches the public profile by slug and retains its business UUID", async () => {
     const response = { id: "business-uuid", slug: "velvet-paw-society", name: "Velvet Paw Society" };

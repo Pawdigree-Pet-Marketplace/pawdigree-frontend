@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearPublicGetCache } from "./publicGetCache";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "./api";
 
 vi.mock("./api", () => ({
@@ -8,6 +9,7 @@ vi.mock("./api", () => ({
 
 describe("public pet location service", () => {
   beforeEach(() => {
+    clearPublicGetCache();
     vi.resetModules();
     vi.mocked(apiRequest).mockReset();
   });

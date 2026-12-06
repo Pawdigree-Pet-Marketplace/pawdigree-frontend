@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
@@ -184,7 +185,7 @@ export default function CustomerOrderConfirmationPage() {
           </div>
         </header>
 
-        {loading && <p role="status">Loading your order...</p>}
+        {loading && <div className="customer-order-confirmation-loading" role="status" aria-label="Loading your order"><span className="skeleton-visually-hidden">Loading your order...</span><SkeletonRows count={3} /></div>}
         {!loading && error && (
           <section className="customer-order-confirmation-state" role="alert">
             <h2>Unable to load order</h2>

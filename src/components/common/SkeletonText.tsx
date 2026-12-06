@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Skeleton from "react-loading-skeleton";
 import "./SkeletonPrimitives.css";
 
 interface SkeletonTextProps {
@@ -14,7 +15,7 @@ export default function SkeletonText({
   lines = 1,
   width = "100%",
   lineWidths,
-  height,
+  height = "0.875rem",
   gap = "0.5rem",
   className,
 }: SkeletonTextProps) {
@@ -24,13 +25,14 @@ export default function SkeletonText({
   return (
     <div aria-hidden="true" className={classes} style={{ gap }}>
       {Array.from({ length: count }, (_, index) => (
-        <span
+        <Skeleton
           key={index}
+          inline
+          width={lineWidths?.[index] ?? width}
+          height={height}
+          borderRadius="999px"
           className="skeleton-shape skeleton-text__line"
-          style={{
-            width: lineWidths?.[index] ?? width,
-            ...(height !== undefined ? { height } : {}),
-          }}
+          containerClassName="skeleton-text__item"
         />
       ))}
     </div>

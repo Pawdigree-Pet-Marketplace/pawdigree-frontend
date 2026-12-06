@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { clearPublicGetCache } from "./publicGetCache";
+import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { apiRequest } from "./api";
 import { categoryKindForBusinessType, getCategories } from "./categoryService";
 
 vi.mock("./api", () => ({ apiRequest: vi.fn() }));
 
 describe("categoryService", () => {
+  beforeEach(() => clearPublicGetCache());
   afterEach(() => vi.clearAllMocks());
 
   it.each([

@@ -516,3 +516,8 @@
     left: 12px;
   }
 }
+
+.pet-detail-skeleton { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(24px,4vw,56px); width:100%; }
+.pet-detail-skeleton__photo { min-height:420px; border-radius:22px; }
+.pet-detail-skeleton__content { display:flex; flex-direction:column; align-items:flex-start; gap:18px; padding:12px 0; }
+@media (max-width:760px) { .pet-detail-skeleton { grid-template-columns:minmax(0,1fr); gap:24px; } .pet-detail-skeleton__photo { min-height:300px; } }

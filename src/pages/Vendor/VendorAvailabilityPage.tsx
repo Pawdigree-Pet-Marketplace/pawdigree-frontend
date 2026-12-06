@@ -1,10 +1,10 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useState } from "react";
 import {
   AlertCircle,
   BriefcaseBusiness,
   CalendarDays,
   Clock3,
-  LoaderCircle,
   Pencil,
   Plus,
   Wallet,
@@ -186,10 +186,7 @@ export default function VendorAvailabilityPage({
         </section>
 
         {loading && (
-          <p className="availability-message" role="status">
-            <LoaderCircle className="availability-spinner" size={19} />
-            Loading your services...
-          </p>
+          <div className="availability-message availability-loading" role="status" aria-label="Loading your services"><span className="skeleton-visually-hidden">Loading your services...</span><SkeletonRows count={4} /></div>
         )}
 
         {error && (
