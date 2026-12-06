@@ -16,6 +16,7 @@ import {
 import Button from "../../components/common/Button";
 import EmptyState from "../../components/common/EmptyState";
 import Pagination from "../../components/common/Pagination";
+import ServiceSkeletonCard from "../../components/services/ServiceSkeletonCard";
 import {
   SERVICE_PAGE_SIZE,
   type Service,
@@ -131,7 +132,10 @@ function ServiceCard({ service }: { service: Service }) {
 
         <div className="services-card-business">
           <PawPrint size={16} aria-hidden="true" />
-          <span>
+          <span
+            className="services-card-business-name"
+            title={service.business_name || "Verified Pawdigree business"}
+          >
             {service.business_name || "Verified Pawdigree business"}
           </span>
         </div>
@@ -139,12 +143,19 @@ function ServiceCard({ service }: { service: Service }) {
         <div className="services-card-meta">
           <span>
             <MapPin size={15} aria-hidden="true" />
-            {service.city_district || "Location not specified"}
+            <span
+              className="services-card-meta-label"
+              title={service.city_district || "Location not specified"}
+            >
+              {service.city_district || "Location not specified"}
+            </span>
           </span>
 
           <span>
             <Clock size={15} aria-hidden="true" />
-            {formatDuration(service.duration)}
+            <span className="services-card-meta-label">
+              {formatDuration(service.duration)}
+            </span>
           </span>
         </div>
 
@@ -170,34 +181,25 @@ function ServiceCard({ service }: { service: Service }) {
   );
 }
 
-export default function ServicesPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const paramsKey = searchParams.toString();
+interface ServicesResultsProps {
+  filters: ServiceFilters;
+  hasFilters: boolean;
+  onRetry: () => void;
+  onClearFilters: () => void;
+  onPageChange: (page: number) => void;
+}
 
-  const filters = useMemo(
-    () => readFilters(new URLSearchParams(paramsKey)),
-    [paramsKey],
-  );
-
+function ServicesResults({
+  filters,
+  hasFilters,
+  onRetry,
+  onClearFilters,
+  onPageChange,
+}: ServicesResultsProps) {
   const [services, setServices] = useState<Service[]>([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  const updateFilters = useCallback(
-    (patch: Partial<ServiceFilters>) => {
-      setSearchParams(
-        writeFilters({
-          ...filters,
-          ...patch,
-          page: 1,
-        }),
-      );
-    },
-    [filters, setSearchParams],
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -224,7 +226,125 @@ export default function ServicesPage() {
     return () => {
       cancelled = true;
     };
-  }, [filters, reloadKey]);
+  }, [filters]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(totalCount / SERVICE_PAGE_SIZE),
+  );
+
+  const from =
+    totalCount === 0
+      ? 0
+      : (filters.page - 1) * SERVICE_PAGE_SIZE + 1;
+
+  const to =
+    totalCount === 0
+      ? 0
+      : from + services.length - 1;
+
+  return (
+    <div className="services-results">
+      <div className="services-results-heading">
+        <div>
+          <h2 id="services-heading">
+            {hasFilters ? "Matching services" : "Explore Pet Services"}
+          </h2>
+
+          <p
+            role={loading ? "status" : undefined}
+            aria-live={loading ? undefined : "polite"}
+          >
+            {loading
+              ? "Finding services..."
+              : `Showing ${from}–${to} of ${totalCount.toLocaleString(
+                  "en-UG",
+                )} services`}
+          </p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="services-grid">
+          {Array.from({ length: SERVICE_PAGE_SIZE }, (_, index) => (
+            <ServiceSkeletonCard key={index} />
+          ))}
+        </div>
+      ) : error ? (
+        <EmptyState
+          role="alert"
+          icon={<Stethoscope size={34} />}
+          title="We couldn't load pet services"
+          text="Something went wrong while loading services. Please try again."
+        >
+          <Button onClick={onRetry}>Try again</Button>
+        </EmptyState>
+      ) : services.length === 0 ? (
+        <EmptyState
+          icon={<Stethoscope size={34} />}
+          title={
+            hasFilters
+              ? "No services match your search"
+              : "No services available yet"
+          }
+          text={
+            hasFilters
+              ? "Try changing your search or removing some filters."
+              : "Approved pet businesses will appear here when they list their services."
+          }
+        >
+          {hasFilters && (
+            <Button onClick={onClearFilters}>
+              Clear search and filters
+            </Button>
+          )}
+        </EmptyState>
+      ) : (
+        <div className="services-grid">
+          {services.map((service) => (
+            <ServiceCard
+              key={service.service_id}
+              service={service}
+            />
+          ))}
+        </div>
+      )}
+
+      {!loading && !error && totalPages > 1 && (
+        <Pagination
+          page={filters.page}
+          totalPages={totalPages}
+          onChange={onPageChange}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function ServicesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const paramsKey = searchParams.toString();
+
+  const filters = useMemo(
+    () => readFilters(new URLSearchParams(paramsKey)),
+    [paramsKey],
+  );
+
+  const [categories, setCategories] = useState<ServiceCategory[]>([]);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  const updateFilters = useCallback(
+    (patch: Partial<ServiceFilters>) => {
+      setSearchParams(
+        writeFilters({
+          ...filters,
+          ...patch,
+          page: 1,
+        }),
+      );
+    },
+    [filters, setSearchParams],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -244,27 +364,12 @@ export default function ServicesPage() {
     };
   }, []);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(totalCount / SERVICE_PAGE_SIZE),
-  );
-
   const hasFilters =
     Boolean(filters.search) ||
     Boolean(filters.category) ||
     Boolean(filters.cityDistrict) ||
     Boolean(filters.minPrice) ||
     Boolean(filters.maxPrice);
-
-  const from =
-    totalCount === 0
-      ? 0
-      : (filters.page - 1) * SERVICE_PAGE_SIZE + 1;
-
-  const to =
-    totalCount === 0
-      ? 0
-      : from + services.length - 1;
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -311,34 +416,28 @@ export default function ServicesPage() {
             Find the care your furry friend deserves.
           </p>
 
-        </header>
+          <form
+            key={filters.search}
+            className="services-search"
+            role="search"
+            onSubmit={handleSearch}
+          >
+            <Search size={21} aria-hidden="true" />
 
-        <form
-          key={filters.search}
-          className="services-search"
-          role="search"
-          onSubmit={handleSearch}
-        >
-          <Search size={21} aria-hidden="true" />
+            <input
+              type="search"
+              name="search"
+              placeholder="Search grooming, veterinary care..."
+              aria-label="Search pet services"
+              defaultValue={filters.search}
+            />
 
-          <input
-            type="search"
-            name="search"
-            placeholder="Search grooming, veterinary care..."
-            aria-label="Search pet services"
-            defaultValue={filters.search}
-          />
+            <button type="submit" aria-label="Search services">
+              <ArrowRight size={21} />
+            </button>
+          </form>
 
-          <button type="submit" aria-label="Search services">
-            <ArrowRight size={21} />
-          </button>
-        </form>
-
-        <section
-          className="services-content"
-          aria-labelledby="services-heading"
-        >
-          <aside className="services-filter-panel">
+          <div className="services-filter-toolbar" aria-label="Service filters">
             <div className="services-filter-heading">
               <h2>Filter services</h2>
 
@@ -349,60 +448,66 @@ export default function ServicesPage() {
               )}
             </div>
 
-            <div className="services-filter-field">
-              <label htmlFor="service-category">Category</label>
+            <div className="services-filter-controls">
+              <div className="services-filter-field">
+                <label htmlFor="service-category">Category</label>
 
-              <select
-                id="service-category"
-                value={filters.category}
-                onChange={(event) =>
-                  updateFilters({ category: event.target.value })
-                }
-              >
-                <option value="">All categories</option>
+                <select
+                  id="service-category"
+                  value={filters.category}
+                  onChange={(event) =>
+                    updateFilters({ category: event.target.value })
+                  }
+                >
+                  <option value="">All categories</option>
 
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="services-filter-field">
-              <label htmlFor="service-district">City or district</label>
+              <div className="services-filter-field">
+                <label htmlFor="service-district">City or district</label>
 
-              <input
-                id="service-district"
-                type="text"
-                placeholder="e.g. Kampala"
-                value={filters.cityDistrict}
-                onChange={(event) =>
-                  updateFilters({ cityDistrict: event.target.value })
-                }
-              />
-            </div>
-
-            <div className="services-filter-field">
-              <label>Price range (UGX)</label>
-
-              <div className="services-price-inputs">
                 <input
+                  id="service-district"
+                  type="text"
+                  placeholder="e.g. Kampala"
+                  value={filters.cityDistrict}
+                  onChange={(event) =>
+                    updateFilters({ cityDistrict: event.target.value })
+                  }
+                />
+              </div>
+
+              <div className="services-filter-field">
+                <label htmlFor="service-min-price">Minimum price</label>
+
+                <input
+                  id="service-min-price"
                   type="number"
                   min="0"
-                  placeholder="Minimum"
-                  aria-label="Minimum service price"
+                  inputMode="numeric"
+                  placeholder="No minimum"
                   value={filters.minPrice}
                   onChange={(event) =>
                     updateFilters({ minPrice: event.target.value })
                   }
                 />
+              </div>
+
+              <div className="services-filter-field">
+                <label htmlFor="service-max-price">Maximum price</label>
 
                 <input
+                  id="service-max-price"
                   type="number"
                   min="0"
-                  placeholder="Maximum"
-                  aria-label="Maximum service price"
+                  inputMode="numeric"
+                  placeholder="No maximum"
                   value={filters.maxPrice}
                   onChange={(event) =>
                     updateFilters({ maxPrice: event.target.value })
@@ -410,84 +515,21 @@ export default function ServicesPage() {
                 />
               </div>
             </div>
-
-            <p className="services-filter-note">
-              Prices and availability are provided by the service businesses.
-            </p>
-          </aside>
-
-          <div className="services-results">
-            <div className="services-results-heading">
-              <div>
-                <h2 id="services-heading">
-                  {hasFilters ? "Matching services" : "Explore pet services"}
-                </h2>
-
-                <p aria-live="polite">
-                  {loading
-                    ? "Finding services..."
-                    : `Showing ${from}–${to} of ${totalCount.toLocaleString(
-                        "en-UG",
-                      )} services`}
-                </p>
-              </div>
-            </div>
-
-            {loading ? (
-              <div className="services-message" role="status">
-                <div className="services-loader" />
-                <p>Finding pet services for you...</p>
-              </div>
-            ) : error ? (
-              <EmptyState
-                role="alert"
-                icon={<Stethoscope size={34} />}
-                title="We couldn't load pet services"
-                text="Something went wrong while loading services. Please try again."
-              >
-                <Button onClick={() => setReloadKey((key) => key + 1)}>
-                  Try again
-                </Button>
-              </EmptyState>
-            ) : services.length === 0 ? (
-              <EmptyState
-                icon={<Stethoscope size={34} />}
-                title={
-                  hasFilters
-                    ? "No services match your search"
-                    : "No services available yet"
-                }
-                text={
-                  hasFilters
-                    ? "Try changing your search or removing some filters."
-                    : "Approved pet businesses will appear here when they list their services."
-                }
-              >
-                {hasFilters && (
-                  <Button onClick={clearFilters}>
-                    Clear search and filters
-                  </Button>
-                )}
-              </EmptyState>
-            ) : (
-              <div className="services-grid">
-                {services.map((service) => (
-                  <ServiceCard
-                    key={service.service_id}
-                    service={service}
-                  />
-                ))}
-              </div>
-            )}
-
-            {!loading && !error && totalPages > 1 && (
-              <Pagination
-                page={filters.page}
-                totalPages={totalPages}
-                onChange={goToPage}
-              />
-            )}
           </div>
+        </header>
+
+        <section
+          className="services-content"
+          aria-labelledby="services-heading"
+        >
+          <ServicesResults
+            key={JSON.stringify([paramsKey, reloadKey])}
+            filters={filters}
+            hasFilters={hasFilters}
+            onRetry={() => setReloadKey((key) => key + 1)}
+            onClearFilters={clearFilters}
+            onPageChange={goToPage}
+          />
         </section>
       </div>
     </main>

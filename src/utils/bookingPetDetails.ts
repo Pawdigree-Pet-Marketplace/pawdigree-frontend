@@ -122,10 +122,10 @@ export function petToBookingFields(pet: PetDetails, needsSymptoms: boolean): Pet
 }
 
 /**
- * The same details as readable text at the top of the booking notes. Keep it
- * on until the pet fields show up on the booking lists, then set it to false.
+ * The same details as readable text at the top of the booking notes. The pet
+ * fields now show on the booking lists, so this is off.
  */
-export const SEND_PET_DETAILS_IN_NOTES = true;
+export const SEND_PET_DETAILS_IN_NOTES = false;
 
 function describePet(pet: PetDetails): string {
   const typeLabel = PET_TYPES.find((option) => option.value === pet.type)?.label ?? pet.type;

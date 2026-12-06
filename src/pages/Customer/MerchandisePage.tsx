@@ -6,7 +6,6 @@ import {
   PawPrint,
   Search,
   ShoppingBag,
-  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import Button from "../../components/common/Button";
@@ -14,9 +13,7 @@ import CommonCtaBanner from "../../components/common/CommonCtaBanner";
 import EmptyState from "../../components/common/EmptyState";
 import Pagination from "../../components/common/Pagination";
 import Reveal from "../../components/common/Reveal";
-import MerchFilters, {
-  MERCH_FILTERS_ID,
-} from "../../components/merchandise/MerchFilters";
+import MerchFilters from "../../components/merchandise/MerchFilters";
 import MerchGrid from "../../components/merchandise/MerchGrid";
 import ActiveFilterChips, {
   type ActiveChip,
@@ -54,7 +51,6 @@ export default function MerchandisePage() {
   } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const [categories, setCategories] = useState<MerchCategory[]>([]);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const { productIds, toggleProduct } = useFavourites();
   const [favouriteError, setFavouriteError] = useState("");
   const resultsRef = useRef<HTMLElement>(null);
@@ -111,26 +107,6 @@ export default function MerchandisePage() {
     };
   }, []);
 
-  /* mobile filter sheet: lock scroll, close on Escape / when resized to desktop */
-  useEffect(() => {
-    if (!filtersOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFiltersOpen(false);
-    };
-    const onResize = () => {
-      if (window.innerWidth >= 1024) setFiltersOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [filtersOpen]);
-
   // "loading" is derived: the stored answer is not for the current query yet
   const answered = result?.key === queryKey;
   const status: "loading" | "ready" | "error" = !answered
@@ -164,7 +140,14 @@ export default function MerchandisePage() {
   }, [query, categories]);
 
   const hasCriteria = chips.length > 0;
-  const filterCount = chips.filter((c) => !c.isSearch).length;
+  const hasFilters = Boolean(
+    query.category ||
+      query.vendor ||
+      query.minPrice ||
+      query.maxPrice ||
+      query.inStock ||
+      query.sort !== "newest",
+  );
 
   function removeChip(id: string) {
     if (id === "search") updateQuery({ search: "" });
@@ -176,7 +159,17 @@ export default function MerchandisePage() {
 
   function clearAll() {
     setSearchParams({});
-    setFiltersOpen(false);
+  }
+
+  function clearFilters() {
+    updateQuery({
+      category: "",
+      vendor: "",
+      minPrice: "",
+      maxPrice: "",
+      inStock: false,
+      sort: "newest",
+    });
   }
 
   function handleSearchSubmit(e: FormEvent<HTMLFormElement>) {
@@ -185,9 +178,8 @@ export default function MerchandisePage() {
     updateQuery({ search: String(value ?? "").trim() }, { scroll: true });
   }
 
-  function applyFilters(values: MerchFilterValues) {
-    updateQuery({ ...values }, { scroll: true });
-    setFiltersOpen(false);
+  function updateFilters(values: MerchFilterValues) {
+    updateQuery({ ...values });
   }
 
   function goToPage(next: number) {
@@ -225,27 +217,34 @@ export default function MerchandisePage() {
             Products from verified vendors across Uganda.
           </p>
 
-        </header>
+          {/* Remount the form so it follows cleared or removed search terms. */}
+          <form
+            key={query.search}
+            className="mp-search"
+            role="search"
+            onSubmit={handleSearchSubmit}
+          >
+            <Search size={22} aria-hidden="true" />
+            <input
+              name="search"
+              type="search"
+              aria-label="Search merchandise"
+              placeholder="Search products by name…"
+              defaultValue={query.search}
+            />
+            <button type="submit" aria-label="Search merchandise">
+              <ArrowRight size={21} aria-hidden="true" />
+            </button>
+          </form>
 
-        {/* Remount the form so it follows cleared or removed search terms. */}
-        <form
-          key={query.search}
-          className="mp-search"
-          role="search"
-          onSubmit={handleSearchSubmit}
-        >
-          <Search size={22} aria-hidden="true" />
-          <input
-            name="search"
-            type="search"
-            aria-label="Search merchandise"
-            placeholder="Search products by name…"
-            defaultValue={query.search}
+          <MerchFilters
+            applied={query}
+            categories={categories}
+            onChange={updateFilters}
+            onClear={clearFilters}
+            canClear={hasFilters}
           />
-          <button type="submit" aria-label="Search merchandise">
-            <ArrowRight size={21} aria-hidden="true" />
-          </button>
-        </form>
+        </header>
       </div>
 
       <section
@@ -253,28 +252,7 @@ export default function MerchandisePage() {
         ref={resultsRef}
         aria-labelledby="mp-results-title"
       >
-        <div className="mp-results-layout">
-          <div
-            className={`mp-backdrop${filtersOpen ? " is-open" : ""}`}
-            onClick={() => setFiltersOpen(false)}
-            aria-hidden="true"
-          />
-
-          <aside className="mp-sidebar">
-            {/* key: remounts the panel so its draft resets to the applied filters */}
-            <MerchFilters
-              key={paramsKey}
-              applied={query}
-              categories={categories}
-              onApply={applyFilters}
-              onClear={clearAll}
-              onClose={() => setFiltersOpen(false)}
-              open={filtersOpen}
-              canClear={hasCriteria || query.sort !== "newest"}
-            />
-          </aside>
-
-          <div className="mp-results-main">
+        <div className="mp-results-main">
             <div className="mp-results-head">
               <div>
                 <h2 id="mp-results-title">
@@ -288,19 +266,6 @@ export default function MerchandisePage() {
                       : `Showing ${from}–${to} of ${data.count.toLocaleString("en-UG")} products`}
                 </p>
               </div>
-              <button
-                type="button"
-                className="mp-filter-toggle"
-                onClick={() => setFiltersOpen(true)}
-                aria-expanded={filtersOpen}
-                aria-controls={MERCH_FILTERS_ID}
-              >
-                <SlidersHorizontal size={18} aria-hidden="true" />
-                Filters &amp; sort
-                {filterCount > 0 && (
-                  <span className="mp-badge">{filterCount}</span>
-                )}
-              </button>
             </div>
 
             <ActiveFilterChips
@@ -311,7 +276,11 @@ export default function MerchandisePage() {
 
             {favouriteError && <p role="alert">{favouriteError}</p>}
             {status === "loading" ? (
-              <MerchGrid products={[]} loading />
+              <MerchGrid
+                products={[]}
+                loading
+                skeletonCount={MERCH_PAGE_SIZE}
+              />
             ) : status === "error" ? (
               <EmptyState
                 role="alert"
@@ -357,7 +326,6 @@ export default function MerchandisePage() {
                 onChange={goToPage}
               />
             )}
-          </div>
         </div>
       </section>
 

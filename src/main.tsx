@@ -13,6 +13,8 @@ import "@fontsource/inter/700.css";
 import "./index.css";
 import App from "./App.tsx";
 import { CartProvider } from "./context/CartContext";
+import { ComparisonProvider } from "./context/ComparisonContext";
+import ComparisonTray from "./components/comparison/ComparisonTray";
 import "./styles/brand-select.css";
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -21,9 +23,12 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <GoogleOAuthProvider clientId={googleClientId}>
-        <CartProvider>
-          <App />
-        </CartProvider>
+        <ComparisonProvider>
+          <CartProvider>
+            <App />
+          </CartProvider>
+          <ComparisonTray />
+        </ComparisonProvider>
       </GoogleOAuthProvider>
     </BrowserRouter>
   </StrictMode>,

@@ -187,6 +187,26 @@ export function BookingDayDialog({
     const startMs = kampalaMs(dateKey, minutes);
     return { startMs, endMs: startMs + sessionMs };
   });
+  // Stretches inside the day that are not free and not just pending: they
+  // are booked by someone (the gaps between the free stretches).
+  const bookedGaps = useMemo(() => {
+    if (!ready) return [];
+
+    const free = [...ready.free].sort((a, b) => a.startMs - b.startMs);
+    const gaps: { startMs: number; endMs: number }[] = [];
+
+    for (let i = 1; i < free.length; i += 1) {
+      const gap = { startMs: free[i - 1].endMs, endMs: free[i].startMs };
+      const isHeld = ready.held.some(
+        (item) => item.startMs <= gap.startMs && item.endMs >= gap.endMs,
+      );
+
+      if (gap.endMs > gap.startMs && !isHeld) gaps.push(gap);
+    }
+
+    return gaps;
+  }, [ready]);
+
   const fitting = options.find((option) =>
     fitsInside(open, option.startMs, option.endMs),
   );
@@ -197,12 +217,41 @@ export function BookingDayDialog({
     to: item.endMs - sessionMs,
   }));
 
+  // Why a typed time does not fit, said plainly.
+  function explainClash(startMs: number, endMs: number): string {
+    const label = formatTime(startMs);
+    const overlaps = (item: { startMs: number; endMs: number }) =>
+      startMs < item.endMs && endMs > item.startMs;
+
+    const mine = entries
+      .map((entry) => ({
+        startMs: entry.startMs,
+        endMs: entryEndMs(entry, slotMinutes),
+      }))
+      .find(overlaps);
+    if (mine) {
+      return `${label} overlaps ${formatInterval(mine)}, which you already chose for this day.`;
+    }
+
+    const held = ready?.held.find(overlaps);
+    if (held) {
+      return `${label} overlaps ${formatInterval(held)}, which is waiting for the provider's review.`;
+    }
+
+    const booked = bookedGaps.find(overlaps);
+    if (booked) {
+      return `${label} overlaps ${formatInterval(booked)}, which is already booked.`;
+    }
+
+    return `${label} doesn't work: a ${formatSpan(slotMinutes)} session has to finish inside the open hours.`;
+  }
+
   const timeProblem = !timeText.trim()
     ? "Pick a start time above, or type one."
     : candidates.length === 0
       ? "Enter a time like 11:00 AM, 2:30 PM or 14:30."
       : !fitting
-        ? `${formatTime(options[0].startMs)} doesn't work: a ${formatSpan(slotMinutes)} session has to finish inside the open hours.`
+        ? explainClash(options[0].startMs, options[0].endMs)
         : "";
 
   const showTimeProblem = touched && Boolean(timeProblem);
@@ -326,6 +375,14 @@ export function BookingDayDialog({
                   <Info size={14} aria-hidden="true" />
                   {ready.held.map(formatInterval).join(" · ")} is pending for
                   another customer and may open up again.
+                </p>
+              )}
+
+              {bookedGaps.length > 0 && (
+                <p className="service-day-note">
+                  <Info size={14} aria-hidden="true" />
+                  {bookedGaps.map(formatInterval).join(" · ")} is already
+                  booked.
                 </p>
               )}
 

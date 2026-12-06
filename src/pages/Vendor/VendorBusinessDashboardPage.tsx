@@ -1,38 +1,42 @@
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, CalendarCheck, DollarSign, FileText, ShoppingCart, Wallet } from "lucide-react";
+import { CalendarCheck, DollarSign, ShoppingCart, Wallet } from "lucide-react";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
 import { apiRequest } from "../../services/api";
 import BusinessVerificationStatus from "../../components/BusinessVerificationStatus/BusinessVerificationStatus";
 import { useVendorBusiness } from "../../services/vendorBusinessStore";
+import { fetchVendorDashboardStats, formatDashboardMoney, type VendorDashboardStats } from "../../services/vendorDashboardApi";
 import "./VendorDashboardPage.css";
 
 type Metric = {
   icon: typeof DollarSign;
   label: string;
   tone: string;
+  value: (stats: VendorDashboardStats) => string | number;
 };
 
 const productMetrics: Metric[] = [
-  { icon: DollarSign, label: "Total Sales", tone: "teal" },
-  { icon: ShoppingCart, label: "Orders", tone: "coral" },
-  { icon: Wallet, label: "Revenue (net)", tone: "green" },
+  { icon: DollarSign, label: "Total Sales", tone: "teal", value: (stats) => formatDashboardMoney(stats.breakdown.merchandise_sales, stats.currency) },
+  { icon: ShoppingCart, label: "Orders", tone: "coral", value: (stats) => stats.orders },
+  { icon: Wallet, label: "Revenue (net)", tone: "green", value: (stats) => formatDashboardMoney(stats.revenue_net, stats.currency) },
 ];
 
 const petMetrics: Metric[] = [
-  { icon: DollarSign, label: "Total Sales", tone: "teal" },
-  { icon: ShoppingCart, label: "Pet Sales", tone: "coral" },
-  { icon: FileText, label: "Adoption Applications", tone: "green" },
+  { icon: DollarSign, label: "Total Sales", tone: "teal", value: (stats) => formatDashboardMoney(stats.total_sales, stats.currency) },
+  { icon: ShoppingCart, label: "Pet Sales", tone: "coral", value: (stats) => formatDashboardMoney(stats.breakdown.pet_sales, stats.currency) },
 ];
 
 const serviceMetrics: Metric[] = [
-  { icon: DollarSign, label: "Total Sales", tone: "teal" },
-  { icon: BriefcaseBusiness, label: "Services", tone: "coral" },
-  { icon: CalendarCheck, label: "Bookings", tone: "red" },
+  { icon: CalendarCheck, label: "Pending Bookings", tone: "red", value: (stats) => stats.pending_bookings },
 ];
 
 export default function VendorBusinessDashboardPage() {
   const business = useVendorBusiness();
   const [firstName, setFirstName] = useState("");
+  const [statsResult, setStatsResult] = useState<{
+    businessId: string;
+    status: "loading" | "loaded" | "error";
+    stats?: VendorDashboardStats;
+  }>({ businessId: "", status: "loading" });
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
   const role = localStorage.getItem("role") || sessionStorage.getItem("role");
 
@@ -47,6 +51,16 @@ export default function VendorBusinessDashboardPage() {
     return () => { cancelled = true; };
   }, [token, role]);
 
+  const businessId = business ? String(business.id) : "";
+  useEffect(() => {
+    if (!businessId || !token || role !== "VENDOR") return;
+    let cancelled = false;
+    void fetchVendorDashboardStats(businessId)
+      .then((stats) => { if (!cancelled) setStatsResult({ businessId, status: "loaded", stats }); })
+      .catch(() => { if (!cancelled) setStatsResult({ businessId, status: "error" }); });
+    return () => { cancelled = true; };
+  }, [businessId, token, role]);
+
   if (!token || role !== "VENDOR" || !business) return null;
 
   const businessType = business.business_type;
@@ -56,7 +70,9 @@ export default function VendorBusinessDashboardPage() {
       ? petMetrics
       : businessType === "SERVICE_PROVIDER"
         ? serviceMetrics
-        : productMetrics;
+        : [];
+  const statsState = statsResult.businessId === businessId ? statsResult.status : "loading";
+  const stats = statsResult.businessId === businessId ? statsResult.stats : undefined;
   const activityTitle = businessType === "PRODUCT_SELLER"
     ? "RECENT ORDERS"
     : businessType === "SERVICE_PROVIDER"
@@ -79,16 +95,20 @@ export default function VendorBusinessDashboardPage() {
         <section className="dashboard-metrics" aria-label="Business metrics">
           {metrics.map((metric) => {
             const MetricIcon = metric.icon;
+            const value = statsState === "loading" ? "Loading…"
+              : statsState === "error" || !stats ? "Could not load"
+                : String(metric.value(stats));
             return (
               <article className="dashboard-metric-card" key={metric.label}>
                 <span className={`dashboard-metric-icon ${metric.tone}`} aria-hidden="true">
                   <MetricIcon size={18} strokeWidth={1.9} />
                 </span>
-                <strong aria-label={`${metric.label} not available`}>—</strong>
+                <strong>{value}</strong>
                 <div className="dashboard-metric-bottom"><span>{metric.label}</span></div>
               </article>
             );
           })}
+          {statsState === "error" && <p className="dashboard-activity-state" role="alert">Dashboard statistics could not be loaded. Please try again later.</p>}
         </section>
 
         <section className="dashboard-analytics">

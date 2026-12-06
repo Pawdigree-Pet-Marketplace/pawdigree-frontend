@@ -19,6 +19,10 @@ import {
 import type { PublicPet } from "../../data/pets";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
+const { addPetToCartMock } = vi.hoisted(() => ({
+  addPetToCartMock: vi.fn(),
+}));
+
 function RouteSearch() {
   return <output data-testid="route-search">{useLocation().search}</output>;
 }
@@ -42,7 +46,7 @@ vi.mock("../../services/petsApi", () => ({
 
 vi.mock("../../context/CartContext", () => ({
   useCart: () => ({
-    addPetToCart: vi.fn(),
+    addPetToCart: addPetToCartMock,
   }),
 }));
 
@@ -302,6 +306,37 @@ describe("ExplorePets page", () => {
     expect(
       JSON.parse(localStorage.getItem("pawdigree:favourites") ?? "[]"),
     ).toEqual([1]);
+  });
+
+  it("keeps pet card actions without exposing comparison controls", async () => {
+    render(<ExplorePets />);
+    await screen.findByRole("heading", { name: "Rex" });
+
+    const rexCard = screen.getByRole("heading", { name: "Rex" }).closest("article") as HTMLElement;
+    expect(within(rexCard).queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      within(rexCard).queryByRole("button", { name: /comparison/i }),
+    ).not.toBeInTheDocument();
+    expect(within(rexCard).getByRole("link", { name: "View" }))
+      .toHaveAttribute("href", "/pets/1");
+    fireEvent.click(
+      within(rexCard).getByRole("button", { name: "Add to Cart" }),
+    );
+    expect(await within(rexCard).findByRole("button", { name: "Added" }))
+      .toBeInTheDocument();
+    expect(addPetToCartMock).toHaveBeenCalledWith({
+      id: 1,
+      name: "Rex",
+      price: "250000.00",
+      image: undefined,
+    });
+
+    const amberCard = screen.getByRole("heading", { name: "Amber" }).closest("article") as HTMLElement;
+    expect(within(amberCard).queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      within(amberCard).queryByRole("button", { name: /comparison/i }),
+    ).not.toBeInTheDocument();
+    expect(localStorage.getItem("pawdigree:comparison")).toBeNull();
   });
 
   it("links each card to its detail page", async () => {

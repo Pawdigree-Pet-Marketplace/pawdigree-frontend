@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 import { fetchServiceById } from "../../services/publicServicesApi";
@@ -17,6 +23,8 @@ import {
   SlotsUnavailableError,
 } from "../../services/bookings/bookingErrors";
 import { getSessionRole } from "../../services/auth/authStorage";
+import { ComparisonProvider } from "../../context/ComparisonContext";
+import ComparisonTray from "../../components/comparison/ComparisonTray";
 
 import ServiceDetailsPage from "./ServiceDetailsPage";
 
@@ -76,7 +84,7 @@ const service = {
   category_name: "Grooming",
   business_name: "Happy Paws Clinic",
   city_district: "Kampala",
-  image: null,
+  image: "https://example.test/grooming.jpg",
   average_rating: 4.8,
   review_count: 20,
 };
@@ -128,11 +136,14 @@ function LoginLocationProbe() {
 function renderPage(initialEntry = "/services/12") {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <Routes>
-        <Route path="/services/:serviceId" element={<ServiceDetailsPage />} />
+      <ComparisonProvider>
+        <Routes>
+          <Route path="/services/:serviceId" element={<ServiceDetailsPage />} />
 
-        <Route path="/login" element={<LoginLocationProbe />} />
-      </Routes>
+          <Route path="/login" element={<LoginLocationProbe />} />
+        </Routes>
+        <ComparisonTray />
+      </ComparisonProvider>
     </MemoryRouter>,
   );
 }
@@ -211,6 +222,7 @@ describe("ServiceDetailsPage booking workflow", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    localStorage.clear();
 
     // Fake only the clock so async rendering keeps working.
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -335,6 +347,57 @@ describe("ServiceDetailsPage booking workflow", () => {
       "data-tip",
       "This date has passed",
     );
+  });
+
+  it("allows a guest to compare a service beside the booking action", async () => {
+    vi.mocked(getSessionRole).mockReturnValue(null);
+
+    renderPage("/services/12?bookingDate=2026-11-26");
+
+    await screen.findByRole("heading", { name: "Pet Grooming" });
+    const compareButton = screen.getByRole("button", {
+      name: "Add Pet Grooming to comparison",
+    });
+    const bookingButton = screen.getByRole("button", {
+      name: /confirm booking/i,
+    });
+    const actions = compareButton.closest(".service-booking-actions");
+
+    expect(bookingButton.parentElement).toBe(actions);
+    expect(compareButton.parentElement?.parentElement).toBe(actions);
+    expect(bookingButton).toHaveClass("service-booking-submit");
+    expect(compareButton).toHaveClass(
+      "pw-btn",
+      "pw-btn--primary",
+      "service-booking-submit",
+      "detail-comparison-button",
+    );
+    const bookingStyle = window.getComputedStyle(bookingButton);
+    const comparisonStyle = window.getComputedStyle(compareButton);
+    for (const property of [
+      "width",
+      "height",
+      "minHeight",
+      "padding",
+      "borderRadius",
+      "fontSize",
+      "fontWeight",
+      "lineHeight",
+    ] as const) {
+      expect(comparisonStyle[property]).toBe(bookingStyle[property]);
+    }
+
+    fireEvent.click(compareButton);
+
+    const tray = screen.getByRole("complementary", {
+      name: "Listing comparison tray",
+    });
+    expect(within(tray).getByText("Pet Grooming")).toBeInTheDocument();
+    expect(tray.querySelector(".comparison-tray__image")).toHaveAttribute(
+      "src",
+      "https://example.test/grooming.jpg",
+    );
+    expect(screen.queryByTestId("login-location")).not.toBeInTheDocument();
   });
 
   it("shows dates held by other customers' pending requests", async () => {
@@ -486,7 +549,7 @@ describe("ServiceDetailsPage booking workflow", () => {
     expect(createBulkBooking).toHaveBeenCalledTimes(1);
     expect(createBulkBooking).toHaveBeenCalledWith({
       service: 12,
-      notes: "Pet: Max (Dog, 2 years)",
+      notes: "",
       pet_type: "dog",
       pet_name: "Max",
       pet_age_months: 24,
@@ -592,7 +655,7 @@ describe("ServiceDetailsPage booking workflow", () => {
       expect(createServiceBooking).toHaveBeenCalledWith({
         service: 12,
         start_at,
-        notes: "Pet: Max (Dog, 2 years)\n\nNotes: My dog needs grooming.",
+        notes: "My dog needs grooming.",
         pet_type: "dog",
         pet_name: "Max",
         pet_age_months: 24,
@@ -683,8 +746,6 @@ describe("ServiceDetailsPage booking workflow", () => {
           pet_type: "dog",
           pet_age_months: 24,
           symptoms: "Limping on the left leg",
-          notes:
-            "Pet: Dog, 2 years\nSigns and symptoms: Limping on the left leg",
         }),
       );
     });

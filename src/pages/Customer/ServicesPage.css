@@ -382,36 +382,6 @@
   font-weight: 700;
 }
 
-/* Loading state */
-.services-message {
-  display: flex;
-  min-height: 260px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  color: #737b77;
-}
-
-.services-message p {
-  margin: 0;
-}
-
-.services-loader {
-  width: 38px;
-  height: 38px;
-  border: 4px solid #dce8e4;
-  border-top-color: #216c68;
-  border-radius: 50%;
-  animation: services-spin 0.8s linear infinite;
-}
-
-@keyframes services-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* Responsive layout */
 @media (max-width: 900px) {
   .services-content {
@@ -888,5 +858,314 @@
 
   .services-results {
     margin-top: 28px;
+  }
+}
+
+/* Align service cards with the Merchandise card layout. */
+.services-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 20px;
+}
+
+.services-card {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex-direction: column;
+  border-color: #e7e5de;
+  border-radius: 22px;
+  box-shadow: 0 5px 16px rgb(44 48 47 / 5%);
+}
+
+.services-card:hover {
+  box-shadow: 0 18px 38px rgb(44 48 47 / 13%);
+  transform: translateY(-5px);
+}
+
+.services-card-image {
+  height: auto;
+  aspect-ratio: 5 / 4;
+}
+
+.services-card-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.services-image-placeholder {
+  width: 100%;
+  height: 100%;
+}
+
+.services-card-content {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+
+.services-card-category {
+  min-height: 1.2em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--teal);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.services-card-content h3 {
+  display: -webkit-box;
+  min-height: 2.5em;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 1.1rem;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.services-card-description {
+  display: -webkit-box;
+  min-height: calc(2 * 1.6em);
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.services-card-business {
+  min-width: 0;
+  min-height: 1.2em;
+  margin: 0;
+  overflow: hidden;
+}
+
+.services-card-business > svg,
+.services-card-meta svg,
+.services-card-rating > svg {
+  flex: 0 0 auto;
+}
+
+.services-card-business-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.services-card-meta {
+  display: grid;
+  min-width: 0;
+  min-height: 2.6em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.services-card-meta > span {
+  min-width: 0;
+  align-items: flex-start;
+  gap: 5px;
+  line-height: 1.35;
+}
+
+.services-card-meta-label {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.services-card-rating {
+  min-width: 0;
+  min-height: 1.3em;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.services-card-rating > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.services-card-footer {
+  min-width: 0;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+.services-card-footer strong {
+  min-width: 0;
+  color: var(--teal-dark);
+  font-size: 1.02rem;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+
+.services-card-details {
+  min-width: 76px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 560px) {
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .services-card {
+    border-radius: 18px;
+  }
+
+  .services-card-image {
+    aspect-ratio: 1 / 1;
+  }
+
+  .services-card-content {
+    padding: 10px 12px 12px;
+  }
+
+  .services-card-content h3 {
+    font-size: 1rem;
+  }
+
+  .services-card-footer {
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .services-card-footer strong {
+    font-size: 0.9rem;
+  }
+
+  .services-card-details {
+    min-width: 66px;
+    gap: 5px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .services-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 420px) {
+  .services-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .services-card-image {
+    aspect-ratio: 5 / 4;
+  }
+}
+
+/* Keep service search and filters together in the banner, above full-width results. */
+.services-search {
+  max-width: 840px;
+  margin: 18px 0 12px;
+}
+
+.services-filter-toolbar {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1120px;
+}
+
+.services-filter-heading {
+  margin-bottom: 8px;
+}
+
+.services-filter-heading h2 {
+  color: var(--ink);
+  font-family: var(--font-heading);
+  font-size: 0.92rem;
+}
+
+.services-filter-heading button {
+  padding: 4px 0 4px 8px;
+  color: var(--teal);
+}
+
+.services-filter-controls {
+  display: grid;
+  grid-template-columns: 1.15fr 1.2fr 1fr 1fr;
+  align-items: end;
+  gap: 12px;
+}
+
+.services-filter-controls .services-filter-field {
+  min-width: 0;
+  gap: 6px;
+  margin: 0;
+}
+
+.services-filter-controls .services-filter-field label {
+  color: #4e5e59;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.services-filter-controls .services-filter-field input,
+.services-filter-controls .services-filter-field select {
+  min-height: 42px;
+  padding: 0 11px;
+  border-color: rgb(44 48 47 / 12%);
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+
+.services-filter-controls .services-filter-field input:focus-visible,
+.services-filter-controls .services-filter-field select:focus-visible {
+  border-color: var(--teal);
+  outline: 3px solid rgb(33 108 104 / 16%);
+  outline-offset: 1px;
+}
+
+.services-content {
+  display: block;
+  min-width: 0;
+  padding-top: 24px;
+}
+
+.services-results {
+  width: 100%;
+  margin-top: 0;
+}
+
+@media (max-width: 900px) {
+  .services-filter-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 720px) {
+  .services-search {
+    max-width: none;
+    margin-bottom: 12px;
+  }
+
+  .services-results {
+    margin-top: 0;
   }
 }

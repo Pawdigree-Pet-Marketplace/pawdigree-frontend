@@ -17,6 +17,8 @@ export type SlotConflictReason =
   | "outside_availability"
   | "in_the_past"
   | "overlaps_your_booking"
+  | "invalid_start_time"
+  | "overlaps_another_slot"
   | "service_unavailable";
 
 export interface SlotConflict {
@@ -40,6 +42,8 @@ const REASON_TEXT: Record<string, string> = {
   outside_availability: "is outside the opening hours",
   in_the_past: "has already passed",
   overlaps_your_booking: "overlaps another booking of yours",
+  invalid_start_time: "is not a valid start time",
+  overlaps_another_slot: "overlaps another time you chose",
   service_unavailable: "is no longer available",
 };
 

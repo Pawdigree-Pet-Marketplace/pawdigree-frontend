@@ -38,6 +38,7 @@ import {
   type NewBookingTime,
 } from "../../components/booking/BookingDayDialog";
 import { useServiceAvailability } from "../../hooks/useServiceAvailability";
+import DetailComparisonButton from "../../components/comparison/DetailComparisonButton";
 import type { Service } from "../../data/services";
 import {
   computeWeeklyHours,
@@ -779,13 +780,24 @@ function ServiceDetailsPage() {
           </div>
 
           {!available ? (
-            <div className="service-booking-unavailable">
-              <AlertCircle size={20} />
-              <p>
-                This service is currently unavailable for booking. Please check
-                again later.
-              </p>
-            </div>
+            <>
+              <div className="service-booking-unavailable">
+                <AlertCircle size={20} />
+                <p>
+                  This service is currently unavailable for booking. Please
+                  check again later.
+                </p>
+              </div>
+              <div className="service-booking-actions is-comparison-only">
+                <DetailComparisonButton
+                  listingType="service"
+                  listingId={service.service_id}
+                  listingName={service.name}
+                  listingImage={service.image ?? undefined}
+                  className="service-booking-submit"
+                />
+              </div>
+            </>
           ) : (
             <>
               {/* Weekly hours: information only, so it stays collapsed */}
@@ -1043,8 +1055,16 @@ function ServiceDetailsPage() {
                 </div>
               )}
 
-              {/* Just the button, right aligned */}
-              <div className="service-checkout">
+              {/* Compare and confirm, right aligned */}
+              <div className="service-booking-actions">
+                <DetailComparisonButton
+                  listingType="service"
+                  listingId={service.service_id}
+                  listingName={service.name}
+                  listingImage={service.image ?? undefined}
+                  className="service-booking-submit"
+                />
+
                 <button
                   type="button"
                   className={`service-booking-submit${slotCount > 0 && !petReady ? " is-next" : ""}`}

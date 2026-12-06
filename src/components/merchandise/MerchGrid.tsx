@@ -1,6 +1,6 @@
-import SkeletonCard from "../common/SkeletonCard";
 import type { Product } from "../../data/merchandise";
 import MerchCard from "./MerchCard";
+import MerchSkeletonCard from "./MerchSkeletonCard";
 import "./MerchGrid.css";
 
 interface MerchGridProps {
@@ -22,7 +22,7 @@ export default function MerchGrid({
     return (
       <div className="merch-grid" role="status" aria-label="Loading products">
         {Array.from({ length: skeletonCount }, (_, i) => (
-          <SkeletonCard key={i} />
+          <MerchSkeletonCard key={i} />
         ))}
       </div>
     );

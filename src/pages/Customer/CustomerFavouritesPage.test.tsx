@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import CustomerFavouritesPage from "./CustomerFavouritesPage";
+import { ComparisonProvider } from "../../context/ComparisonContext";
 import { fetchPet } from "../../services/petsApi";
 import { fetchProduct } from "../../services/publicMerchandiseApi";
 import type { PublicPet } from "../../data/pets";
@@ -34,7 +35,13 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 function renderPage() {
-  return render(<MemoryRouter initialEntries={["/favourites"]}><CustomerFavouritesPage /></MemoryRouter>);
+  return render(
+    <MemoryRouter initialEntries={["/favourites"]}>
+      <ComparisonProvider>
+        <CustomerFavouritesPage />
+      </ComparisonProvider>
+    </MemoryRouter>,
+  );
 }
 
 describe("My Favourites", () => {

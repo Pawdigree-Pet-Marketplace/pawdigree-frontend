@@ -1577,16 +1577,17 @@
 
 /* ---------- Total and next step (sits at the end of the form) ---------- */
 
-.service-checkout {
+.service-booking-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 12px;
   margin-top: 20px;
 }
 
-.service-checkout-info {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
+.service-booking-actions .detail-comparison-action {
+  flex: 0 0 auto;
 }
 
 .service-summary-total {
@@ -1617,14 +1618,6 @@
   color: #68716d;
   font-size: 0.78rem;
   font-weight: 700;
-}
-
-.service-checkout-hint {
-  margin: 0;
-  color: #68716d;
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.4;
 }
 
 .service-booking-submit {
@@ -1659,6 +1652,20 @@
 .service-booking-submit:focus-visible {
   outline: 3px solid rgb(33 108 104 / 38%);
   outline-offset: 2px;
+}
+
+/* The compare button sits beside Confirm: same size, outlined so only
+   Confirm is solid teal. */
+.service-booking-actions .detail-comparison-button.service-booking-submit {
+  gap: 8px;
+  color: #216c68;
+  background: #ffffff;
+  border: 2px solid #216c68;
+}
+
+.service-booking-actions .detail-comparison-button.service-booking-submit:hover:not(:disabled) {
+  color: #ffffff;
+  background: #216c68;
 }
 
 /* The "next step" state is an outline, so only Confirm is solid teal. */
@@ -2140,12 +2147,14 @@
     min-height: 40px;
   }
 
-  /* Pinned bar: total on top, the button full width underneath. */
-  .service-checkout {
-    justify-content: stretch;
+  /* Buttons stack full width. */
+  .service-booking-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .service-booking-submit {
+  .service-booking-actions .detail-comparison-action,
+  .service-booking-actions .service-booking-submit {
     width: 100%;
     min-width: 0;
   }
@@ -2161,6 +2170,11 @@
     flex-basis: 34px;
     width: 34px;
     height: 34px;
+  }
+
+  .service-booking-actions .service-booking-submit {
+    padding: 0 12px;
+    font-size: 0.9rem;
   }
 }
 
