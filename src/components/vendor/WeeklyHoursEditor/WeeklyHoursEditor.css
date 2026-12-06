@@ -1,0 +1,187 @@
+/* Opening hours editor used on the vendor Add Service form. */
+.weekly-editor {
+  min-width: 0;
+  margin: 0 0 19px;
+  padding: 0;
+  border: 0;
+  color: #2C302F;
+}
+
+.weekly-editor legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.weekly-editor legend span {
+  color: #FB8665;
+}
+
+.weekly-editor-help {
+  margin: 0 0 10px;
+  color: rgb(44 48 47 / 62%);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.weekly-editor-preset {
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  color: #216C68;
+  background: #FFFFFF;
+  border: 1px dashed rgb(33 108 104 / 48%);
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.weekly-editor-preset:hover {
+  background: rgb(33 108 104 / 8%);
+}
+
+.weekly-editor-days {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-editor-days > li {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  background: #FBFAF7;
+  border: 1px solid rgb(44 48 47 / 12%);
+  border-radius: 12px;
+}
+
+.weekly-editor-days > li.is-on {
+  background: #FFFFFF;
+  border-color: rgb(33 108 104 / 35%);
+}
+
+.weekly-editor-toggle {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.weekly-editor-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #216C68;
+}
+
+.weekly-editor-closed {
+  align-self: center;
+  color: rgb(44 48 47 / 45%);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.weekly-editor-windows {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.weekly-editor-window {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-editor-window input[type="time"] {
+  box-sizing: border-box;
+  width: 128px;
+  min-height: 40px;
+  padding: 8px 10px;
+  color: #2C302F;
+  background: #FFFFFF;
+  border: 1px solid rgb(44 48 47 / 16%);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.weekly-editor-window input[type="time"]:focus {
+  outline: 0;
+  border-color: #216C68;
+  box-shadow: 0 0 0 3px rgb(33 108 104 / 12%);
+}
+
+.weekly-editor-window > span {
+  color: rgb(44 48 47 / 60%);
+  font-size: 12px;
+}
+
+.weekly-editor-window > button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  color: #A93824;
+  background: #FFFFFF;
+  border: 1px solid rgb(169 56 36 / 25%);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.weekly-editor-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 4px 0;
+  color: #216C68;
+  background: none;
+  border: 0;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.weekly-editor-add:hover {
+  text-decoration: underline;
+}
+
+.weekly-editor-error {
+  margin: 10px 0 0;
+  padding: 11px 13px;
+  color: #A63D22;
+  background: #FFF1EC;
+  border: 1px solid rgb(166 61 34 / 20%);
+  border-radius: 11px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.weekly-editor button:focus-visible,
+.weekly-editor input:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 30%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .weekly-editor-days > li {
+    grid-template-columns: 1fr;
+    padding: 10px 12px;
+  }
+
+  .weekly-editor-window input[type="time"] {
+    flex: 1 1 110px;
+    width: auto;
+  }
+}

@@ -1,4 +1,3 @@
-
 import { apiRequest } from "../api";
 import { customerAuthenticatedFetch } from "../customerAuthenticatedFetch";
 
@@ -8,13 +7,21 @@ export interface FreeTimesResponse {
   date: string;
   duration: number;
   times: string[];
+  // Times held by a pending booking.
+  pending_times?: string[];
 }
 
 // Information sent when a customer confirms a booking.
+// If any pet field is sent, pet_type and pet_age_months are required.
 export interface CreateBookingPayload {
   service: number;
   start_at: string;
   notes?: string;
+  pet_type?: string;
+  pet_name?: string;
+  pet_breed?: string;
+  pet_age_months?: number;
+  symptoms?: string;
 }
 
 // All possible booking statuses supported by the backend.

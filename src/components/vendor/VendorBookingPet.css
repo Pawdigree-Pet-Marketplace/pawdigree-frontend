@@ -1,0 +1,63 @@
+/* The pet on a vendor booking card. Works on any card width. */
+.vendor-booking-pet {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid #D5E6E0;
+  border-radius: 14px;
+  background: #F3F8F6;
+  color: #2C302F;
+  font-family: "Inter", "Nunito", sans-serif;
+  box-sizing: border-box;
+}
+
+.vendor-booking-pet *,
+.vendor-booking-pet *::before,
+.vendor-booking-pet *::after {
+  box-sizing: border-box;
+}
+
+.vendor-booking-pet-icon {
+  display: grid;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #216C68;
+}
+
+.vendor-booking-pet > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.vendor-booking-pet strong {
+  font-size: 13px;
+}
+
+.vendor-booking-pet span:not(.vendor-booking-pet-icon) {
+  color: rgb(44 48 47 / 68%);
+  font-size: 12.5px;
+}
+
+.vendor-booking-pet p {
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px dashed #E0DDD2;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+@media (max-width: 480px) {
+  .vendor-booking-pet {
+    padding: 11px 12px;
+  }
+}
