@@ -17,7 +17,7 @@ class TestIntersectionObserver {
     TestIntersectionObserver.instances.push(this);
   }
 
-  observe = (element: Element) => { this.observed.push(element); };
+  observe = (element: Element) => { this.observed.push(element); if (element.matches(".home-services-section")) this.trigger(element, true); };
   unobserve = vi.fn();
   disconnect = vi.fn();
   takeRecords = () => [];

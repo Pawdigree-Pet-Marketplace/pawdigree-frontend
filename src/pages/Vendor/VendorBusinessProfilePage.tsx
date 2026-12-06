@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useRef, useState } from "react";
 import {
   Phone,
@@ -214,7 +215,7 @@ export default function VendorBusinessProfilePage() {
       <div className="dashboard-content bp-page">
         {state.status === "loading" ? (
           <div className="bp-empty-card" role="status">
-            <p>Loading your businesses…</p>
+            <div className="vendor-businesses-loading" role="status" aria-label="Loading your businesses"><span className="skeleton-visually-hidden">Loading your businesses…</span><SkeletonRows count={3} /></div>
           </div>
         ) : state.status === "error" ? (
           <div className="bp-empty-card" role="alert">

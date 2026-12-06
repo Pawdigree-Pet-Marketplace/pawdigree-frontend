@@ -1,3 +1,6 @@
+import SkeletonText from "../../components/common/SkeletonText";
+import SkeletonRows from "../../components/common/SkeletonRows";
+import useViewportActivation from "../../hooks/useViewportActivation";
 import { useEffect, useState } from "react";
 import { CalendarCheck, DollarSign, MessageCircle, ShoppingCart, Star, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -46,6 +49,8 @@ function VendorDashboardPage() {
   const [statsState, setStatsState] = useState<MetricState>("loading");
   const [ordersState, setOrdersState] = useState<MetricState>("loading");
   const [bookingsState, setBookingsState] = useState<MetricState>("loading");
+  const { ref: ordersRef, active: ordersActive } = useViewportActivation<HTMLElement>();
+  const { ref: bookingsRef, active: bookingsActive } = useViewportActivation<HTMLElement>();
   const token = localStorage.getItem("token") || sessionStorage.getItem("token");
   const role = localStorage.getItem("role") || sessionStorage.getItem("role");
 
@@ -74,6 +79,13 @@ function VendorDashboardPage() {
         }
       })
       .catch(() => { if (!cancelled) setStatsState("error"); });
+
+    return () => { cancelled = true; };
+  }, [token, role]);
+
+  useEffect(() => {
+    if (!ordersActive || !token || role !== "VENDOR") return;
+    let cancelled = false;
     void Promise.all([fetchVendorDashboardOrders(), fetchVendorDashboardPetSales()])
       .then(([productOrders, petSales]) => {
         if (!cancelled) {
@@ -82,17 +94,17 @@ function VendorDashboardPage() {
         }
       })
       .catch(() => { if (!cancelled) setOrdersState("error"); });
+    return () => { cancelled = true; };
+  }, [ordersActive, token, role]);
+
+  useEffect(() => {
+    if (!bookingsActive || !token || role !== "VENDOR") return;
+    let cancelled = false;
     void fetchVendorDashboardBookings()
-      .then((recent) => {
-        if (!cancelled) {
-          setBookings(recent.results);
-          setBookingsState("loaded");
-        }
-      })
+      .then((recent) => { if (!cancelled) { setBookings(recent.results); setBookingsState("loaded"); } })
       .catch(() => { if (!cancelled) setBookingsState("error"); });
     return () => { cancelled = true; };
-  }, [token, role]);
-
+  }, [bookingsActive, token, role]);
   if (!token || role !== "VENDOR") return null;
 
   return (
@@ -119,25 +131,25 @@ function VendorDashboardPage() {
                   : rawValue !== undefined && dashboardStats ? formatDashboardMoney(rawValue, dashboardStats.currency) : "Could not load";
             return <article className="dashboard-metric-card" key={metric.label}>
               <span className={`dashboard-metric-icon ${metric.key}`} aria-hidden="true"><Icon size={18} strokeWidth={1.9} /></span>
-              <strong>{value}</strong>
+              {statsState === "loading" ? <span className="dashboard-metric-loading" role="status" aria-label={`Loading ${metric.label}`}><span className="skeleton-visually-hidden">Loading…</span><SkeletonText width="4rem" height="1.2rem" /></span> : <strong>{value}</strong>}
               <div className="dashboard-metric-bottom"><span>{metric.label}</span></div>
             </article>;
           })}
           {statsState === "error" && <p className="dashboard-activity-state" role="alert">Dashboard statistics could not be loaded. Please try again later.</p>}
         </section>
 
-        <section className="dashboard-panel dashboard-orders-panel" aria-labelledby="recent-orders-title" data-vendor-tour="recent-orders">
+        <section ref={ordersRef} className="dashboard-panel dashboard-orders-panel" aria-labelledby="recent-orders-title" data-vendor-tour="recent-orders">
           <div className="dashboard-activity-heading"><h2 id="recent-orders-title">RECENT ORDERS</h2><Link to="/vendor/orders">View all</Link></div>
-          {ordersState === "loading" ? <p className="dashboard-activity-state" role="status">Loading recent orders…</p>
+          {!ordersActive ? null : ordersState === "loading" ? <div className="dashboard-activity-loading" role="status" aria-label="Loading recent orders"><span className="skeleton-visually-hidden">Loading recent orders…</span><SkeletonRows count={3} media="none" /></div>
             : ordersState === "error" ? <p className="dashboard-activity-state" role="alert">Orders could not be loaded. Please try again later.</p>
               : orders.length === 0 ? <p className="dashboard-activity-state">No recent orders or pet sales.</p>
                 : <div className="dashboard-table-wrapper"><table className="dashboard-orders-table"><thead><tr><th>REFERENCE</th><th>CUSTOMER</th><th>BUSINESS</th><th>DATE</th><th>STATUS</th></tr></thead>
                   <tbody>{orders.map((item) => <tr key={`order-${item.id}`}><td>#{item.order_id}</td><td>{item.customer?.name || "Customer"}</td><td>{item.business_name}</td><td>{dateLabel(item.created_at)}</td><td>{readableStatus(item.sale_state === "RESERVED" ? "RESERVED" : item.status)}</td></tr>)}</tbody></table></div>}
         </section>
 
-        <section className="dashboard-panel dashboard-orders-panel" aria-labelledby="recent-bookings-title" data-vendor-tour="recent-bookings">
+        <section ref={bookingsRef} className="dashboard-panel dashboard-orders-panel" aria-labelledby="recent-bookings-title" data-vendor-tour="recent-bookings">
           <div className="dashboard-activity-heading"><h2 id="recent-bookings-title">RECENT BOOKINGS</h2><Link to="/vendor/orders">View all</Link></div>
-          {bookingsState === "loading" ? <p className="dashboard-activity-state" role="status">Loading recent bookings…</p>
+          {!bookingsActive ? null : bookingsState === "loading" ? <div className="dashboard-activity-loading" role="status" aria-label="Loading recent bookings"><span className="skeleton-visually-hidden">Loading recent bookings…</span><SkeletonRows count={3} media="none" /></div>
             : bookingsState === "error" ? <p className="dashboard-activity-state" role="alert">Bookings could not be loaded. Please try again later.</p>
               : bookings.length === 0 ? <p className="dashboard-activity-state">No recent bookings.</p>
                 : <div className="dashboard-table-wrapper"><table className="dashboard-orders-table"><thead><tr><th>CUSTOMER</th><th>BUSINESS</th><th>SERVICE</th><th>BOOKING TIME</th><th>STATUS</th></tr></thead>

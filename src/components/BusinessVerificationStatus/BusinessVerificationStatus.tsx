@@ -1,3 +1,4 @@
+import SkeletonText from "../common/SkeletonText";
 
 import { useEffect, useState } from "react";
 import {
@@ -162,7 +163,7 @@ export default function BusinessVerificationStatus({ businessId, businessType }:
           <Clock size={22} aria-hidden="true" />
           <div>
             <h2>Business verification</h2>
-            <p>Checking your application status...</p>
+            <div role="status" aria-label="Checking your application status"><span className="skeleton-visually-hidden">Checking your application status...</span><SkeletonText width="85%" height="0.8rem" /></div>
           </div>
         </div>
       </section>

@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import SkeletonRows from "../../components/common/SkeletonRows";
 import {
   CalendarDays,
   Clock,
@@ -398,11 +399,7 @@ export default function MyBookingsPage() {
 
         {/* Loading state */}
         {loading && (
-          <div className="my-bookings-message" role="status">
-            <RefreshCw className="my-bookings-spinner" size={25} />
-            <h3>Loading your bookings...</h3>
-            <p>Please wait while we retrieve your appointments.</p>
-          </div>
+          <div className="my-bookings-loading" role="status" aria-label="Loading your bookings"><span className="skeleton-visually-hidden">Loading your bookings...</span><SkeletonRows count={4} /></div>
         )}
 
         {/* Error state */}

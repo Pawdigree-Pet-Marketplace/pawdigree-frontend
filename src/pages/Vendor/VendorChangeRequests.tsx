@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
@@ -451,7 +452,7 @@ export default function VendorChangeRequests() {
         description="Review and respond to business verification changes requested by the administrator."
       >
         <main className="vendor-change-page">
-          <p>Loading business change requests...</p>
+          <div className="vendor-change-loading" role="status" aria-label="Loading business change requests"><span className="skeleton-visually-hidden">Loading business change requests...</span><SkeletonRows count={3} /></div>
         </main>
       </VendorLayout>
     );

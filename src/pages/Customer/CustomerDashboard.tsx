@@ -29,6 +29,8 @@ import groomingFeatureImage from "../../assets/images/grooming.jpg";
 import petWalkingFeatureImage from "../../assets/images/pet-walking.jpg";
 import API_BASE_URL, { apiRequest } from "../../services/api";
 import Categories from "../../components/home/Categories";
+import SkeletonBlock from "../../components/common/SkeletonBlock";
+import SkeletonText from "../../components/common/SkeletonText";
 import "./CustomerDashboard.css";
 import CustomerDashboardNav from "../../components/navigation/CustomerDashboardNav/CustomerDashboardNav";
 
@@ -623,12 +625,18 @@ export default function CustomerDashboard() {
           </div>
           <Link to="/customer/adoption?view=requests">My Adoption Requests</Link>
           {isLoadingPets || isApplyingFilters ? (
-            <div className="dashboard-empty-state" role="status">
-              <div className="dashboard-empty-icon" aria-hidden="true">
-                <Heart size={34} />
-                <Sparkles size={16} />
-              </div>
-              <p>Finding pets for you...</p>
+            <div className="dashboard-pet-grid dashboard-pet-grid--loading" role="status" aria-label="Finding pets for you">
+              <span className="skeleton-visually-hidden">Finding pets for you...</span>
+              {Array.from({ length: 4 }, (_, index) => (
+                <article className="dashboard-pet-card dashboard-pet-card--skeleton" aria-hidden="true" key={index}>
+                  <div className="dashboard-pet-image-placeholder"><SkeletonBlock width="100%" height="100%" variant="rectangular" /></div>
+                  <div className="dashboard-pet-card-content">
+                    <SkeletonBlock width="5rem" height="1.25rem" variant="pill" />
+                    <SkeletonText lines={2} lineWidths={["88%", "60%"]} height="0.9rem" gap="0.35rem" />
+                    <SkeletonText width="70%" height="0.8rem" />
+                  </div>
+                </article>
+              ))}
             </div>
           ) : petsError ? (
             <div className="dashboard-empty-state" role="alert">

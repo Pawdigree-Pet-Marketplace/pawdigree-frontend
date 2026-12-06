@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { clearPublicGetCache } from "../../services/publicGetCache";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
@@ -27,6 +28,7 @@ afterEach(() => {
 });
 
 describe("vendor directory links", () => {
+  beforeEach(() => clearPublicGetCache());
   it("uses the backend slug for vendor cards", async () => {
     renderDirectory([{ id: "business-uuid", slug: "velvet-paw-society", name: "Velvet Paw Society" }]);
     const link = await screen.findByRole("link", { name: /velvet paw society/i });

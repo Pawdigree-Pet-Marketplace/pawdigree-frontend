@@ -961,3 +961,7 @@
     transition: none;
   }
 }
+
+.service-details-loading { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:start; gap:clamp(22px,4vw,48px); padding:24px; border-radius:20px; background:var(--white); }
+.service-details-loading__content { display:flex; flex-direction:column; align-items:flex-start; gap:16px; padding:8px 0; }
+@media (max-width:700px) { .service-details-loading { grid-template-columns:minmax(0,1fr); padding:16px; } .service-details-loading > .skeleton-block-container { min-height:220px; } }

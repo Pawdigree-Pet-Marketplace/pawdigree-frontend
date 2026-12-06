@@ -1,4 +1,4 @@
-import { cleanup, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render as rtlRender, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { apiRequest } from "../../services/api";
@@ -31,11 +31,23 @@ vi.mock("../../layouts/VendorLayout/VendorLayout", () => ({
   default: ({ title, children }: { title: string; children: React.ReactNode }) => <main><h1>{title}</h1>{children}</main>,
 }));
 
+class ControlledIntersectionObserver {
+  static instances: ControlledIntersectionObserver[] = [];
+  readonly observed: Element[] = [];
+  private callback: IntersectionObserverCallback;
+  constructor(callback: IntersectionObserverCallback) { this.callback = callback; ControlledIntersectionObserver.instances.push(this); }
+  observe = (element: Element) => { this.observed.push(element); };
+  disconnect = vi.fn();
+  unobserve = vi.fn();
+  takeRecords = () => [];
+  trigger(element: Element) { this.callback([{ target: element, isIntersecting: true } as IntersectionObserverEntry], this as unknown as IntersectionObserver); }
+}
 const page = (results: unknown[] = [], count = results.length) => ({ results, count, next: null });
 const render = () => rtlRender(<MemoryRouter><VendorDashboardPage /></MemoryRouter>);
 
 describe("VendorDashboardPage", () => {
   beforeEach(() => {
+    vi.stubGlobal("IntersectionObserver", undefined);
     vendorBusinessState.businesses = [];
     localStorage.clear();
     sessionStorage.clear();
@@ -59,7 +71,7 @@ describe("VendorDashboardPage", () => {
     ) as never);
   });
 
-  afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+  afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it("greets the vendor and loads vendor-wide order, pet sale and booking activity", async () => {
     render();
@@ -79,6 +91,24 @@ describe("VendorDashboardPage", () => {
     expect(fetchVendorDashboardPetSales).toHaveBeenCalledWith();
   });
 
+  it("defers orders and bookings independently until their panels approach view", async () => {
+    ControlledIntersectionObserver.instances = [];
+    vi.stubGlobal("IntersectionObserver", ControlledIntersectionObserver);
+    const view = render();
+    await waitFor(() => expect(fetchVendorDashboardStats).toHaveBeenCalled());
+    expect(fetchVendorDashboardOrders).not.toHaveBeenCalled();
+    expect(fetchVendorDashboardPetSales).not.toHaveBeenCalled();
+    expect(fetchVendorDashboardBookings).not.toHaveBeenCalled();
+    const orders = view.container.querySelector("[aria-labelledby='recent-orders-title']")!;
+    const bookings = view.container.querySelector("[aria-labelledby='recent-bookings-title']")!;
+    const ordersObserver = ControlledIntersectionObserver.instances.find((observer) => observer.observed.includes(orders));
+    const bookingsObserver = ControlledIntersectionObserver.instances.find((observer) => observer.observed.includes(bookings));
+    act(() => ordersObserver?.trigger(orders));
+    await waitFor(() => expect(fetchVendorDashboardOrders).toHaveBeenCalled());
+    expect(fetchVendorDashboardBookings).not.toHaveBeenCalled();
+    act(() => bookingsObserver?.trigger(bookings));
+    await waitFor(() => expect(fetchVendorDashboardBookings).toHaveBeenCalled());
+  });
   it("shows valid zero statistics as numeric and currency-formatted zeros", async () => {
     vi.mocked(fetchVendorDashboardStats).mockResolvedValue({
       currency: "UGX", total_sales: "0.00", orders: 0, revenue_net: "0.00", pending_bookings: 0,

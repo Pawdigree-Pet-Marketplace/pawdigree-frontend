@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { Link } from "react-router-dom";
 import {
   ShoppingBag,
@@ -128,9 +129,7 @@ export default function CustomerOrderHistoryPage() {
 
         {/* LOADING STATE */}
         {loading ? (
-          <section className="customer-orders-empty">
-            <p>Loading your orders...</p>
-          </section>
+          <section className="customer-orders-loading" role="status" aria-label="Loading your orders"><span className="skeleton-visually-hidden">Loading your orders...</span><SkeletonRows count={4} /></section>
         ) : orders.length === 0 && !error ? (
           /* EMPTY ORDER HISTORY */
           <section className="customer-orders-empty">

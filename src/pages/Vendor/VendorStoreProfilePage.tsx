@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ImagePlus, LoaderCircle, Store } from "lucide-react";
@@ -85,7 +86,7 @@ function StoreProfileContent({ routeBusiness }: { routeBusiness: VendorBusiness 
             <Link to="/vendor/business-profile">Go to Businesses</Link>
           </section>
         ) : loading ? (
-          <section className="vsp-empty" role="status">Loading selected business…</section>
+          <section className="vsp-loading" role="status" aria-label="Loading selected business"><span className="skeleton-visually-hidden">Loading selected business…</span><SkeletonRows count={3} media="none" /></section>
         ) : error ? (
           <section className="vsp-empty" role="alert"><h2>Store Profile unavailable</h2><p>{error}</p><Link to="/vendor/business-profile">Open Businesses</Link></section>
         ) : business ? (

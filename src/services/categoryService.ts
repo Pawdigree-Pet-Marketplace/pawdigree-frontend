@@ -1,5 +1,6 @@
 
 import { apiRequest } from './api';
+import { cachedPublicGet } from './publicGetCache';
 
 export type Category = {
   id: number;
@@ -37,16 +38,12 @@ export async function getCategories(kind?: CategoryKind): Promise<Category[]> {
   const path = kind
     ? `/categories/public/?kind=${encodeURIComponent(kind)}`
     : "/categories/";
-  const response = await apiRequest<CategoryListResponse>(path);
-
-  const categories = Array.isArray(response)
-    ? response
-    : response.results;
-
-  return categories.filter(
-    (category) =>
-      category.is_active && (!kind || category.kind === kind),
-  );
+  const load = async () => {
+    const response = await apiRequest<CategoryListResponse>(path);
+    const categories = Array.isArray(response) ? response : response.results;
+    return categories.filter((category) => category.is_active && (!kind || category.kind === kind));
+  };
+  return kind ? cachedPublicGet(`categories:${path}`, load, 60_000) : load();
 }
 
 export async function saveBusinessCategories(

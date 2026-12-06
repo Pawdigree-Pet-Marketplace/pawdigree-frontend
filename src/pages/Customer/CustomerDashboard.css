@@ -1857,3 +1857,8 @@
   box-shadow: none;
   transform: none;
 }
+
+.dashboard-pet-grid--loading { position:relative; }
+.dashboard-pet-card--skeleton { pointer-events:none; }
+.dashboard-pet-card--skeleton .dashboard-pet-image-placeholder { position:relative; overflow:hidden; background:var(--sand); }
+.dashboard-pet-card--skeleton .dashboard-pet-card-content { display:flex; flex-direction:column; gap:10px; }

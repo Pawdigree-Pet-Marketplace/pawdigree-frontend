@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import Skeleton from "react-loading-skeleton";
 import "./SkeletonPrimitives.css";
 
 export type SkeletonBlockVariant = "rectangular" | "rounded" | "pill";
@@ -10,6 +11,12 @@ interface SkeletonBlockProps {
   className?: string;
   style?: CSSProperties;
 }
+
+const borderRadiusByVariant: Record<SkeletonBlockVariant, CSSProperties["borderRadius"]> = {
+  rectangular: 0,
+  rounded: "0.5rem",
+  pill: "999px",
+};
 
 export default function SkeletonBlock({
   width,
@@ -23,10 +30,15 @@ export default function SkeletonBlock({
     .join(" ");
 
   return (
-    <div
-      aria-hidden="true"
-      className={classes}
-      style={{ ...style, ...(width !== undefined ? { width } : {}), ...(height !== undefined ? { height } : {}) }}
-    />
+    <span aria-hidden="true" className="skeleton-block-container">
+      <Skeleton
+        inline
+        width={width ?? "100%"}
+        height={height ?? "1rem"}
+        borderRadius={borderRadiusByVariant[variant]}
+        className={classes}
+        style={style}
+      />
+    </span>
   );
 }

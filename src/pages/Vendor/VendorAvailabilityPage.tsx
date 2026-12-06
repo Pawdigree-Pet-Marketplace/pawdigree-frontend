@@ -1,5 +1,6 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, CalendarDays, Clock3, LoaderCircle, Pencil, Plus, Wallet } from "lucide-react";
+import { BriefcaseBusiness, CalendarDays, Clock3, Pencil, Plus, Wallet } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import BackButton from "../../components/BackButton/BackButton";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
@@ -146,10 +147,7 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
         </section>
 
         {loading && (
-          <p className="availability-message" role="status">
-            <LoaderCircle className="availability-spinner" size={19} />
-            Loading your services...
-          </p>
+          <div className="availability-message availability-loading" role="status" aria-label="Loading your services"><span className="skeleton-visually-hidden">Loading your services...</span><SkeletonRows count={4} /></div>
         )}
 
         {error && (

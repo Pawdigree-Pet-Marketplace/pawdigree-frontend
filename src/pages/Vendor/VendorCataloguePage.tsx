@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -281,10 +282,7 @@ export default function VendorCataloguePage() {
         )}
 
         {loading && (
-          <div className="catalogue-state">
-            <RefreshCw size={22} className="catalogue-spinner" />
-            <p>Fetching your pet listings...</p>
-          </div>
+          <div className="catalogue-loading" role="status" aria-label="Fetching your pet listings"><span className="skeleton-visually-hidden">Fetching your pet listings...</span><SkeletonRows count={5} /></div>
         )}
 
         {!loading && !error && visiblePets.length === 0 && (

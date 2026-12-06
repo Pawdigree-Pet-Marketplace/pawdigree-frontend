@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import Merchandise from "./Merchandise";
@@ -29,6 +29,8 @@ const product = (id: number) => ({
 function renderSection() {
   return render(<MemoryRouter><Merchandise /></MemoryRouter>);
 }
+
+beforeEach(() => { vi.stubGlobal("IntersectionObserver", undefined); });
 
 afterEach(() => {
   cleanup();

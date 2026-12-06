@@ -1,3 +1,4 @@
+import SkeletonRows from "../common/SkeletonRows";
 
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -315,9 +316,7 @@ export default function ReviewsSection({
           </h3>
 
           {loadingReviews ? (
-            <p className="reviews-message" role="status">
-              Loading reviews...
-            </p>
+            <div className="reviews-loading" role="status" aria-label="Loading reviews"><span className="skeleton-visually-hidden">Loading reviews...</span><SkeletonRows count={3} media="circle" /></div>
           ) : reviewsError ? (
             <div
               className="reviews-message reviews-message-error"

@@ -1,3 +1,4 @@
+import SkeletonRows from "../common/SkeletonRows";
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CheckCheck, ChevronDown, ExternalLink, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -196,7 +197,7 @@ export default function NotificationCenter({ role, businessId, compact = false, 
             </div>
           </header>
           {error && <div className="notification-center-error" role="alert">{error}<button type="button" onClick={() => void refreshList()}>Try again</button></div>}
-          {loading ? <p className="notification-center-state" role="status">Loading notifications…</p>
+          {loading ? <div className="notification-center-loading" role="status" aria-label="Loading notifications"><span className="skeleton-visually-hidden">Loading notifications…</span><SkeletonRows count={3} /></div>
             : items.length === 0 && !error ? <p className="notification-center-state">No notifications yet.</p>
               : <ul className="notification-center-list">{items.map((item) => {
                 const destination = notificationDestination(item, role);

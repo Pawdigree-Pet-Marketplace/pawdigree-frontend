@@ -1,4 +1,6 @@
 
+import { clearPublicGetCache } from "./publicGetCache";
+
 export type ApiErrorData = Record<string, string[] | string>;
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -22,6 +24,7 @@ export async function apiRequest<T>(
   });
 
   if (response.status === 204) {
+    if ((options.method ?? "GET").toUpperCase() !== "GET") clearPublicGetCache();
     return undefined as T;
   }
 
@@ -45,6 +48,7 @@ export async function apiRequest<T>(
     throw new Error(message || 'Something went wrong.');
   }
 
+  if ((options.method ?? "GET").toUpperCase() !== "GET") clearPublicGetCache();
   return data as T;
 }
 

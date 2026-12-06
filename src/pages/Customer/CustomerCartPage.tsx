@@ -1,4 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
+import SkeletonRows from "../../components/common/SkeletonRows";
 import {
   ArrowLeft,
   Minus,
@@ -184,9 +185,7 @@ export default function CustomerCartPage() {
         )}
 
         {loading ? (
-          <section className="customer-cart-empty" aria-live="polite">
-            <p>Loading your cart...</p>
-          </section>
+          <section className="customer-cart-loading" role="status" aria-label="Loading your cart"><span className="skeleton-visually-hidden">Loading your cart...</span><SkeletonRows count={3} /></section>
         ) : cartItems.length === 0 ? (
           <section className="customer-cart-empty">
             <ShoppingBag size={48} aria-hidden="true" />

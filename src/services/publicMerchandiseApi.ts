@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import { cachedPublicGet } from "./publicGetCache";
 import {
   MERCH_PAGE_SIZE,
   type MerchCategory,
@@ -21,21 +22,25 @@ export async function fetchProducts(query: MerchQuery): Promise<PagedProducts> {
   if (query.maxPrice) params.set("price_max", query.maxPrice);
   if (query.inStock) params.set("in_stock", "true");
   if (query.sort !== "newest") params.set("sort", query.sort);
-  const res = await apiRequest<Product[] | PagedProducts>(
-    `/products/public/?${params.toString()}`,
-  );
-  return Array.isArray(res) ? { count: res.length, results: res } : res;
+  const path = `/products/public/?${params.toString()}`;
+  return cachedPublicGet(path, async () => {
+    const res = await apiRequest<Product[] | PagedProducts>(path);
+    return Array.isArray(res) ? { count: res.length, results: res } : res;
+  });
 }
 
 /** Public details for one merchandise listing. */
 export async function fetchProduct(id: string | number): Promise<Product> {
-  return apiRequest<Product>(`/products/public/${encodeURIComponent(id)}/`);
+  const path = `/products/public/${encodeURIComponent(id)}/`;
+  return cachedPublicGet(path, () => apiRequest<Product>(path));
 }
 
 /** Category list for the filter. Callers should treat a failure as "no categories". */
 export async function fetchMerchCategories(): Promise<MerchCategory[]> {
-  const res = await apiRequest<MerchCategory[] | { results?: MerchCategory[] }>(
-    "/categories/public/?kind=merchandise",
-  );
-  return Array.isArray(res) ? res : (res.results ?? []);
+  return cachedPublicGet("categories:/categories/public/?kind=merchandise", async () => {
+    const res = await apiRequest<MerchCategory[] | { results?: MerchCategory[] }>(
+      "/categories/public/?kind=merchandise",
+    );
+    return Array.isArray(res) ? res : (res.results ?? []);
+  }, 60_000);
 }

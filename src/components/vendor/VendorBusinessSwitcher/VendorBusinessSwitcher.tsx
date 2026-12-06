@@ -1,3 +1,4 @@
+import SkeletonRows from "../../common/SkeletonRows";
 import { useMemo, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { BriefcaseBusiness, ChevronDown, House } from "lucide-react";
@@ -12,7 +13,7 @@ export function VendorBusinessList({ businesses, loading, error }: { businesses:
       <div><BriefcaseBusiness size={18} aria-hidden="true" /><h2 id="dashboard-businesses-title">MY BUSINESSES</h2></div>
       <Link to="/vendor/business-profile">Manage businesses <span aria-hidden="true">↗</span></Link>
     </div>
-    {loading ? <p className="dashboard-merchandise-message" role="status">Loading your businesses…</p> : error ? <p className="dashboard-merchandise-message" role="status">Your businesses could not be loaded.</p> : businesses.length === 0 ? <p className="dashboard-merchandise-message">No businesses registered yet.</p> : <ul className="dashboard-business-list">
+    {loading ? <div className="dashboard-merchandise-message vendor-business-list-loading" role="status" aria-label="Loading your businesses"><span className="skeleton-visually-hidden">Loading your businesses…</span><SkeletonRows count={2} media="none" /></div> : error ? <p className="dashboard-merchandise-message" role="status">Your businesses could not be loaded.</p> : businesses.length === 0 ? <p className="dashboard-merchandise-message">No businesses registered yet.</p> : <ul className="dashboard-business-list">
       {businesses.map((business) => <li key={business.id}><button type="button" onClick={() => navigate(vendorBusinessPath(String(business.id), "dashboard"))}>
         <span className="dashboard-business-name">{business.name}</span>
         <span className={`dashboard-business-status is-${String(business.verification_status ?? "unknown").toLowerCase().replace(/[^a-z]+/g, "-")}`}>{String(business.verification_status ?? "Status unavailable").replaceAll("_", " ")}</span>

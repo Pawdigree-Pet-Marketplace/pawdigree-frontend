@@ -249,7 +249,7 @@ describe("ExplorePets page", () => {
 
     const filterForm = document.getElementById("pet-filters") as HTMLFormElement;
     const towns = within(filterForm).getByRole("group", { name: "Available pet locations" });
-    await user.click(within(towns).getByRole("button", { name: "Kampala" }));
+    await user.click(await within(towns).findByRole("button", { name: "Kampala" }));
     await user.click(within(filterForm).getByRole("button", { name: "Apply filters" }));
 
     await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
@@ -277,8 +277,8 @@ describe("ExplorePets page", () => {
 
     const filterForm = document.getElementById("pet-filters") as HTMLFormElement;
     const towns = within(filterForm).getByRole("group", { name: "Available pet locations" });
-    await user.click(within(towns).getByRole("button", { name: "Kampala" }));
-    await user.click(within(towns).getByRole("button", { name: "Entebbe" }));
+    await user.click(await within(towns).findByRole("button", { name: "Kampala" }));
+    await user.click(await within(towns).findByRole("button", { name: "Entebbe" }));
     await user.click(within(filterForm).getByRole("button", { name: "Apply filters" }));
 
     await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(

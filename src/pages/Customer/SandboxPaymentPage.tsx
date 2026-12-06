@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -309,10 +310,7 @@ export default function SandboxPaymentPage() {
               </p>
 
               {methodsLoading && (
-                <div className="sandbox-payment-loading" role="status">
-                  <Clock3 size={30} aria-hidden="true" />
-                  <p>Loading payment options...</p>
-                </div>
+                <div className="sandbox-payment-loading" role="status" aria-label="Loading payment options"><Clock3 size={30} aria-hidden="true" /><span className="skeleton-visually-hidden">Loading payment options...</span><SkeletonRows count={2} media="none" /></div>
               )}
               {!methodsLoading && methodsError && (
                 <p className="sandbox-payment-error" role="alert">
@@ -368,10 +366,7 @@ export default function SandboxPaymentPage() {
           )}
 
           {!isPaymentOptionsPage && statusLoading && (
-            <div className="sandbox-payment-loading" role="status">
-              <Clock3 size={34} aria-hidden="true" />
-              <p>Verifying payment status...</p>
-            </div>
+            <div className="sandbox-payment-loading" role="status" aria-label="Verifying payment status"><Clock3 size={34} aria-hidden="true" /><span className="skeleton-visually-hidden">Verifying payment status...</span><SkeletonRows count={2} media="none" /></div>
           )}
 
           {!isPaymentOptionsPage &&

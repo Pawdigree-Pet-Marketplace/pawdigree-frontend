@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -367,9 +368,7 @@ export default function CustomerDeliveryTrackingPage() {
         </div>
 
         {loading && (
-          <section className="customer-tracking-panel" role="status">
-            Loading order and fulfillment information...
-          </section>
+          <section className="customer-tracking-panel customer-tracking-loading" role="status" aria-label="Loading order and fulfillment information"><span className="skeleton-visually-hidden">Loading order and fulfillment information...</span><SkeletonRows count={4} /></section>
         )}
 
         {!loading && error && (
