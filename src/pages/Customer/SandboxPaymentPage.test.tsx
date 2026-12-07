@@ -7,6 +7,8 @@ import {
   getPaymentMethods,
   getPaymentStatus,
   simulateSandboxPayment,
+  startPayment,
+  PaymentApiError,
   type Payment,
 } from "../../services/payments/paymentApi";
 import SandboxPaymentPage from "./SandboxPaymentPage";
@@ -20,6 +22,15 @@ vi.mock("../../services/payments/paymentApi", () => ({
   getPaymentStatus: vi.fn(),
   simulateSandboxPayment: vi.fn(),
   startPayment: vi.fn(),
+  PaymentApiError: class extends Error {
+    status: number;
+    code?: string;
+    constructor(message: string, status: number, code?: string) {
+      super(message);
+      this.status = status;
+      this.code = code;
+    }
+  },
 }));
 
 vi.mock(
@@ -88,7 +99,12 @@ beforeEach(() => {
     clearError: vi.fn(),
   });
   vi.mocked(getPaymentMethods).mockResolvedValue({
-    methods: ["pesapal"],
+    methods: [
+      { code: "airtel_money", label: "Airtel Money", available: false },
+      { code: "mtn_momo", label: "MTN Mobile Money", available: false },
+      { code: "card", label: "Card", available: false },
+    ],
+    powered_by: "Pesapal",
     currency: "UGX",
   });
   vi.mocked(getPaymentStatus).mockResolvedValue(pendingPayment);
@@ -102,21 +118,168 @@ afterEach(() => {
 });
 
 describe("SandboxPaymentPage", () => {
-  it("shows Pesapal and explains that channels are selected on Pesapal", async () => {
-    renderPayment("/customer/payment?order_id=42");
+  it("shows only supported methods and disables those unavailable from the backend", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: false },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: false },
+        { code: "card", label: "Card", available: false },
+        { code: "pesapal", label: "Pesapal", available: true },
+        { code: "other", label: "Other", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    const { container } = renderPayment("/customer/payment?order_id=42");
 
-    expect(await screen.findByText("Pesapal")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Airtel Money/i }))
+      .toBeDisabled();
+    expect(screen.getByRole("button", { name: /MTN Mobile Money/i }))
+      .toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Card/ }))
+      .toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Pesapal/i }))
+      .not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Other/ }))
+      .not.toBeInTheDocument();
+    expect(container.querySelectorAll(".sandbox-payment-method"))
+      .toHaveLength(3);
+    expect(screen.getAllByText("Currently unavailable")).toHaveLength(3);
+    expect(screen.getByText("Powered by Pesapal")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Airtel Money/i }));
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["airtel_money", "Airtel Money"],
+    ["mtn_momo", "MTN Mobile Money"],
+    ["card", "Card"],
+  ])("starts %s and follows the backend sandbox flow", async (code, label) => {
+    const paid = {
+      ...pendingPayment,
+      method: code,
+      status: "PAID" as const,
+      order_status: "PAID",
+    };
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code, label, available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: code,
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+    vi.mocked(getPaymentStatus)
+      .mockResolvedValueOnce(pendingPayment)
+      .mockResolvedValueOnce(paid);
+    vi.mocked(simulateSandboxPayment).mockResolvedValue(paid);
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: new RegExp(label) }),
+    );
+
+    expect(startPayment).toHaveBeenCalledWith(42, code);
+    expect(await screen.findByRole("heading", { name: "Payment Status" }))
+      .toBeInTheDocument();
+    expect(getPaymentStatus).toHaveBeenCalledWith(42);
     expect(
-      screen.getByText(/choose an available channel/i),
+      await screen.findByRole("button", { name: "Confirm Payment" }),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("radio"),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: "Continue to Order Confirmation",
+    expect(document.querySelector("iframe")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirm Payment" }));
+
+    expect(simulateSandboxPayment).toHaveBeenCalledWith(
+      pendingPayment.gateway_reference,
+      "success",
+    );
+    expect(await screen.findByText("Verified Receipt")).toBeInTheDocument();
+  });
+
+  it("prevents duplicate method requests while payment start is pending", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    let resolvePayment!: (value: Payment) => void;
+    vi.mocked(startPayment).mockReturnValue(
+      new Promise((resolve) => {
+        resolvePayment = resolve;
       }),
-    ).toBeEnabled();
+    );
+
+    renderPayment("/customer/payment?order_id=42");
+    const airtel = await screen.findByRole("button", { name: /Airtel Money/i });
+    fireEvent.click(airtel);
+    fireEvent.click(airtel);
+
+    expect(startPayment).toHaveBeenCalledOnce();
+    expect(airtel).toBeDisabled();
+    resolvePayment({
+      ...pendingPayment,
+      method: "airtel_money",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    expect(
+      await screen.findByRole("button", { name: "Confirm Payment" }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the backend unavailable detail and keeps the options page", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockRejectedValue(
+      new PaymentApiError(
+        "Airtel Money is currently unavailable. It will be available soon.",
+        503,
+        "payment_method_unavailable",
+      ),
+    );
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/ }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "HTTP 503, payment_method_unavailable): Airtel Money is currently unavailable. It will be available soon.",
+    );
+    expect(screen.getByRole("button", { name: /Airtel Money/ }))
+      .toBeEnabled();
+    expect(screen.queryByText("Verified Receipt")).not.toBeInTheDocument();
+  });
+
+  it("shows unknown method errors without creating a payment result", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockRejectedValue(
+      new PaymentApiError("Unknown payment method.", 400, "unknown_method"),
+    );
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /^Card/ }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "HTTP 400, unknown_method): Unknown payment method.",
+    );
+    expect(screen.queryByText("Verified Receipt")).not.toBeInTheDocument();
   });
 
   it("starts at no result for pending and does not show a receipt", async () => {
@@ -129,7 +292,7 @@ describe("SandboxPaymentPage", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the sandbox controls and refreshes to PAID", async () => {
+  it("shows Confirm Payment and refreshes to PAID", async () => {
     const paid = {
       ...pendingPayment,
       status: "PAID" as const,
@@ -142,12 +305,22 @@ describe("SandboxPaymentPage", () => {
       .mockResolvedValueOnce(paid);
     renderPayment("/sandbox-pay?reference=stale-query-ref&order_id=42");
 
+    const paymentDetails = await screen.findByText("Order reference");
+    const confirmButton = await screen.findByRole("button", {
+      name: "Confirm Payment",
+    });
+    expect(paymentDetails.closest(".sandbox-payment-card"))
+      .toContainElement(confirmButton);
+    expect(confirmButton.closest(".sandbox-payment-actions"))
+      .toBeInTheDocument();
+
     fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Confirm Payment",
-      }),
+      confirmButton,
     );
 
+    expect(
+      screen.queryByRole("button", { name: /Simulate Failed Payment/i }),
+    ).not.toBeInTheDocument();
     expect(simulateSandboxPayment).toHaveBeenCalledWith(
       "PAW-42-ref",
       "success",
@@ -155,31 +328,24 @@ describe("SandboxPaymentPage", () => {
     expect(await screen.findByText("Verified Receipt")).toBeInTheDocument();
   });
 
-  it("shows failed simulation as failed and does not show a receipt", async () => {
+  it("shows a backend-reported payment failure without a receipt", async () => {
     const failed = {
       ...pendingPayment,
       status: "FAILED" as const,
       order_status: "CANCELLED",
     };
-    vi.mocked(simulateSandboxPayment).mockResolvedValue(failed);
-    vi.mocked(getPaymentStatus)
-      .mockResolvedValueOnce(pendingPayment)
-      .mockResolvedValueOnce(failed);
-    renderPayment();
+    vi.mocked(getPaymentStatus).mockResolvedValue(failed);
+    renderPayment("/payment/result/42");
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Simulate Failed Payment" }),
-    );
-
-    expect(simulateSandboxPayment).toHaveBeenCalledWith(
-      "PAW-42-ref",
-      "failed",
-    );
     expect(await screen.findByRole("heading", { name: "Payment failed" }))
       .toBeInTheDocument();
     expect(
+      screen.getByRole("link", { name: "Start Checkout Again" }),
+    ).toHaveAttribute("href", "/customer/checkout");
+    expect(
       screen.queryByText("Verified Receipt"),
     ).not.toBeInTheDocument();
+    expect(simulateSandboxPayment).not.toHaveBeenCalled();
   });
 
   it("prevents duplicate simulation submissions", async () => {
@@ -194,14 +360,13 @@ describe("SandboxPaymentPage", () => {
     const success = await screen.findByRole("button", {
       name: "Confirm Payment",
     });
-    const failed = screen.getByRole("button", {
-      name: "Simulate Failed Payment",
-    });
     fireEvent.click(success);
 
     expect(simulateSandboxPayment).toHaveBeenCalledOnce();
     expect(success).toBeDisabled();
-    expect(failed).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: /Simulate Failed Payment/i }),
+    ).not.toBeInTheDocument();
     resolveSimulation(pendingPayment);
   });
 

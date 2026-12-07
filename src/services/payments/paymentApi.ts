@@ -9,8 +9,27 @@ export type PaymentStatus =
   | "REFUNDED";
 
 export interface PaymentMethodsResponse {
-  methods: string[];
+  methods: PaymentMethod[];
+  powered_by: string;
   currency: string;
+}
+
+export interface PaymentMethod {
+  code: string;
+  label: string;
+  available: boolean;
+}
+
+export class PaymentApiError extends Error {
+  status: number;
+  code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "PaymentApiError";
+    this.status = status;
+    this.code = code;
+  }
 }
 
 export interface Payment {
@@ -54,37 +73,42 @@ function getPaymentsUrl(endpoint: string): string {
   return new URL(`/api/payments${endpoint}`, API_BASE_URL).toString();
 }
 
-async function getErrorMessage(response: Response): Promise<string> {
+async function getStructuredPaymentError(
+  response: Response,
+): Promise<PaymentApiError> {
   const data: unknown = await response.json().catch(() => null);
 
   if (data && typeof data === "object") {
     const errors = data as Record<string, unknown>;
-
-    if (typeof errors.detail === "string") {
-      return errors.detail;
-    }
-
-    return Object.entries(errors)
-      .map(([field, value]) => {
-        const message = Array.isArray(value)
-          ? value.join(" ")
-          : typeof value === "string"
-            ? value
-            : JSON.stringify(value);
-
-        return `${field}: ${message}`;
-      })
-      .join("\n");
+    const detail = typeof errors.detail === "string"
+      ? errors.detail
+      : Object.entries(errors)
+        .map(([field, value]) => {
+          const message = Array.isArray(value)
+            ? value.join(" ")
+            : typeof value === "string"
+              ? value
+              : JSON.stringify(value);
+          return `${field}: ${message}`;
+        })
+        .join("\n") || `Payment request failed (${response.status}).`;
+    const code =
+      typeof errors.code === "string" ? errors.code : undefined;
+    return new PaymentApiError(detail, response.status, code);
   }
 
-  return `Payment request failed (${response.status}).`;
+  return new PaymentApiError(
+    `Payment request failed (${response.status}).`,
+    response.status,
+  );
 }
 
 async function handlePaymentResponse(
   response: Response,
 ): Promise<Payment> {
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response));
+    const error = await getStructuredPaymentError(response);
+    throw error;
   }
 
   const data: unknown = await response.json();
@@ -152,7 +176,8 @@ export async function getPaymentMethods(): Promise<PaymentMethodsResponse> {
   );
 
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response));
+    const error = await getStructuredPaymentError(response);
+    throw error;
   }
 
   const data: unknown = await response.json();
@@ -162,9 +187,21 @@ export async function getPaymentMethods(): Promise<PaymentMethodsResponse> {
     typeof data !== "object" ||
     !("methods" in data) ||
     !Array.isArray(data.methods) ||
+    !("powered_by" in data) ||
+    typeof data.powered_by !== "string" ||
     !("currency" in data) ||
     !data.methods.every(
-      (method): method is string => typeof method === "string",
+      (method): method is PaymentMethod =>
+        Boolean(
+          method &&
+          typeof method === "object" &&
+          "code" in method &&
+          typeof method.code === "string" &&
+          "label" in method &&
+          typeof method.label === "string" &&
+          "available" in method &&
+          typeof method.available === "boolean",
+        ),
     ) ||
     typeof data.currency !== "string"
   ) {

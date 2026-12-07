@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Clock3, PawPrint, Sparkles } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 
+import iconLogo from "../../assets/logos/icon-logo.svg";
 import CustomerDashboardNav from "../../components/navigation/CustomerDashboardNav/CustomerDashboardNav";
 import {
   getPaymentStatus,
@@ -32,8 +33,19 @@ function formatDate(value: string | null) {
   });
 }
 
-function getGatewayLabel(method: string) {
-  return method.toLowerCase() === "pesapal" ? "Pesapal" : method;
+function getPaymentMethodLabel(method: string) {
+  switch (method.toLowerCase()) {
+    case "airtel_money":
+      return "Airtel Money";
+    case "mtn_momo":
+      return "MTN Mobile Money";
+    case "card":
+      return "Card";
+    case "pesapal":
+      return "Pesapal";
+    default:
+      return method;
+  }
 }
 
 export default function CustomerReceiptPage() {
@@ -171,14 +183,14 @@ export default function CustomerReceiptPage() {
               aria-label="Verified payment receipt"
             >
               <header className="customer-receipt-paper-header">
-                <PawPrint size={21} aria-hidden="true" />
+                <img src={iconLogo} alt="Pawdigree logo" />
                 <p>PAWDIGREE PET STORE</p>
               </header>
 
               <dl className="customer-receipt-meta">
                 {currentPayment.gateway_reference && (
                   <div>
-                    <dt>Receipt / reference number</dt>
+                    <dt>Receipt number</dt>
                     <dd>{currentPayment.gateway_reference}</dd>
                   </div>
                 )}
@@ -190,22 +202,16 @@ export default function CustomerReceiptPage() {
                 )}
                 <div>
                   <dt>Payment status</dt>
-                  <dd className="customer-receipt-status">PAID / CONFIRMED</dd>
+                  <dd className="customer-receipt-status">PAID</dd>
                 </div>
                 <div>
-                  <dt>Payment method / gateway</dt>
-                  <dd>{getGatewayLabel(currentPayment.method)}</dd>
+                  <dt>Payment method</dt>
+                  <dd>{getPaymentMethodLabel(currentPayment.method)}</dd>
                 </div>
               </dl>
 
-              <div className="customer-receipt-total">
-                <span>TOTAL AMOUNT PAID</span>
-                <strong>{formatAmount(currentPayment)}</strong>
-              </div>
-
               {(currentPayment.gateway_transaction_id ||
-                currentPayment.confirmation_code ||
-                currentPayment.payment_channel) && (
+                currentPayment.confirmation_code) && (
                 <section className="customer-receipt-transaction">
                   <h2>Transaction information</h2>
                   <dl>
@@ -221,12 +227,6 @@ export default function CustomerReceiptPage() {
                         <dd>{currentPayment.confirmation_code}</dd>
                       </div>
                     )}
-                    {currentPayment.payment_channel && (
-                      <div>
-                        <dt>Payment channel</dt>
-                        <dd>{currentPayment.payment_channel}</dd>
-                      </div>
-                    )}
                   </dl>
                 </section>
               )}
@@ -235,6 +235,11 @@ export default function CustomerReceiptPage() {
                 Payment has been verified by Pawdigree&apos;s backend. Thank you
                 for your purchase.
               </p>
+
+              <div className="customer-receipt-total">
+                <span>TOTAL AMOUNT PAID</span>
+                <strong>{formatAmount(currentPayment)}</strong>
+              </div>
             </article>
 
             <nav className="customer-receipt-actions" aria-label="Receipt actions">

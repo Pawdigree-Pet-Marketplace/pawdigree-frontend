@@ -71,14 +71,31 @@ describe("CustomerReceiptPage", () => {
     expect(
       screen.getAllByRole("heading", { name: "Payment Receipt" }),
     ).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "Pawdigree logo" }))
+      .toHaveAttribute("src", expect.stringContaining("icon-logo"));
     expect(screen.getAllByText("PAWDIGREE PET STORE")).toHaveLength(2);
+    expect(screen.getByText("Receipt number")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Receipt / reference number"),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("PAW-42-ref")).toBeInTheDocument();
-    expect(screen.getByText("PAID / CONFIRMED")).toBeInTheDocument();
+    expect(screen.getByText("PAID")).toBeInTheDocument();
+    expect(screen.queryByText("PAID / CONFIRMED")).not.toBeInTheDocument();
+    expect(screen.getByText("Payment date and time")).toBeInTheDocument();
+    expect(screen.getByText("Payment method")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Payment method / gateway"),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Pesapal")).toBeInTheDocument();
     expect(screen.getByText("track-99")).toBeInTheDocument();
     expect(screen.getByText("CONF123")).toBeInTheDocument();
-    expect(screen.getByText("MtnUganda")).toBeInTheDocument();
+    expect(screen.queryByText("Payment channel")).not.toBeInTheDocument();
+    expect(screen.queryByText("MtnUganda")).not.toBeInTheDocument();
     expect(screen.getByText(/145,000\.00/)).toBeInTheDocument();
+    const receipt = screen.getByRole("article", {
+      name: "Verified payment receipt",
+    });
+    expect(receipt.lastElementChild).toHaveClass("customer-receipt-total");
     expect(
       screen.getByText(/verified by Pawdigree's backend/),
     ).toBeInTheDocument();
@@ -87,6 +104,21 @@ describe("CustomerReceiptPage", () => {
     expect(
       screen.getByRole("link", { name: /Continue to Order Tracking/ }),
     ).toHaveAttribute("href", "/customer/tracking/42");
+  });
+
+  it.each([
+    ["airtel_money", "Airtel Money"],
+    ["mtn_momo", "MTN Mobile Money"],
+    ["card", "Card"],
+  ])("displays the backend payment method %s as %s", async (method, label) => {
+    vi.mocked(getPaymentStatus).mockResolvedValue({
+      ...payment,
+      method,
+    });
+
+    renderReceipt();
+
+    expect(await screen.findByText(label)).toBeInTheDocument();
   });
 
   it.each(["PENDING", "FAILED"] as const)(
@@ -112,7 +144,6 @@ describe("CustomerReceiptPage", () => {
       ...payment,
       gateway_transaction_id: "",
       confirmation_code: "",
-      payment_channel: "",
     });
 
     renderReceipt();
