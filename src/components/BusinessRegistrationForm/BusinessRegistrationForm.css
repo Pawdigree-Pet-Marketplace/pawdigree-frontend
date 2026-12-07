@@ -1,0 +1,637 @@
+
+* {
+  box-sizing: border-box;
+}
+
+.business-registration-page {
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 36px 16px;
+  font-family: "Nunito", sans-serif;
+}
+
+.business-registration-container {
+  width: 100%;
+  max-width: 650px;
+  margin: 0 auto;
+  padding: 34px 38px;
+  border: 1px solid rgba(33, 108, 104, 0.12);
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 14px 40px rgba(44, 48, 47, 0.09);
+}
+
+/* Heading */
+
+.registration-heading {
+  margin-bottom: 26px;
+  text-align: center;
+}
+
+.registration-brand {
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #216c68;
+  font-family: "Fredoka", sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.registration-heading h1 {
+  margin: 0 0 8px;
+  color: #2c302f;
+  font-family: "Fredoka", sans-serif;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.registration-heading p {
+  margin: 0;
+  color: #747c77;
+  font-size: 0.94rem;
+  line-height: 1.6;
+}
+
+/* Progress indicator */
+
+.registration-progress {
+  margin-bottom: 28px;
+}
+
+.progress-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 9px;
+  color: #68716c;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #e8efec;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #216c68;
+  transition: width 0.3s ease;
+}
+
+.progress-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 17px;
+}
+
+.progress-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: #929994;
+  text-align: center;
+}
+
+.progress-step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid #dce5e1;
+  border-radius: 50%;
+  background: #f6f8f6;
+  color: #7e8983;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.progress-step-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.progress-step.active {
+  color: #216c68;
+}
+
+.progress-step.active .progress-step-number {
+  border-color: #216c68;
+  background: #216c68;
+  color: #ffffff;
+}
+
+.progress-step.completed {
+  color: #216c68;
+}
+
+.progress-step.completed .progress-step-number {
+  border-color: #216c68;
+  background: #e7f3ec;
+  color: #216c68;
+}
+
+/* Form */
+
+.business-registration-container form {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  width: 100%;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
+}
+
+.form-group label,
+.business-hours legend {
+  color: #2c302f;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+  padding: 11px 13px;
+  border: 1px solid #dce2df;
+  border-radius: 9px;
+  background: #fcfdfc;
+  color: #2c302f;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.92rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-group textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.form-group input:hover,
+.form-group select:hover,
+.form-group textarea:hover {
+  border-color: #a5c5c0;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #216c68;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(33, 108, 104, 0.12);
+}
+
+.form-group input[aria-invalid="true"],
+.form-group select[aria-invalid="true"],
+.form-group textarea[aria-invalid="true"] {
+  border-color: #d94f45;
+  background: #fffafa;
+}
+
+.form-group input::placeholder,
+.form-group textarea::placeholder {
+  color: #929994;
+  opacity: 1;
+}
+
+.form-group small {
+  color: #7b817e;
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+/* Phone selector */
+
+.business-phone-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 9px;
+  min-width: 0;
+}
+
+.business-country-select {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid #dce2df;
+  border-radius: 9px;
+  background: #fcfdfc;
+}
+
+.business-country-select:focus-within {
+  border-color: #216c68;
+  box-shadow: 0 0 0 3px rgba(33, 108, 104, 0.12);
+}
+
+.business-country-select img,
+.business-country-select svg {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 16px;
+  object-fit: cover;
+}
+
+.business-country-select select {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #2c302f;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.84rem;
+}
+
+.business-country-select select:focus {
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+.business-phone-row > input {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Operating hours */
+
+.business-registration-container fieldset.business-hours {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #dce5e2;
+  border-radius: 12px;
+  background: #fbfcfa;
+}
+
+.business-hours legend {
+  padding: 0 7px;
+  font-size: 0.95rem;
+}
+
+.hours-description {
+  margin: 0 0 14px;
+  color: #7b817e;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.business-hours-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.business-hours-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid #e1e8e5;
+  border-radius: 9px;
+  background: #ffffff;
+}
+
+.business-hours-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+
+.business-hours-heading > label:first-child {
+  margin: 0;
+  color: #2c302f;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.business-hours-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: #454b48;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.business-hours-toggle input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #216c68;
+  cursor: pointer;
+}
+
+.business-hours-times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.business-hours-times input[type="time"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px;
+  border: 1px solid #d5dfdc;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #2c302f;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.76rem;
+}
+
+.business-hours-times input:focus {
+  border-color: #216c68;
+  outline: none;
+}
+
+.business-hours-times span {
+  color: #68716c;
+  font-size: 0.72rem;
+}
+
+.business-closed-label {
+  margin: 0;
+  color: #929994;
+  font-size: 0.8rem;
+}
+
+/* Terms */
+
+.terms-checkbox {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 9px;
+  row-gap: 5px;
+  width: 100%;
+  margin: 2px 0;
+}
+
+.terms-checkbox input[type="checkbox"] {
+  grid-column: 1;
+  grid-row: 1;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: #216c68;
+  cursor: pointer;
+}
+
+.terms-checkbox label {
+  grid-column: 2;
+  grid-row: 1;
+  color: #535a56;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.terms-checkbox a {
+  color: #216c68;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.terms-checkbox a:hover {
+  color: #d9674b;
+}
+
+.terms-checkbox .field-error {
+  grid-column: 1 / -1;
+}
+
+/* Navigation buttons */
+
+.step-navigation {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.business-registration-container .step-navigation button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 145px;
+  min-height: 43px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 9px;
+  background: #216c68;
+  color: #ffffff;
+  font-family: "Nunito", sans-serif;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #174f4c;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.business-registration-container .step-navigation button:hover:not(:disabled) {
+  background: #195652;
+  transform: translateY(-1px);
+}
+
+.business-registration-container .step-navigation button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.business-registration-container .step-navigation button:focus-visible {
+  outline: 3px solid #fb8665;
+  outline-offset: 3px;
+}
+
+.business-registration-container .step-navigation button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.step-navigation .back-button {
+  margin-right: auto;
+}
+
+.step-navigation .continue-button,
+.step-navigation .submit-button {
+  margin-left: auto;
+}
+
+/* Validation */
+
+.field-error {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Notifications */
+
+.form-message {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.form-message.error {
+  border: 1px solid #f1c4bf;
+  background: #fff0ee;
+  color: #a5261d;
+}
+
+.form-message.success {
+  border: 1px solid #b8dec6;
+  background: #e8f5ed;
+  color: #216c45;
+}
+
+/* Footer */
+
+.registration-footer {
+  margin: 24px 0 0;
+  padding-top: 17px;
+  border-top: 1px solid #edf0ed;
+  color: #929994;
+  font-size: 0.77rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* Tablet */
+
+@media (max-width: 768px) {
+  .business-registration-page {
+    padding: 24px 14px;
+  }
+
+  .business-registration-container {
+    max-width: 590px;
+    padding: 28px;
+  }
+
+  .registration-heading h1 {
+    font-size: 1.8rem;
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 480px) {
+  .business-registration-page {
+    align-items: flex-start;
+    padding: 14px 10px;
+  }
+
+  .business-registration-container {
+    padding: 22px 16px;
+    border-radius: 15px;
+  }
+
+  .registration-heading {
+    margin-bottom: 22px;
+  }
+
+  .registration-heading h1 {
+    font-size: 1.55rem;
+  }
+
+  .registration-heading p {
+    font-size: 0.85rem;
+  }
+
+  .progress-steps {
+    gap: 5px;
+  }
+
+  .progress-step-label {
+    font-size: 0.67rem;
+  }
+
+  .business-phone-row {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 6px;
+  }
+
+  .business-hours-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .business-hours-card {
+    padding: 10px;
+  }
+
+  .business-hours-times input[type="time"] {
+    min-height: 40px;
+    font-size: 16px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 16px;
+  }
+
+  .business-registration-container .step-navigation button {
+    width: 120px;
+    min-height: 42px;
+    padding: 9px 12px;
+    font-size: 0.84rem;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}

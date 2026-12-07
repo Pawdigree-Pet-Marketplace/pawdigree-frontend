@@ -1,0 +1,423 @@
+.top-navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 24px);
+  overflow: visible;
+  height: 72px;
+  min-height: 64px;
+  padding: 0 clamp(16px, 2.5vw, 32px);
+  background: var(--white);
+  border-bottom: 1px solid var(--cream);
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 1000;
+  box-sizing: border-box;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* Hero-backed public pages start transparent, then become opaque on scroll. */
+.top-navbar--transparent {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+}
+
+/* Landing page: white after scrolling */
+.top-navbar--scrolled {
+  background: var(--white);
+  border-bottom: 1px solid var(--cream);
+  box-shadow: 0 2px 10px rgba(44, 48, 47, 0.08);
+}
+
+
+.top-navbar-brand {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: clamp(8px, 1vw, 14px);
+}
+
+/* Soft dark glow behind the logo, only over the landing hero before scrolling */
+.top-navbar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 520px;
+  height: 260px;
+  z-index: -1;               /* behind the logo and links, above the hero */
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: radial-gradient(
+    ellipse 520px 260px at 0 0,
+    rgb(20 24 23 / 60%) 0%,
+    rgb(20 24 23 / 38%) 30%,
+    rgb(20 24 23 / 14%) 60%,
+    rgb(20 24 23 / 0%) 100%
+  );
+}
+
+.top-navbar--glow::before {
+  opacity: 1;
+}
+
+/* Soft dark band across the top of the vendor hero */
+.top-navbar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 200px;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: linear-gradient(
+    180deg,
+    rgb(20 24 23 / 62%) 0%,
+    rgb(20 24 23 / 38%) 40%,
+    rgb(20 24 23 / 12%) 75%,
+    rgb(20 24 23 / 0%) 100%
+  );
+}
+
+.top-navbar--band::after {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .top-navbar::before {
+    width: 300px;
+    height: 160px;
+    background: radial-gradient(
+      ellipse 300px 160px at 0 0,
+      rgb(20 24 23 / 60%) 0%,
+      rgb(20 24 23 / 38%) 30%,
+      rgb(20 24 23 / 14%) 60%,
+      rgb(20 24 23 / 0%) 100%
+    );
+  }
+
+  .top-navbar::after {
+    height: 150px;
+  }
+}
+
+
+/* =========================
+   LOGO
+========================= */
+
+.logo-img {
+  display: block;
+  width: auto;
+  height: 44px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transform-origin: left center;
+  transition:
+    height 0.25s ease,
+    transform 0.25s ease,
+}
+
+
+.top-navbar-brand a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+
+.top-navbar-brand .logo-img {
+  position: relative;
+  transition:
+    height 0.25s ease,
+    transform 0.25s ease,
+    filter 0.25s ease;
+} 
+
+/* Soft halo to trace the logo's own shape */
+
+.top-navbar-brand a.has-dark-logo .logo-img {
+  filter:
+    drop-shadow(0 0 1.5px rgba(20, 24, 23, 0.30))
+    drop-shadow(0 0 6px  rgba(20, 24, 23, 0.24))
+    drop-shadow(0 0 16px rgba(20, 24, 23, 0.16))
+    drop-shadow(0 0 32px rgba(20, 24, 23, 0.10))
+    drop-shadow(0 0 56px rgba(20, 24, 23, 0.06));
+}
+
+/* Logo shrinks when the navbar turns white */
+.top-navbar--scrolled .logo-img {
+  height: 32px;
+}
+
+/* =========================
+   NAV LINKS
+========================= */
+
+.desktop-links {
+  display: flex;
+  flex-shrink: 0;
+  gap: clamp(12px, 1.8vw, 24px);
+  align-items: center;
+}
+
+.desktop-links a {
+  position: relative;
+  padding: 6px 0;
+  text-decoration: none;
+  color: var(--charcoal);
+  font-size: clamp(12px, 1.25vw, 14px);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap; /* never wrap to 2 lines */
+  transition: color 0.2s ease;
+}
+
+.desktop-links a:hover {
+  color: var(--teal);
+}
+
+/* Underline: hidden by default, shown on hover and when active */
+.desktop-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--coral);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.2s ease;
+}
+
+.desktop-links a:hover::after,
+.desktop-links a.is-active::after {
+  transform: scaleX(1);
+}
+
+/* =========================
+   ACTIONS
+========================= */
+
+.desktop-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: clamp(6px, 1vw, 12px);
+}
+
+.cart-nav-link {
+  position: relative;
+  display: grid;
+  width: 32px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--coral, #fb8665);
+  text-decoration: none;
+  transition: color 180ms ease, transform 180ms ease;
+}
+
+.cart-nav-link:hover,
+.cart-nav-link[aria-current="page"] {
+  color: var(--coral, #fb8665);
+  transform: translateY(-1px);
+}
+
+.cart-nav-link:hover {
+  color: #e87354;
+}
+
+.top-navbar--transparent:not(.top-navbar--scrolled) .cart-nav-link {
+  color: var(--coral, #fb8665);
+}
+
+.cart-nav-link:focus-visible {
+  outline: 3px solid var(--coral, #fb8665);
+  outline-offset: 3px;
+}
+
+.cart-nav-badge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  display: grid;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4px;
+  place-items: center;
+  border: 2px solid var(--white, #fff);
+  border-radius: 999px;
+  background: var(--coral, #fb8665);
+  color: var(--ink, #2c302f);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.desktop-actions .auth-btn {
+  width: auto;
+  min-width: 88px;
+  padding-inline: 16px;
+  white-space: nowrap;
+}
+
+.desktop-actions .dashboard-redirect-btn {
+  width: auto;
+  min-width: 132px;
+  white-space: nowrap;
+}
+
+.hamburger {
+  display: none;
+  background: var(--white);
+  border: none;
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  color: var(--charcoal);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.hamburger:hover {
+  background: var(--teal-light);
+  color: var(--teal-dark);
+}
+
+/* =========================
+   TRANSPARENT (over hero)
+========================= */
+
+.top-navbar--transparent:not(.top-navbar--scrolled) .desktop-links a {
+  color: var(--white);
+}
+
+.top-navbar--transparent:not(.top-navbar--scrolled) .desktop-links a:hover {
+  color: var(--coral);
+}
+
+.top-navbar--transparent:not(.top-navbar--scrolled) .hamburger {
+  color: var(--white);
+  background: transparent;
+}
+
+/* =========================
+   SCROLLED (white)
+========================= */
+
+.top-navbar--scrolled .desktop-links a {
+  color: var(--charcoal);
+}
+
+.top-navbar--scrolled .desktop-links a:hover {
+  color: var(--teal);
+}
+
+
+.top-navbar--scrolled .hamburger {
+  color: var(--charcoal);
+  background: var(--white);
+}
+
+/* =========================
+   ACTIVE LINK COLOR
+   (must come after the colour rules above, same or higher specificity)
+========================= */
+
+.desktop-links a.is-active,
+.top-navbar--transparent:not(.top-navbar--scrolled) .desktop-links a.is-active,
+.top-navbar--scrolled .desktop-links a.is-active {
+  color: var(--coral);
+}
+
+/* =========================
+   EXPLORE PETS (LIGHT BACKGROUND)
+========================= */
+
+.top-navbar--transparent.top-navbar--light-background:not(.top-navbar--scrolled)
+  .desktop-links a {
+  color: var(--charcoal);
+}
+
+.top-navbar--transparent.top-navbar--light-background:not(.top-navbar--scrolled)
+  .desktop-links a:hover {
+  color: var(--teal);
+}
+
+.top-navbar--transparent.top-navbar--light-background:not(.top-navbar--scrolled)
+  .desktop-links a.is-active {
+  color: var(--coral);
+}
+
+.top-navbar--transparent.top-navbar--light-background:not(.top-navbar--scrolled)
+  .hamburger {
+  color: var(--charcoal);
+  background: transparent;
+}
+
+/* =========================
+   MOBILE
+========================= */
+@media (max-width: 1100px) {
+  .top-navbar {
+    gap: 8px;
+  }
+
+  .desktop-links {
+    gap: 12px;
+  }
+
+  .desktop-links a {
+    font-size: 12px;
+  }
+}
+
+
+@media (max-width: 768px) {
+  .top-navbar {
+    height: 56px;
+    min-height: 56px;
+    padding: 0 16px;
+  }
+
+  .logo-img {
+    height: 30px;
+  }
+
+  .top-navbar--scrolled .logo-img {
+    height: 26px;
+  }
+
+  .logo-img--dark {
+    padding: 4px 10px;
+  }
+
+  .desktop-links {
+    display: none;
+  }
+
+  .desktop-actions .btn {
+    display: none;
+  }
+
+
+  .hamburger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

@@ -1,97 +1,87 @@
-import { useRef, useState } from 'react'
-import { merchandise } from '../../data/landing'
-import useScrollReveal from '../../hooks/useScrollReveal'
-import { ChevronLeftIcon, ChevronRightIcon } from '../icons'
-import './Merchandise.css'
+import { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import MerchGrid from "../merchandise/MerchGrid";
+import type { MerchQuery, Product } from "../../data/merchandise";
+import { fetchProducts } from "../../services/publicMerchandiseApi";
+import MerchSkeletonCard from "../merchandise/MerchSkeletonCard";
+import useViewportActivation from "../../hooks/useViewportActivation";
+import "./Merchandise.css";
+
+const FEATURED_QUERY: MerchQuery = {
+  page: 1,
+  search: "",
+  category: "",
+  vendor: "",
+  minPrice: "",
+  maxPrice: "",
+  inStock: false,
+  sort: "newest",
+};
+
+const FEATURED_PRODUCT_COUNT = 4;
 
 export default function Merchandise() {
-  const trackRef = useRef<HTMLDivElement>(null)
-  const merchRef = useScrollReveal<HTMLDivElement>()
+  const { ref: activationRef, active } = useViewportActivation<HTMLElement>();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [retryCount, setRetryCount] = useState(0);
 
-  const [canPrev, setCanPrev] = useState(false)
-  const [canNext, setCanNext] = useState(true)
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
 
-  // Enable or disable the arrows depending on where the track is scrolled
-  const updateArrows = () => {
-    const track = trackRef.current
+    fetchProducts(FEATURED_QUERY)
+      .then((response) => {
+        if (cancelled) return;
+        setProducts(response.results.slice(0, FEATURED_PRODUCT_COUNT));
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (!cancelled) setStatus("error");
+      });
 
-    if (!track) return
-
-    setCanPrev(track.scrollLeft > 0)
-    setCanNext(
-      track.scrollLeft + track.clientWidth < track.scrollWidth - 1,
-    )
-  }
-
-  // Move the track by exactly one card
-  const scrollByCard = (direction: 1 | -1) => {
-    const track = trackRef.current
-    const card = track?.firstElementChild
-
-    if (!track || !card) return
-
-    const gap = parseFloat(getComputedStyle(track).columnGap) || 0
-
-    track.scrollBy({
-      left: direction * (card.getBoundingClientRect().width + gap),
-      behavior: 'smooth',
-    })
-  }
+    return () => {
+      cancelled = true;
+    };
+  }, [active, retryCount]);
 
   return (
-    <section className="container section" id="merchandise">
+    <section ref={activationRef} className="container section home-merchandise" id="merchandise">
       <div className="section-header">
         <h2 className="section-title">Shop Pet Merchandise</h2>
-
-        <div className="merch-controls">
-          <button
-            type="button"
-            className="merch-arrow"
-            aria-label="Previous items"
-            disabled={!canPrev}
-            onClick={() => scrollByCard(-1)}
-          >
-            <ChevronLeftIcon />
-          </button>
-
-          <button
-            type="button"
-            className="merch-arrow"
-            aria-label="Next items"
-            disabled={!canNext}
-            onClick={() => scrollByCard(1)}
-          >
-            <ChevronRightIcon />
-          </button>
-        </div>
       </div>
-
-      <div className="merch-track-wrapper" ref={merchRef}>
-        <div
-          className="merch-track"
-          ref={trackRef}
-          onScroll={updateArrows}
-        >
-          {merchandise.map((item, index) => (
-            <a
-              key={item.name}
-              href="#merchandise"
-              className={`merch-card reveal reveal-delay-${Math.min(
-                index + 1,
-                4,
-              )}`}
+      <div className="home-merchandise-content">
+        {!active ? null : status === "loading" ? (
+          <div className="home-merchandise-skeleton-grid" role="status" aria-label="Loading merchandise">
+            <span className="skeleton-visually-hidden">Loading merchandise…</span>
+            {Array.from({ length: 4 }, (_, index) => <MerchSkeletonCard key={index} />)}
+          </div>
+        ) : status === "error" ? (
+          <div className="home-merchandise-state" role="alert">
+            <p>We couldn’t load merchandise right now.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setStatus("loading");
+                setRetryCount((count) => count + 1);
+              }}
             >
-              <img
-                src={item.image}
-                alt={item.name}
-                className="merch-image"
-              />
+              Try again
+            </button>
+          </div>
+        ) : products.length === 0 ? (
+          <p className="home-merchandise-state" role="status">
+            No merchandise is available yet. Check back soon.
+          </p>
+        ) : (
+          <MerchGrid products={products} />
+        )}
 
-              <span>{item.name}</span>
-            </a>
-          ))}
-        </div>
+        <Link className="home-merchandise-link" to="/merchandise">
+          Browse all merchandise <ArrowRight size={17} aria-hidden="true" />
+        </Link>
       </div>
     </section>
-  )
+  );
 }

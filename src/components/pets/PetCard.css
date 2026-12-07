@@ -1,0 +1,512 @@
+
+/* =========================================
+   PET CARD
+   Uses global tokens from index.css.
+========================================= */
+
+/* Base styles */
+.pet-card,
+.pet-card *,
+.pet-card *::before,
+.pet-card *::after {
+  box-sizing: border-box;
+}
+
+.pet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid #e7e5de;
+  border-radius: 22px;
+  box-shadow: 0 5px 16px rgb(44 48 47 / 5%);
+  font-family: var(--font-body);
+  font-size: 14px;
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.75, 0.25, 1),
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+}
+
+.pet-card:hover {
+  border-color: rgb(33 108 104 / 28%);
+  box-shadow: 0 18px 38px rgb(44 48 47 / 13%);
+  transform: translateY(-5px);
+}
+
+:where(.pet-card) a {
+  text-decoration: none;
+}
+
+:where(.pet-card) h1,
+:where(.pet-card) h2,
+:where(.pet-card) h3,
+:where(.pet-card) p {
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+:where(.pet-card) h2,
+:where(.pet-card) h3 {
+  color: var(--ink);
+}
+
+:where(.pet-card) p {
+  line-height: 1.6;
+}
+
+:where(.pet-card) ul,
+:where(.pet-card) ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:where(.pet-card) button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(.pet-card) img {
+  display: block;
+  max-width: 100%;
+}
+
+.pet-card svg {
+  flex-shrink: 0;
+}
+
+.pet-card :focus-visible {
+  outline: 3px solid rgb(33 108 104 / 45%);
+  outline-offset: 3px;
+}
+
+/* Pet image */
+.pet-card__media {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  background: var(--sand);
+}
+
+.pet-card__media > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.pet-card:hover .pet-card__media > img {
+  transform: scale(1.06);
+}
+
+.pet-card__placeholder {
+  width: 100%;
+  height: 100%;
+  background: var(--teal-light, #e5f1eb);
+}
+
+/* Species and listing chips */
+.pet-card__chip {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  color: var(--sp-fg, var(--ink));
+  background: rgb(255 255 255 / 94%);
+  border-radius: 999px;
+  box-shadow: 0 3px 10px rgb(44 48 47 / 10%);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.pet-card__chip--species {
+  top: 12px;
+  left: 12px;
+}
+
+.pet-card__chip--new {
+  bottom: 12px;
+  left: 12px;
+  color: #fff;
+  background: var(--coral);
+}
+
+.pet-card__ribbon {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  overflow: hidden;
+  color: #fff;
+  background: var(--coral);
+  border-radius: 999px;
+  box-shadow: 0 5px 14px rgb(251 134 101 / 40%);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Favourite button */
+.pet-card__fav {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  padding: 0;
+  color: #7b847f;
+  background: rgb(255 255 255 / 94%);
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 3px 10px rgb(44 48 47 / 12%);
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.pet-card__fav:hover {
+  color: var(--coral);
+  transform: scale(1.1);
+}
+
+.pet-card__fav.is-fav {
+  color: var(--coral);
+  animation: pet-card-pop 0.4s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.pet-card__fav-error {
+  position: absolute;
+  top: 54px;
+  right: 10px;
+  z-index: 2;
+  max-width: 190px;
+  padding: 5px 8px;
+  color: #8c2f3e;
+  background: #fff0f1;
+  border-radius: 8px;
+  font-size: 0.72rem;
+}
+
+/* Card content */
+.pet-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px 16px;
+}
+
+.pet-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pet-card__title {
+  min-width: 0;
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  line-height: 1.25;
+}
+
+/* Adoption and sale labels */
+.pet-card__tag {
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pet-card__tag--adopt {
+  color: var(--teal-dark);
+  background: var(--teal-light);
+}
+
+.pet-card__tag--sale {
+  color: #9a4a2d;
+  background: var(--coral-light);
+}
+
+/* Pet details */
+.pet-card__meta,
+.pet-card__loc {
+  color: #68716d;
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+.pet-card__loc {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.pet-card__price {
+  display: flex;
+  flex-direction: column;
+  margin-top: 4px;
+}
+
+.pet-card__price-label {
+  color: #68716d;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.pet-card__price strong {
+  color: var(--ink);
+  font-size: 1.02rem;
+  font-weight: 900;
+}
+
+.pet-card__vendor {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 10px;
+  color: #68716d;
+  border-top: 1px dashed #e7e5de;
+  font-size: 0.78rem;
+}
+
+.pet-card__vendor .pet-card__vendor-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* =========================================
+   ACTION BUTTONS
+   Compact horizontal layout.
+========================================= */
+
+.pet-card__actions {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.pet-card__btn {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 10px;
+  color: #ffffff !important;
+  background: #216c68;
+  border: 1.5px solid #216c68;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.pet-card__btn:hover,
+.pet-card__btn:focus-visible {
+  color: #ffffff !important;
+  background: #185550;
+  border-color: #185550;
+}
+
+.pet-card__btn:active {
+  color: #ffffff !important;
+  background: #144743;
+  border-color: #144743;
+  transform: scale(0.98);
+}
+
+.pet-card__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.pet-card__btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.pet-card__btn--adopt {
+  color: #ffffff !important;
+  background: #216c68;
+  border-color: #216c68;
+}
+
+.pet-card__btn--adopt:hover,
+.pet-card__btn--adopt:focus-visible {
+  color: #ffffff !important;
+  background: #185550;
+  border-color: #185550;
+}
+
+/* Cart error */
+.pet-card__cart-error {
+  color: #b42318;
+  font-size: 0.76rem;
+}
+
+/* Feature card */
+.pet-card--feature {
+  border-color: rgb(251 134 101 / 35%);
+}
+
+/* Responsive layout */
+@media (max-width: 560px) {
+  .pet-card {
+    border-radius: 18px;
+  }
+
+  .pet-card__media {
+    aspect-ratio: 1 / 1;
+  }
+
+  .pet-card__chip {
+    padding: 5px 8px;
+    font-size: 0.66rem;
+  }
+
+  .pet-card__chip--species {
+    top: 8px;
+    left: 8px;
+  }
+
+  .pet-card__chip--new {
+    bottom: 8px;
+    left: 8px;
+  }
+
+  .pet-card__fav {
+    top: 6px;
+    right: 6px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .pet-card__ribbon {
+    right: 8px;
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    font-size: 0.64rem;
+  }
+
+  .pet-card__body {
+    gap: 4px;
+    padding: 10px 12px 12px;
+  }
+
+  .pet-card__top {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .pet-card__title {
+    font-size: 1rem;
+  }
+
+  .pet-card__meta,
+  .pet-card__loc {
+    font-size: 0.76rem;
+  }
+
+  .pet-card__price strong {
+    font-size: 0.92rem;
+  }
+
+  .pet-card__actions {
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .pet-card__btn {
+    min-height: 34px;
+    padding: 6px 7px;
+    font-size: 0.74rem;
+  }
+
+  .pet-card__btn svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (max-width: 340px) {
+  .pet-card__media {
+    aspect-ratio: 5 / 4;
+  }
+
+  .pet-card__actions {
+    gap: 4px;
+  }
+
+  .pet-card__btn {
+    gap: 4px;
+    padding: 6px 5px;
+    font-size: 0.68rem;
+  }
+}
+
+/* Animations */
+@keyframes pet-card-pop {
+  0% {
+    transform: scale(1);
+  }
+
+  40% {
+    transform: scale(1.35);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .pet-card,
+  .pet-card *,
+  .pet-card *::before,
+  .pet-card *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .pet-card:hover {
+    transform: none;
+  }
+}
