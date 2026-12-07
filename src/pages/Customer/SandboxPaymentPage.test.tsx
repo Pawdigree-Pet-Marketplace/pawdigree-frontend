@@ -136,7 +136,7 @@ describe("SandboxPaymentPage", () => {
       .toBeDisabled();
     expect(screen.getByRole("button", { name: /MTN Mobile Money/i }))
       .toBeDisabled();
-    expect(screen.getByRole("button", { name: /^Card/ }))
+    expect(screen.getByRole("button", { name: /^Credit Card/ }))
       .toBeDisabled();
     expect(screen.queryByRole("button", { name: /Pesapal/i }))
       .not.toBeInTheDocument();
@@ -151,10 +151,10 @@ describe("SandboxPaymentPage", () => {
   });
 
   it.each([
-    ["airtel_money", "Airtel Money"],
-    ["mtn_momo", "MTN Mobile Money"],
-    ["card", "Card"],
-  ])("starts %s and follows the backend sandbox flow", async (code, label) => {
+    ["airtel_money", "Airtel Money", "Airtel Money"],
+    ["mtn_momo", "MTN Mobile Money", "MTN Mobile Money"],
+    ["card", "Credit Card", "Card"],
+  ])("starts %s and follows the backend sandbox flow", async (code, visibleLabel, backendLabel) => {
     const paid = {
       ...pendingPayment,
       method: code,
@@ -162,7 +162,7 @@ describe("SandboxPaymentPage", () => {
       order_status: "PAID",
     };
     vi.mocked(getPaymentMethods).mockResolvedValue({
-      methods: [{ code, label, available: true }],
+      methods: [{ code, label: backendLabel, available: true }],
       powered_by: "Pesapal",
       currency: "UGX",
     });
@@ -178,7 +178,7 @@ describe("SandboxPaymentPage", () => {
 
     renderPayment("/customer/payment?order_id=42");
     fireEvent.click(
-      await screen.findByRole("button", { name: new RegExp(label) }),
+      await screen.findByRole("button", { name: new RegExp(visibleLabel) }),
     );
 
     expect(startPayment).toHaveBeenCalledWith(42, code);
@@ -274,7 +274,7 @@ describe("SandboxPaymentPage", () => {
     );
 
     renderPayment("/customer/payment?order_id=42");
-    fireEvent.click(await screen.findByRole("button", { name: /^Card/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Credit Card/ }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "HTTP 400, unknown_method): Unknown payment method.",

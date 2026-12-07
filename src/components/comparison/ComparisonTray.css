@@ -1,11 +1,12 @@
 .comparison-tray {
   position: fixed;
   z-index: 1100;
-  right: 16px;
+  right: calc(max(0px, (100vw - 1920px) / 2) + clamp(20px, 2vw, 36px));
   bottom: max(12px, env(safe-area-inset-bottom));
-  left: 16px;
+  left: calc(max(0px, (100vw - 1920px) / 2) + clamp(20px, 2vw, 36px) + 260px + clamp(24px, 2vw, 36px));
   display: grid;
-  width: min(1120px, calc(100% - 32px));
+  width: auto;
+  max-width: 1120px;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
@@ -17,6 +18,27 @@
   background: #fffefa;
   box-shadow: 0 8px 28px rgb(44 48 47 / 18%);
   font-family: var(--font-body);
+}
+
+@media (max-width: 1200px) and (min-width: 861px) {
+  .comparison-tray {
+    left: calc(max(0px, (100vw - 1920px) / 2) + clamp(20px, 2vw, 36px) + 230px + clamp(24px, 2vw, 36px));
+  }
+}
+
+@media (max-width: 1050px) and (min-width: 861px) {
+  .comparison-tray {
+    right: calc(max(0px, (100vw - 1920px) / 2) + 20px);
+    left: calc(max(0px, (100vw - 1920px) / 2) + 20px + 230px + 22px);
+  }
+}
+
+@media (max-width: 860px) {
+  .comparison-tray {
+    right: 16px;
+    left: 16px;
+    width: min(1120px, calc(100% - 32px));
+  }
 }
 
 .comparison-tray__heading {
