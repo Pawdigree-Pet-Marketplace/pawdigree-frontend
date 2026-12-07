@@ -426,7 +426,9 @@ export default function SandboxPaymentPage() {
                           )}
                         </span>
                         <span className="sandbox-payment-method-copy">
-                          <strong>{method.label}</strong>
+                          <strong>
+                            {method.code === "card" ? "Credit Card" : method.label}
+                          </strong>
                           <span>
                             {!method.available
                               ? "Currently unavailable"

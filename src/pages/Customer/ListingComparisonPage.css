@@ -11,6 +11,16 @@
   margin: 65px auto 0;
 }
 
+@media (min-width: 861px) {
+  .customer-dashboard-layout .listing-comparison-page {
+    padding-top: 0;
+  }
+
+  .customer-dashboard-layout .listing-comparison-container {
+    margin-top: 0;
+  }
+}
+
 .listing-comparison-hero {
   position: relative;
   isolation: isolate;
