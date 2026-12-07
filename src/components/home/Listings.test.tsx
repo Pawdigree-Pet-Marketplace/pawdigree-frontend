@@ -131,7 +131,9 @@ describe('homepage pet listings', () => {
     renderSection()
 
     const cards = (await screen.findAllByRole('article'))
-    const observer = TestIntersectionObserver.instances.at(-1)
+    const observer = TestIntersectionObserver.instances.find((instance) =>
+      cards.every((card) => instance.observed.includes(card)),
+    )
     expect(observer?.observed).toHaveLength(4)
 
     for (const card of cards) {
