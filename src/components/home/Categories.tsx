@@ -35,7 +35,7 @@ export default function Categories({
       <ul ref={categoriesRef} className="categories-list">
         {items.map((category, index) => {
           const href = getHref ? getHref(category) : '#' + category.name.toLowerCase()
-          const card = <><img src={category.image} alt={category.name} className="category-image" /><span>{category.name}</span></>
+          const card = <><img src={category.image} alt={category.name} className="category-image" loading="lazy" decoding="async" /><span>{category.name}</span></>
           return (
           <li
             key={category.name}

@@ -80,20 +80,24 @@ describe("customer vendor profile slug routes", () => {
       .toContain("/businesses/public/paws-clinic/");
   });
 
-  it("keeps the public profile loading state until the slug request completes", async () => {
+  it("renders the business while its pet list loads independently", async () => {
     let resolveRequest!: (response: Response) => void;
+    let resolvePets!: (response: Response) => void;
     const fetchMock = vi.fn((input: RequestInfo | URL) => {
       if (String(input).includes("/businesses/public/")) {
         return new Promise<Response>((resolve) => { resolveRequest = resolve; });
       }
-      return Promise.resolve(new Response("[]", { status: 200 }));
+      return new Promise<Response>((resolve) => { resolvePets = resolve; });
     });
     vi.stubGlobal("fetch", fetchMock);
     renderProfile();
 
     expect(screen.getByLabelText("Loading vendor")).toBeInTheDocument();
+    await waitFor(() => expect(resolveRequest).toBeTypeOf("function"));
     resolveRequest(new Response(JSON.stringify(vendor), { status: 200, headers: { "Content-Type": "application/json" } }));
     expect(await screen.findByRole("heading", { name: "Paws Clinic" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Loading vendor pets" })).toBeInTheDocument();
+    resolvePets(new Response(JSON.stringify([]), { status: 200, headers: { "Content-Type": "application/json" } }));
   });
 
   it("redirects an old UUID URL to the permanent readable slug", async () => {
@@ -102,6 +106,7 @@ describe("customer vendor profile slug routes", () => {
 
     expect(await screen.findByRole("heading", { name: "Paws Clinic" })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId("route-path")).toHaveTextContent("/vendors/paws-clinic"));
+    expect(await screen.findByText("No pets listed yet")).toBeInTheDocument();
     expect(fetchMock.mock.calls.map(([url]) => String(url)).join("\n"))
       .toContain(`/businesses/public/${vendor.id}/`);
   });

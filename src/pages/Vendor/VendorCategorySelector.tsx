@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 
 import { useEffect, useMemo, useState } from 'react';
 import { Search, Save, ChevronDown, ChevronRight } from 'lucide-react';
@@ -154,9 +155,7 @@ export default function VendorCategorySelector({
         </label>
 
         {loading && (
-          <p className="category-status" role="status">
-            Loading categories...
-          </p>
+          <div className="category-loading" role="status" aria-label="Loading categories"><span className="skeleton-visually-hidden">Loading categories...</span><SkeletonRows count={3} media="none" /></div>
         )}
 
         {!loading && error && (

@@ -1,72 +1,88 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import SkeletonBlock from "./components/common/SkeletonBlock";
+import SkeletonText from "./components/common/SkeletonText";
 import CustomerShell from "./layouts/CustomerShell/CustomerShell";
-import BusinessRegistrationForm from "./components/BusinessRegistrationForm/BusinessRegistrationForm";
-import ResetPasswordForm from "./components/auth/ResetPasswordForm";
+const BusinessRegistrationForm = lazy(() => import("./components/BusinessRegistrationForm/BusinessRegistrationForm"));
+const ResetPasswordForm = lazy(() => import("./components/auth/ResetPasswordForm"));
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 import AuthLayout from "./layouts/AuthLayout/AuthLayout";
 import CustomerAwareLayout from "./layouts/CustomerAwareLayout/CustomerAwareLayout";
 import PublicLayout from "./layouts/PublicLayout/PublicLayout";
 import VendorLayout from "./layouts/VendorLayout/VendorLayout";
-import CustomerDashboardLayout from "./pages/Customer/CustomerDashboard";
-import CustomerCartPage from "./pages/Customer/CustomerCartPage";
-import CustomerOrderHistoryPage from "./pages/Customer/CustomerOrderHistoryPage";
-import CustomerCheckoutPage from "./pages/Customer/CustomerCheckoutPage";
-import CustomerOrderConfirmationPage from "./pages/Customer/CustomerOrderConfirmationPage";
-import SandboxPaymentPage from "./pages/Customer/SandboxPaymentPage";
-import CustomerReceiptPage from "./pages/Customer/CustomerReceiptPage";
-import CustomerDeliveryTrackingPage from "./pages/Customer/CustomerDeliveryTrackingPage";
-import CustomerOrderDetailsPage from "./pages/Customer/CustomerOrderDetailsPage";
-import MyBookingsPage from "./pages/Customer/MyBookingsPage";
+const CustomerDashboardLayout = lazy(() => import("./pages/Customer/CustomerDashboard"));
+const CustomerCartPage = lazy(() => import("./pages/Customer/CustomerCartPage"));
+const CustomerOrderHistoryPage = lazy(() => import("./pages/Customer/CustomerOrderHistoryPage"));
+const CustomerCheckoutPage = lazy(() => import("./pages/Customer/CustomerCheckoutPage"));
+const CustomerOrderConfirmationPage = lazy(() => import("./pages/Customer/CustomerOrderConfirmationPage"));
+const SandboxPaymentPage = lazy(() => import("./pages/Customer/SandboxPaymentPage"));
+const CustomerReceiptPage = lazy(() => import("./pages/Customer/CustomerReceiptPage"));
+const CustomerDeliveryTrackingPage = lazy(() => import("./pages/Customer/CustomerDeliveryTrackingPage"));
+const CustomerOrderDetailsPage = lazy(() => import("./pages/Customer/CustomerOrderDetailsPage"));
+const MyBookingsPage = lazy(() => import("./pages/Customer/MyBookingsPage"));
 import LandingPage from "./pages/Customer/CustomerLandingPage";
-import CustomerLoginPage from "./pages/Customer/CustomerLoginPage";
-import CustomerPetCataloguePage from "./pages/Customer/CustomerPetCataloguePage";
-import AdoptionRequest from "./pages/Customer/AdoptionRequest";
-import CustomerVendorProfilePage from "./pages/Customer/CustomerVendorProfilePage";
-import CustomerVendorsPage from "./pages/Customer/CustomerVendorsPage";
-import EditProfilePage from "./pages/Customer/EditProfilePage";
-import ExplorePets from "./pages/Customer/ExplorePets";
-import MerchandisePage from "./pages/Customer/MerchandisePage";
-import ServicesPage from "./pages/Customer/ServicesPage";
-import ServiceDetailsPage from "./pages/Customer/ServiceDetailsPage";
-import ProductDetailsPage from "./pages/Customer/ProductDetailsPage";
-import ForgotPasswordPage from "./pages/Customer/ForgotPasswordPage";
-import PetsDetailPage from "./pages/Customer/PetsDetailPage";
-import ProfilePage from "./pages/Customer/CustomerProfilePage";
-import RegistrationPage from "./pages/Customer/RegistrationPage";
-import PrivacyPage from "./pages/PrivacyPage";
-import TermsAndConditionsPage from "./pages/TermsAndConditionsPage";
-import VerifyEmailPage from "./pages/VerifyEmailPage";
-import VendorRegistrationPage from "./pages/Vendor/VendorRegistrationPage";
-import VendorLandingPage from "./pages/Vendor/VendorLandingPage";
-import VendorOrdersPage from "./pages/Vendor/VendorOrdersPage";
-import VendorDashboardPage from "./pages/Vendor/VendorDashboardPage";
-import VendorBusinessDashboardPage from "./pages/Vendor/VendorBusinessDashboardPage";
-import VendorLoginPage from "./pages/Vendor/VendorLoginPage";
-import VendorAddPetPage from "./pages/Vendor/VendorAddPetPage";
-import VendorCataloguePage from "./pages/Vendor/VendorCataloguePage";
-import VendorEditPetListing from "./pages/Vendor/VendorEditPetListing";
-import VendorPetListingDetailsPage from "./pages/Vendor/VendorPetListingDetailsPage";
-import DocumentUpload from "./pages/Vendor/DocumentUpload";
-import VendorAddServicePage from "./pages/Vendor/VendorAddServicePage";
-import VendorBusinessProfilePage from "./pages/Vendor/VendorBusinessProfilePage";
-import VendorCategorySelector from "./pages/Vendor/VendorCategorySelector";
-import VendorAvailabilityPage from "./pages/Vendor/VendorAvailabilityPage";
-import VendorEditServicePage from "./pages/Vendor/VendorEditServicePage";
-import VendorServiceAvailabilityPage from "./pages/Vendor/VendorServiceAvailabilityPage";
-import VendorAdoptionApplicationsPage from "./pages/Vendor/VendorAdoptionApplicationsPage";
-import CustomerAdoptionPage from "./pages/Customer/CustomerAdoptionPage";
-import CustomerNotificationsPage from "./pages/Customer/CustomerNotificationsPage";
-import CustomerFavouritesPage from "./pages/Customer/CustomerFavouritesPage";
-import ListingComparisonPage from "./pages/Customer/ListingComparisonPage";
-import VendorNotificationsPage from "./pages/Vendor/VendorNotificationsPage";
-import VendorChangeRequests from "./pages/Vendor/VendorChangeRequests";
-import VendorMerchandisePage from "./pages/Vendor/VendorMerchandisePage";
-import VendorStoreProfilePage from "./pages/Vendor/VendorStoreProfilePage";
-import VendorProfilePage from "./pages/Vendor/VendorProfilePage";
-import VendorDashboardCapabilityPage from "./pages/Vendor/VendorDashboardCapabilityPage";
+const CustomerLoginPage = lazy(() => import("./pages/Customer/CustomerLoginPage"));
+const CustomerPetCataloguePage = lazy(() => import("./pages/Customer/CustomerPetCataloguePage"));
+const AdoptionRequest = lazy(() => import("./pages/Customer/AdoptionRequest"));
+const CustomerVendorProfilePage = lazy(() => import("./pages/Customer/CustomerVendorProfilePage"));
+const CustomerVendorsPage = lazy(() => import("./pages/Customer/CustomerVendorsPage"));
+const EditProfilePage = lazy(() => import("./pages/Customer/EditProfilePage"));
+const ExplorePets = lazy(() => import("./pages/Customer/ExplorePets"));
+const MerchandisePage = lazy(() => import("./pages/Customer/MerchandisePage"));
+const ServicesPage = lazy(() => import("./pages/Customer/ServicesPage"));
+const ServiceDetailsPage = lazy(() => import("./pages/Customer/ServiceDetailsPage"));
+const ProductDetailsPage = lazy(() => import("./pages/Customer/ProductDetailsPage"));
+const ForgotPasswordPage = lazy(() => import("./pages/Customer/ForgotPasswordPage"));
+const PetsDetailPage = lazy(() => import("./pages/Customer/PetsDetailPage"));
+const ProfilePage = lazy(() => import("./pages/Customer/CustomerProfilePage"));
+const RegistrationPage = lazy(() => import("./pages/Customer/RegistrationPage"));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
+const TermsAndConditionsPage = lazy(() => import("./pages/TermsAndConditionsPage"));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
+const VendorRegistrationPage = lazy(() => import("./pages/Vendor/VendorRegistrationPage"));
+const VendorLandingPage = lazy(() => import("./pages/Vendor/VendorLandingPage"));
+const VendorOrdersPage = lazy(() => import("./pages/Vendor/VendorOrdersPage"));
+const VendorDashboardPage = lazy(() => import("./pages/Vendor/VendorDashboardPage"));
+const VendorBusinessDashboardPage = lazy(() => import("./pages/Vendor/VendorBusinessDashboardPage"));
+const VendorLoginPage = lazy(() => import("./pages/Vendor/VendorLoginPage"));
+const VendorAddPetPage = lazy(() => import("./pages/Vendor/VendorAddPetPage"));
+const VendorCataloguePage = lazy(() => import("./pages/Vendor/VendorCataloguePage"));
+const VendorEditPetListing = lazy(() => import("./pages/Vendor/VendorEditPetListing"));
+const VendorPetListingDetailsPage = lazy(() => import("./pages/Vendor/VendorPetListingDetailsPage"));
+const DocumentUpload = lazy(() => import("./pages/Vendor/DocumentUpload"));
+const VendorAddServicePage = lazy(() => import("./pages/Vendor/VendorAddServicePage"));
+const VendorBusinessProfilePage = lazy(() => import("./pages/Vendor/VendorBusinessProfilePage"));
+const VendorCategorySelector = lazy(() => import("./pages/Vendor/VendorCategorySelector"));
+const VendorAvailabilityPage = lazy(() => import("./pages/Vendor/VendorAvailabilityPage"));
+const VendorEditServicePage = lazy(() => import("./pages/Vendor/VendorEditServicePage"));
+const VendorServiceAvailabilityPage = lazy(() => import("./pages/Vendor/VendorServiceAvailabilityPage"));
+const VendorAdoptionApplicationsPage = lazy(() => import("./pages/Vendor/VendorAdoptionApplicationsPage"));
+const CustomerAdoptionPage = lazy(() => import("./pages/Customer/CustomerAdoptionPage"));
+const CustomerNotificationsPage = lazy(() => import("./pages/Customer/CustomerNotificationsPage"));
+const CustomerFavouritesPage = lazy(() => import("./pages/Customer/CustomerFavouritesPage"));
+const ListingComparisonPage = lazy(() => import("./pages/Customer/ListingComparisonPage"));
+const VendorNotificationsPage = lazy(() => import("./pages/Vendor/VendorNotificationsPage"));
+const VendorChangeRequests = lazy(() => import("./pages/Vendor/VendorChangeRequests"));
+const VendorMerchandisePage = lazy(() => import("./pages/Vendor/VendorMerchandisePage"));
+const VendorStoreProfilePage = lazy(() => import("./pages/Vendor/VendorStoreProfilePage"));
+const VendorProfilePage = lazy(() => import("./pages/Vendor/VendorProfilePage"));
+const VendorDashboardCapabilityPage = lazy(() => import("./pages/Vendor/VendorDashboardCapabilityPage"));
 import { VendorBusinessRoute } from "./services/vendorBusinessContext";
+function RouteLoadingFallback() {
+  return (
+    <main className="route-loading-fallback" role="status" aria-label="Loading page">
+      <span className="skeleton-visually-hidden">Loading page…</span>
+      <SkeletonBlock width="100%" height="3.5rem" variant="pill" />
+      <div style={{ maxWidth: "72rem", margin: "2rem auto", padding: "0 1rem" }}>
+        <SkeletonText width="42%" height="2rem" />
+        <SkeletonBlock width="100%" height="14rem" variant="rectangular" />
+      </div>
+    </main>
+  );
+}
 function App() {
   return (
+    <Suspense fallback={<RouteLoadingFallback />}>
     <Routes>
       {/* Public frame: customer or vendor navigation, footer, and legal pages. */}
       <Route element={<PublicLayout />}>
@@ -673,6 +689,7 @@ function App() {
         }
       />
     </Routes>
+    </Suspense>
   );
 }
 

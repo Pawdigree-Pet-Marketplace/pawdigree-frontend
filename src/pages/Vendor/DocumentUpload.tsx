@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, DragEvent } from "react";
@@ -597,7 +598,7 @@ export default function DocumentUpload() {
             <h2>Business Details</h2>
 
             {loading ? (
-              <p role="status">Loading your business details…</p>
+              <div className="business-details-loading" role="status" aria-label="Loading your business details"><span className="skeleton-visually-hidden">Loading your business details…</span><SkeletonRows count={2} media="none" /></div>
             ) : business ? (
               <div className="business-details-grid">
                 <div>

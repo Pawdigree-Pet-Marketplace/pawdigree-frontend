@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import Listings from './Listings'
 import { DEFAULT_QUERY, type PagedPets, type PublicPet } from '../../data/pets'
@@ -15,6 +15,7 @@ vi.mock('../../services/customerAuthenticatedFetch', () => ({
 
 class TestIntersectionObserver {
   static instances: TestIntersectionObserver[] = []
+  static autoActivateSections = true
   readonly observed: Element[] = []
   private readonly callback: IntersectionObserverCallback
 
@@ -23,7 +24,7 @@ class TestIntersectionObserver {
     TestIntersectionObserver.instances.push(this)
   }
 
-  observe = (element: Element) => { this.observed.push(element) }
+  observe = (element: Element) => { this.observed.push(element); if (element.matches(".popular-listings-section") && TestIntersectionObserver.autoActivateSections) this.trigger(element, true) }
   unobserve = vi.fn()
   disconnect = vi.fn()
   takeRecords = () => []
@@ -67,6 +68,7 @@ beforeEach(() => {
   window.dispatchEvent(new StorageEvent('storage', { key: 'pawdigree:favourites' }))
   sessionState.customerSignedIn = false
   TestIntersectionObserver.instances = []
+  TestIntersectionObserver.autoActivateSections = true
   vi.stubGlobal('IntersectionObserver', TestIntersectionObserver)
   vi.mocked(fetchPets).mockResolvedValue({ count: 0, results: [] })
 })
@@ -79,6 +81,21 @@ afterEach(() => {
 })
 
 describe('homepage pet listings', () => {
+  it("defers the request and skeleton until the section approaches the viewport", async () => {
+    TestIntersectionObserver.autoActivateSections = false;
+    let resolvePets!: (response: PagedPets) => void;
+    vi.mocked(fetchPets).mockReturnValue(new Promise((resolve) => { resolvePets = resolve; }));
+    const view = renderSection();
+    expect(fetchPets).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    const section = view.container.querySelector(".popular-listings-section")!;
+    const observer = TestIntersectionObserver.instances.find((instance) => instance.observed.includes(section));
+    act(() => observer?.trigger(section, true));
+    expect(fetchPets).toHaveBeenCalledWith(DEFAULT_QUERY);
+    expect(screen.getByRole("status")).toHaveTextContent(/loading pets/i);
+    await act(async () => { resolvePets({ count: 0, results: [] }); });
+  });
+
   it('renders pets returned from the public API with their image and price', async () => {
     vi.mocked(fetchPets).mockResolvedValue({ count: 1, results: [pet(1)] })
 
@@ -129,8 +146,8 @@ describe('homepage pet listings', () => {
 
     renderSection()
 
-    expect(await screen.findByRole('article')).toHaveClass('is-visible')
-    expect(TestIntersectionObserver.instances).toHaveLength(0)
+    await waitFor(() => expect(screen.getByRole('article')).toHaveClass('is-visible'))
+    expect(TestIntersectionObserver.instances.filter((instance) => instance.observed.some((element) => element.matches('.popular-listings-section')))).toHaveLength(1)
   })
 
   it('makes cards visible if the intersection observer fails', async () => {
@@ -139,7 +156,7 @@ describe('homepage pet listings', () => {
 
     renderSection()
 
-    expect(await screen.findByRole('article')).toHaveClass('is-visible')
+    await waitFor(() => expect(screen.getByRole('article')).toHaveClass('is-visible'))
   })
 
   it('displays no more than four pets from the returned page', async () => {

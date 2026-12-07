@@ -1,5 +1,6 @@
 import type { Business } from "../components/VendorBusinessUpdateForm/VendorBusinessUpdateForm";
 import { apiRequest } from "./api";
+import { cachedPublicGet } from "./publicGetCache";
 
 export interface PublicBusiness extends Omit<Business, "logo" | "cover_image"> {
   id: string;
@@ -14,9 +15,11 @@ export interface PublicBusiness extends Omit<Business, "logo" | "cover_image"> {
 }
 
 export function fetchPublicBusinessBySlug(slug: string): Promise<PublicBusiness> {
-  return apiRequest<PublicBusiness>(`/businesses/public/${encodeURIComponent(slug)}/`);
+  const path = `/businesses/public/${encodeURIComponent(slug)}/`;
+  return cachedPublicGet(path, () => apiRequest<PublicBusiness>(path));
 }
 
 export function fetchPublicBusinessById(id: string): Promise<PublicBusiness> {
-  return apiRequest<PublicBusiness>(`/businesses/public/${encodeURIComponent(id)}/`);
+  const path = `/businesses/public/${encodeURIComponent(id)}/`;
+  return cachedPublicGet(path, () => apiRequest<PublicBusiness>(path));
 }

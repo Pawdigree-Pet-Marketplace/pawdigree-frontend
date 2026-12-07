@@ -1,5 +1,14 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useState } from "react";
-import { BriefcaseBusiness, CalendarDays, Clock3, LoaderCircle, Pencil, Plus, Wallet } from "lucide-react";
+import {
+  AlertCircle,
+  BriefcaseBusiness,
+  CalendarDays,
+  Clock3,
+  Pencil,
+  Plus,
+  Wallet,
+} from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import BackButton from "../../components/BackButton/BackButton";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
@@ -20,6 +29,8 @@ type VendorService = {
   approved?: boolean;
   rejection_reason?: string | null;
   business?: string | number;
+  // False when the service has no opening hours. Customers can't see or book it.
+  has_availability?: boolean;
 };
 
 type ServicesResponse = VendorService[] | { results?: VendorService[] };
@@ -33,8 +44,9 @@ async function readError(response: Response): Promise<string> {
 
   if (data && typeof data === "object") {
     const message = Object.entries(data as Record<string, unknown>)
-      .map(([field, value]) =>
-        `${field}: ${Array.isArray(value) ? value.join(" ") : String(value)}`
+      .map(
+        ([field, value]) =>
+          `${field}: ${Array.isArray(value) ? value.join(" ") : String(value)}`,
       )
       .join("\n");
 
@@ -44,7 +56,11 @@ async function readError(response: Response): Promise<string> {
   return `Request failed (${response.status}). Please try again.`;
 }
 
-export default function VendorAvailabilityPage({ view = "availability" }: { view?: "availability" | "catalog" }) {
+export default function VendorAvailabilityPage({
+  view = "availability",
+}: {
+  view?: "availability" | "catalog";
+}) {
   const isCatalog = view === "catalog";
   const activeBusiness = useVendorBusiness();
   const activeBusinessId = activeBusiness ? String(activeBusiness.id) : null;
@@ -60,7 +76,7 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
     async function loadServices() {
       try {
         const response = await vendorAuthenticatedFetch(
-          `${API_BASE_URL}/api/services/${activeBusinessId ? `?business_id=${encodeURIComponent(activeBusinessId)}` : ""}`
+          `${API_BASE_URL}/api/services/${activeBusinessId ? `?business_id=${encodeURIComponent(activeBusinessId)}` : ""}`,
         );
 
         if (!response.ok) {
@@ -70,9 +86,11 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
         const data = (await response.json()) as ServicesResponse;
         const fetchedServices = Array.isArray(data)
           ? data
-          : data.results ?? [];
+          : (data.results ?? []);
         const serviceOptions = activeBusinessId
-          ? fetchedServices.filter((service) => String(service.business) === activeBusinessId)
+          ? fetchedServices.filter(
+              (service) => String(service.business) === activeBusinessId,
+            )
           : fetchedServices;
 
         if (!cancelled) {
@@ -83,7 +101,7 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
           setError(
             err instanceof Error
               ? err.message
-              : "Could not load your services. Please try again."
+              : "Could not load your services. Please try again.",
           );
         }
       } finally {
@@ -94,7 +112,9 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
     }
 
     if (activeBusiness && activeBusiness.business_type !== "SERVICE_PROVIDER") {
-      return () => { cancelled = true; };
+      return () => {
+        cancelled = true;
+      };
     }
 
     void loadServices();
@@ -105,7 +125,12 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
   }, [activeBusinessId, activeBusiness]);
 
   if (activeBusiness && activeBusiness.business_type !== "SERVICE_PROVIDER") {
-    return <Navigate to={vendorBusinessPath(String(activeBusiness.id), "dashboard")} replace />;
+    return (
+      <Navigate
+        to={vendorBusinessPath(String(activeBusiness.id), "dashboard")}
+        replace
+      />
+    );
   }
 
   function formatPrice(price: string | number | null | undefined) {
@@ -119,12 +144,20 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
   return (
     <VendorLayout
       title={isCatalog ? "Service Catalog" : "Availability"}
-      description={isCatalog ? "View and manage the services offered by this business." : "Choose a service to manage the days and times customers can book."}
+      description={
+        isCatalog
+          ? "View and manage the services offered by this business."
+          : "Choose a service to manage the days and times customers can book."
+      }
       vendorWorkspace
     >
       <div className="dashboard-content vendor-availability-page">
         <BackButton
-          fallback={activeBusiness ? vendorBusinessPath(String(activeBusiness.id), "dashboard") : "/vendor/dashboard"}
+          fallback={
+            activeBusiness
+              ? vendorBusinessPath(String(activeBusiness.id), "dashboard")
+              : "/vendor/dashboard"
+          }
           label="Back to dashboard"
         />
 
@@ -133,23 +166,27 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
             <CalendarDays size={23} />
           </div>
           <div className="availability-intro-copy">
-            <h2>{isCatalog ? "Your services" : "Manage your service availability"}</h2>
-            <p>{isCatalog
-              ? "Review your registered services, edit their details, or update when customers can book."
-              : "Select one of your services to set the days and time slots when customers can book appointments."}</p>
+            <h2>
+              {isCatalog ? "Your services" : "Manage your service availability"}
+            </h2>
+            <p>
+              {isCatalog
+                ? "Review your registered services, edit their details, or update when customers can book."
+                : "Select one of your services to set the days and time slots when customers can book appointments."}
+            </p>
           </div>
           {isCatalog && activeBusiness && (
-            <Link to={vendorBusinessPath(String(activeBusiness.id), "services/new")} className="availability-add-link">
+            <Link
+              to={vendorBusinessPath(String(activeBusiness.id), "services/new")}
+              className="availability-add-link"
+            >
               <Plus size={16} /> Add service
             </Link>
           )}
         </section>
 
         {loading && (
-          <p className="availability-message" role="status">
-            <LoaderCircle className="availability-spinner" size={19} />
-            Loading your services...
-          </p>
+          <div className="availability-message availability-loading" role="status" aria-label="Loading your services"><span className="skeleton-visually-hidden">Loading your services...</span><SkeletonRows count={4} /></div>
         )}
 
         {error && (
@@ -163,11 +200,22 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
             <BriefcaseBusiness size={34} />
             <h2>No services available yet</h2>
             <p>
-              Add a service to your business first. You can then manage
-              its booking days and time slots here.
+              Add a service to your business first. You can then manage its
+              booking days and time slots here.
             </p>
-            {(!activeBusiness || activeBusiness.business_type === "SERVICE_PROVIDER") && (
-              <Link to={activeBusiness ? vendorBusinessPath(String(activeBusiness.id), "services/new") : "/vendor/services/new"} className="availability-add-link">
+            {(!activeBusiness ||
+              activeBusiness.business_type === "SERVICE_PROVIDER") && (
+              <Link
+                to={
+                  activeBusiness
+                    ? vendorBusinessPath(
+                        String(activeBusiness.id),
+                        "services/new",
+                      )
+                    : "/vendor/services/new"
+                }
+                className="availability-add-link"
+              >
                 Add a service
               </Link>
             )}
@@ -180,7 +228,8 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
               <div>
                 <h2>Your services</h2>
                 <p>
-                  {services.length} {services.length === 1 ? "service" : "services"} found
+                  {services.length}{" "}
+                  {services.length === 1 ? "service" : "services"} found
                 </p>
               </div>
             </div>
@@ -215,21 +264,64 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
                       </span>
                     </div>
 
+                    {service.has_availability === false && (
+                      <div className="availability-hours-prompt" role="note">
+                        <AlertCircle size={18} aria-hidden="true" />
+                        <div>
+                          <strong>Customers can't see this service yet</strong>
+                          <p>
+                            Add your opening hours so customers can find and
+                            book this service.
+                          </p>
+                          <Link
+                            to={
+                              activeBusiness
+                                ? vendorBusinessPath(
+                                    String(activeBusiness.id),
+                                    `services/${service.service_id}/availability`,
+                                  )
+                                : `/vendor/services/${service.service_id}/availability`
+                            }
+                          >
+                            Add opening hours
+                          </Link>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="availability-review-state">
-                      <span className={`availability-review-badge ${service.rejection_reason ? "is-rejected" : service.approved ? "is-approved" : "is-pending"}`}>
-                        {service.rejection_reason ? "Rejected" : service.approved ? "Approved" : "Pending Review"}
+                      <span
+                        className={`availability-review-badge ${service.rejection_reason ? "is-rejected" : service.approved ? "is-approved" : "is-pending"}`}
+                      >
+                        {service.rejection_reason
+                          ? "Rejected"
+                          : service.approved
+                            ? "Approved"
+                            : "Pending Review"}
                       </span>
-                      <span className={`availability-review-badge ${service.availability_status === "unavailable" ? "is-unavailable" : "is-available"}`}>
-                        {service.availability_status === "unavailable" ? "Unavailable" : "Available"}
+                      <span
+                        className={`availability-review-badge ${service.availability_status === "unavailable" ? "is-unavailable" : "is-available"}`}
+                      >
+                        {service.availability_status === "unavailable"
+                          ? "Unavailable"
+                          : "Available"}
                       </span>
                     </div>
-                    {service.rejection_reason && <p className="availability-rejection-reason"><strong>Review feedback:</strong> {service.rejection_reason}</p>}
+                    {service.rejection_reason && (
+                      <p className="availability-rejection-reason">
+                        <strong>Review feedback:</strong>{" "}
+                        {service.rejection_reason}
+                      </p>
+                    )}
                   </div>
 
                   <div className="availability-service-actions">
                     {isCatalog && activeBusiness && (
                       <Link
-                        to={vendorBusinessPath(String(activeBusiness.id), `services/${service.service_id}/edit`)}
+                        to={vendorBusinessPath(
+                          String(activeBusiness.id),
+                          `services/${service.service_id}/edit`,
+                        )}
                         className="availability-manage-link"
                       >
                         Edit service
@@ -237,12 +329,19 @@ export default function VendorAvailabilityPage({ view = "availability" }: { view
                       </Link>
                     )}
                     <Link
-                      to={activeBusiness
-                        ? vendorBusinessPath(String(activeBusiness.id), `services/${service.service_id}/availability`)
-                        : `/vendor/services/${service.service_id}/availability`}
+                      to={
+                        activeBusiness
+                          ? vendorBusinessPath(
+                              String(activeBusiness.id),
+                              `services/${service.service_id}/availability`,
+                            )
+                          : `/vendor/services/${service.service_id}/availability`
+                      }
                       className="availability-manage-link"
                     >
-                      {isCatalog ? "Manage availability" : "Manage Availability"}
+                      {isCatalog
+                        ? "Manage availability"
+                        : "Manage Availability"}
                       <CalendarDays size={17} />
                     </Link>
                   </div>

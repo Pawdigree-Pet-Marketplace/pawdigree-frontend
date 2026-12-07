@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { MapPin, Search, Store } from "lucide-react";
 import API_BASE_URL from "../../services/api";
+import { cachedPublicGet } from "../../services/publicGetCache";
 import "./CustomerVendorsPage.css";
 
 type PublicVendor = {
@@ -36,43 +37,42 @@ function imageUrl(path?: string | null) {
 }
 
 function CustomerVendorsPage() {
-  const [vendors, setVendors] = useState<PublicVendor[]>([]);
+  const [result, setResult] = useState<{
+    retryKey: number;
+    vendors: PublicVendor[] | null;
+    error: string;
+  }>({ retryKey: -1, vendors: null, error: "" });
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  const loading = result.retryKey !== retryKey;
+  const error = result.retryKey === retryKey ? result.error : "";
 
   useEffect(() => {
-    const controller = new AbortController();
-    async function loadVendors() {
-      setLoading(true);
-      setError("");
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/businesses/public/`, {
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        });
-        if (!response.ok)
-          throw new Error(
-            `We couldn't load vendors (HTTP ${response.status}). Please try again.`,
-          );
-        setVendors(readVendors(await response.json()));
-      } catch (cause) {
-        if (controller.signal.aborted) return;
-        setError(
-          cause instanceof Error
-            ? cause.message
-            : "We couldn't load vendors. Please try again.",
-        );
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    void loadVendors();
-    return () => controller.abort();
+    let cancelled = false;
+    void cachedPublicGet("businesses:public:list", async () => {
+      const response = await fetch(`${API_BASE_URL}/api/businesses/public/`, {
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) throw new Error(`We couldn't load vendors (HTTP ${response.status}). Please try again.`);
+      return readVendors(await response.json());
+    })
+      .then((data) => {
+        if (!cancelled) setResult({ retryKey, vendors: data, error: "" });
+      })
+      .catch((cause) => {
+        if (!cancelled) {
+          setResult({
+            retryKey,
+            vendors: null,
+            error: cause instanceof Error ? cause.message : "We couldn't load vendors. Please try again.",
+          });
+        }
+      });
+    return () => { cancelled = true; };
   }, [retryKey]);
 
   const visibleVendors = useMemo(() => {
+    const vendors = result.vendors ?? [];
     const needle = query.trim().toLocaleLowerCase();
     if (!needle) return vendors;
     return vendors.filter((vendor) =>
@@ -88,7 +88,7 @@ function CustomerVendorsPage() {
         .toLocaleLowerCase()
         .includes(needle),
     );
-  }, [vendors, query]);
+  }, [result.vendors, query]);
 
   return (
     <div className="vendors-shell">

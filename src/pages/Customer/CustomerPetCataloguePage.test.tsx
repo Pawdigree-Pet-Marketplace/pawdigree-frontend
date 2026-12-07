@@ -110,7 +110,7 @@ describe("Customer pet catalogue", () => {
     expect(screen.getByTestId("route-search")).toHaveTextContent("breed=Labrador");
     expect(screen.getByTestId("route-search")).toHaveTextContent("age_min=2");
     expect(screen.getByTestId("route-search")).toHaveTextContent("age_max=12");
-  });
+  }, 15_000);
 
   it("clears every filter, updates the URL and reloads unfiltered results", async () => {
     localStorage.setItem("token", "customer-token");

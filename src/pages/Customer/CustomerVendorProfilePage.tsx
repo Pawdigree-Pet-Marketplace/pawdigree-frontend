@@ -10,13 +10,15 @@ import {
   Check,
 } from "lucide-react";
 import BackButton from "../../components/BackButton/BackButton";
+import SkeletonBlock from "../../components/common/SkeletonBlock";
+import SkeletonText from "../../components/common/SkeletonText";
 import { type PublicPet } from "../../data/pets";
 import API_BASE_URL from "../../services/api";
 import { fetchPetsByBusiness } from "../../services/petsApi";
 import { fetchPublicBusinessById, fetchPublicBusinessBySlug, type PublicBusiness } from "../../services/publicBusinessesApi";
 import "./CustomerVendorProfilePage.css";
 
-type Loaded = { id: string; business?: PublicBusiness; pets: PublicPet[] | null };
+type Loaded = { id: string; business?: PublicBusiness; pets?: PublicPet[] | null };
 
 /* ---------- helpers ---------- */
 
@@ -202,16 +204,18 @@ export default function CustomerVendorProfilePage() {
         const business = isLegacyId
           ? await fetchPublicBusinessById(slug)
           : await fetchPublicBusinessBySlug(slug);
-        const vendorName = business.name || business.business_name || "";
-        const pets = await fetchPetsByBusiness(String(business.id), vendorName).catch(
-          () => null,
-        );
         if (!cancelled) {
-          setLoaded({ id: slug, business, pets });
+          setLoaded({ id: slug, business });
           if (isLegacyId && business.slug) {
             navigate(`/vendors/${encodeURIComponent(business.slug)}`, { replace: true });
           }
         }
+        const vendorName = business.name || business.business_name || "";
+        void fetchPetsByBusiness(String(business.id), vendorName).then((pets) => {
+          setLoaded((current) => current?.business && String(current.business.id) === String(business.id) ? { ...current, pets } : current);
+        }).catch(() => {
+          setLoaded((current) => current?.business && String(current.business.id) === String(business.id) ? { ...current, pets: null } : current);
+        });
       } catch {
         if (!cancelled) setLoaded({ id: slug, pets: null });
       }
@@ -441,7 +445,12 @@ export default function CustomerVendorProfilePage() {
           <section className="cvp-card">
             <h4>Available pets</h4>
 
-            {current?.pets === null ? (
+            {current?.pets === undefined ? (
+              <div className="cvp-listings" role="status" aria-label="Loading vendor pets">
+                <span className="skeleton-visually-hidden">Loading vendor pets…</span>
+                {[0, 1].map((item) => <div className="cvp-listing" aria-hidden="true" key={item}><SkeletonBlock width="7rem" height="7rem" variant="rectangular" /><div><SkeletonText width="6rem" /><SkeletonText width="9rem" /></div></div>)}
+              </div>
+            ) : current.pets === null ? (
               <div className="cvp-empty" role="alert">
                 We couldn't load this vendor's pets right now.
               </div>

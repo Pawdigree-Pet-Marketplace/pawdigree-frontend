@@ -1,4 +1,5 @@
 import API_BASE_URL from "./api";
+import { clearPublicGetCache } from "./publicGetCache";
 import { clearAuthSession, getAccessToken, getAuthStorage } from "./auth/authStorage";
 
 type TokenResponse = {
@@ -60,7 +61,11 @@ export async function vendorAuthenticatedFetch(
     token ? withAccessToken(init, token) : init,
   );
 
-  if (firstResponse.status !== 401 || !storage) return firstResponse;
+  const isMutation = (init.method ?? "GET").toUpperCase() !== "GET";
+  if (firstResponse.status !== 401 || !storage) {
+    if (firstResponse.ok && isMutation) clearPublicGetCache();
+    return firstResponse;
+  }
 
   const refreshedToken = await refreshAccessToken(storage);
   if (!refreshedToken) {
@@ -70,5 +75,6 @@ export async function vendorAuthenticatedFetch(
 
   const retryResponse = await fetch(input, withAccessToken(init, refreshedToken));
   if (retryResponse.status === 401) clearAuthSession();
+  if (retryResponse.ok && isMutation) clearPublicGetCache();
   return retryResponse;
 }

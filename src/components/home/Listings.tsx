@@ -3,8 +3,11 @@ import { DEFAULT_QUERY } from '../../data/pets'
 import { fetchPets } from '../../services/petsApi'
 import { useFavourites } from '../../hooks/useFavourites'
 import useScrollReveal from '../../hooks/useScrollReveal'
+import useViewportActivation from '../../hooks/useViewportActivation'
 import { HeartIcon } from '../icons'
 import { Link } from 'react-router-dom'
+import SkeletonBlock from '../common/SkeletonBlock'
+import SkeletonText from '../common/SkeletonText'
 import type { PublicPet } from '../../data/pets'
 import './Listings.css'
 
@@ -25,12 +28,15 @@ function PetListingImage({ pet }: { pet: PublicPet }) {
       src={image}
       alt={pet.name}
       className="listing-image"
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
     />
   )
 }
 
 export default function Listings() {
+  const { ref: activationRef, active } = useViewportActivation<HTMLElement>()
   const { ids: favourites, toggle } = useFavourites()
   const [pets, setPets] = useState<PublicPet[]>([])
   const listingsRef = useScrollReveal<HTMLDivElement>(pets)
@@ -39,6 +45,7 @@ export default function Listings() {
   const [pendingPet, setPendingPet] = useState<number | null>(null)
 
   useEffect(() => {
+    if (!active) return
     let cancelled = false
     fetchPets(DEFAULT_QUERY)
       .then((response) => {
@@ -50,7 +57,7 @@ export default function Listings() {
         if (!cancelled) setStatus('error')
       })
     return () => { cancelled = true }
-  }, [retryCount])
+  }, [active, retryCount])
 
   const toggleFavourite = async (petId: number) => {
     if (pendingPet !== null) return
@@ -65,7 +72,7 @@ export default function Listings() {
   }
 
   return (
-    <section className="container section popular-listings-section" id="pets">
+    <section ref={activationRef} className="container section popular-listings-section" id="pets">
       <div className="section-header">
         <h2 className="section-title">Available Pets</h2>
 
@@ -75,8 +82,20 @@ export default function Listings() {
       </div>
 
       <div className="listings-grid" ref={listingsRef}>
-        {status === 'loading' ? (
-          <p role="status">Loading pets…</p>
+        {!active ? null : status === 'loading' ? (
+          <div className="listings-skeleton-grid" role="status" aria-label="Loading pets">
+            <span className="skeleton-visually-hidden">Loading pets…</span>
+            {Array.from({ length: 4 }, (_, index) => (
+              <article className="listing-card listing-card-skeleton" aria-hidden="true" key={index}>
+                <div className="listing-media"><SkeletonBlock width="100%" height="100%" variant="rectangular" /></div>
+                <div className="listing-body">
+                  <SkeletonText width="66%" height="1.1rem" />
+                  <SkeletonText width="84%" height="0.8rem" />
+                  <SkeletonText width="50%" height="0.9rem" />
+                </div>
+              </article>
+            ))}
+          </div>
         ) : status === 'error' ? (
           <div role="alert">
             <p>We couldn’t load pet listings right now.</p>

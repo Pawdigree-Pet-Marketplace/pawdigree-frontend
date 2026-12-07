@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, HeartHandshake, RefreshCw, Search, X } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -222,7 +223,7 @@ export default function VendorAdoptionApplicationsPage() {
         {actionError && <p className="vendor-adoptions-error" role="alert">{actionError}</p>}
 
         {loading ? (
-          <div className="vendor-adoptions-state" role="status">Loading adoption applications…</div>
+          <div className="vendor-adoptions-loading" role="status" aria-label="Loading adoption applications"><span className="skeleton-visually-hidden">Loading adoption applications…</span><SkeletonRows count={4} /></div>
         ) : loadError ? (
           <div className="vendor-adoptions-state vendor-adoptions-state-error" role="alert">
             <p>{loadError}</p><button type="button" onClick={() => void loadApplications()}>Try again</button>

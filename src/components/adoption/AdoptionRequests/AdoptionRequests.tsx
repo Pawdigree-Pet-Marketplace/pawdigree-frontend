@@ -1,3 +1,4 @@
+import SkeletonRows from "../../common/SkeletonRows";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -386,9 +387,7 @@ export default function AdoptionRequests({ onFindPet }: Props) {
 
   if (state.status === "loading") {
     return (
-      <div className="customer-adoption-state" role="status">
-        Loading your requests…
-      </div>
+      <div className="customer-adoption-state adoption-requests-loading" role="status" aria-label="Loading your requests"><span className="skeleton-visually-hidden">Loading your requests…</span><SkeletonRows count={3} /></div>
     );
   }
 

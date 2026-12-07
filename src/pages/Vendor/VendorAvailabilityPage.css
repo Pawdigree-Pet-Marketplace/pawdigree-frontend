@@ -311,3 +311,74 @@
 .availability-review-badge.is-rejected { background: #FCE8E4; color: #A93824; }
 .availability-review-badge.is-unavailable { background: #F0EDE8; color: #55504A; }
 .availability-rejection-reason { margin: 8px 0 0; color: #A93824; font-size: 12px; line-height: 1.5; }
+
+/* Opening-hours prompt on a service that customers can't see yet,
+  . Paste at the end of VendorAvailabilityPage.css */
+.vendor-workspace .availability-hours-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 13px 14px;
+  border: 1px solid #F3C9B9;
+  border-radius: 13px;
+  background: #FFF3EE;
+  color: #8A3F27;
+}
+
+.vendor-workspace .availability-hours-prompt svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #FB8665;
+}
+
+.vendor-workspace .availability-hours-prompt div {
+  min-width: 0;
+}
+
+.vendor-workspace .availability-hours-prompt strong {
+  display: block;
+  font-size: 13px;
+}
+
+.vendor-workspace .availability-hours-prompt p {
+  margin: 4px 0 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.vendor-workspace .availability-hours-prompt a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #216C68;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 160ms ease;
+}
+
+.vendor-workspace .availability-hours-prompt a:hover {
+  background: #185752;
+}
+
+.vendor-workspace .availability-hours-prompt a:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .vendor-workspace .availability-hours-prompt {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .vendor-workspace .availability-hours-prompt a {
+    justify-content: center;
+    width: 100%;
+  }
+}

@@ -56,6 +56,8 @@ export default function Adoption() {
         <img
           src={adoptionImage}
           alt="A puppy ready for adoption"
+          loading="lazy"
+          decoding="async"
         />
       </div>
     </section>

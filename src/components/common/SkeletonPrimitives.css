@@ -1,24 +1,22 @@
 .skeleton-shape {
   display: block;
   flex: none;
-  background-color: var(--sand, #f3f0ea);
-  background-image: linear-gradient(
-    90deg,
-    var(--sand, #f3f0ea) 25%,
-    var(--paper, #fbfaf7) 50%,
-    var(--sand, #f3f0ea) 75%
-  );
-  background-size: 200% 100%;
-  animation: pawdigree-skeleton-shimmer 1.4s linear infinite;
+  --base-color: var(--sand, #f3f0ea);
+  --highlight-color: var(--paper, #fbfaf7);
 }
 
-.skeleton-block--rectangular {
-  border-radius: 0;
+.skeleton-block-container {
+  display: block;
+  width: 100%;
 }
 
 .skeleton-block {
   width: 100%;
   height: 1rem;
+}
+
+.skeleton-block--rectangular {
+  border-radius: 0;
 }
 
 .skeleton-block--rounded {
@@ -34,23 +32,24 @@
   flex-direction: column;
 }
 
+.skeleton-text__item {
+  display: block;
+  flex: none;
+}
+
 .skeleton-text__line {
   height: 0.875rem;
   border-radius: 999px;
+}
+
+.skeleton-circle-container {
+  display: inline-block;
+  width: max-content;
+  vertical-align: middle;
 }
 
 .skeleton-circle {
   border-radius: 50%;
 }
 
-@keyframes pawdigree-skeleton-shimmer {
-  to {
-    background-position: -200% 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton-shape {
-    animation: none;
-  }
-}
+.skeleton-visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }

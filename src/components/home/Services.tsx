@@ -4,6 +4,8 @@ import useScrollReveal from "../../hooks/useScrollReveal";
 import { fetchServices } from "../../services/publicServicesApi";
 import type { Service } from "../../data/services";
 import { Link } from "react-router-dom";
+import ServiceSkeletonCard from "../services/ServiceSkeletonCard";
+import useViewportActivation from "../../hooks/useViewportActivation";
 import "./Services.css";
 
 function formatPrice(value: string) {
@@ -51,6 +53,7 @@ function HomeServiceCard({ service, index }: { service: Service; index: number }
 }
 
 export default function Services() {
+  const { ref: activationRef, active } = useViewportActivation<HTMLElement>();
   const [services, setServices] = useState<Service[]>([]);
   const servicesRef = useScrollReveal<HTMLDivElement>(services);
   const [loading, setLoading] = useState(true);
@@ -58,6 +61,7 @@ export default function Services() {
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
+    if (!active) return;
     let cancelled = false;
     fetchServices({ search: "", category: "", cityDistrict: "", minPrice: "", maxPrice: "", page: 1 })
       .then((response) => {
@@ -72,20 +76,20 @@ export default function Services() {
         setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [retryCount]);
+  }, [active, retryCount]);
 
   return (
-    <section className="container section home-services-section" id="services">
+    <section ref={activationRef} className="container section home-services-section" id="services">
       <div className="section-header">
         <div><h2 className="section-title">Pet services</h2><p className="home-services-intro">Explore care and services listed by Pawdigree businesses.</p></div>
         <Link to="/services" className="section-link">See All Services</Link>
       </div>
 
       <div className="services-grid" ref={servicesRef}>
-        {loading && <p className="home-services-state" role="status">Loading public services…</p>}
-        {!loading && failed && <div className="home-services-state" role="alert"><p>We couldn’t load services right now.</p><button type="button" onClick={() => { setFailed(false); setLoading(true); setRetryCount((count) => count + 1); }}>Try again</button></div>}
-        {!loading && !failed && services.length === 0 && <p className="home-services-state" role="status">No public services are available yet.</p>}
-        {!loading && !failed && services.map((service, index) => <HomeServiceCard key={service.service_id} service={service} index={index} />)}
+        {active && loading && <div className="home-service-skeleton-grid" role="status" aria-label="Loading public services"><span className="skeleton-visually-hidden">Loading public services…</span>{Array.from({ length: 4 }, (_, index) => <ServiceSkeletonCard key={index} />)}</div>}
+        {active && !loading && failed && <div className="home-services-state" role="alert"><p>We couldn’t load services right now.</p><button type="button" onClick={() => { setFailed(false); setLoading(true); setRetryCount((count) => count + 1); }}>Try again</button></div>}
+        {active && !loading && !failed && services.length === 0 && <p className="home-services-state" role="status">No public services are available yet.</p>}
+        {active && !loading && !failed && services.map((service, index) => <HomeServiceCard key={service.service_id} service={service} index={index} />)}
       </div>
 
       <div className="home-vendor-discovery"><span>Looking for a specific business?</span><Link to="/vendors">Meet our vendors <span aria-hidden="true">→</span></Link></div>

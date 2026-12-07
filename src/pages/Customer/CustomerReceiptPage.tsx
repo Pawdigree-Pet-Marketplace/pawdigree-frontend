@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useState } from "react";
 import { ArrowRight, Clock3, PawPrint, Sparkles } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -135,7 +136,7 @@ export default function CustomerReceiptPage() {
           <section className="customer-receipt-unavailable" role="status">
             <Clock3 size={34} aria-hidden="true" />
             <h1>Verifying payment</h1>
-            <p>Checking the latest payment status with Pawdigree.</p>
+            <p>Checking the latest payment status with Pawdigree.</p><SkeletonRows count={2} media="none" />
           </section>
         )}
 

@@ -1,0 +1,6 @@
+.skeleton-rows { display:grid; gap:12px; width:100%; }
+.skeleton-row { display:grid; grid-template-columns:5rem minmax(0,1fr) 5rem; align-items:center; gap:16px; min-width:0; padding:16px; border:1px solid var(--border, rgb(44 48 47 / 12%)); border-radius:16px; background:var(--white, #fff); }
+.skeleton-row__content { display:grid; gap:9px; min-width:0; }
+.skeleton-row__action { justify-self:end; }
+.skeleton-row--no-media { grid-template-columns:minmax(0,1fr) 5rem; }
+@media (max-width:560px) { .skeleton-row { grid-template-columns:3.5rem minmax(0,1fr); gap:12px; padding:12px; } .skeleton-row > .skeleton-row__action { display:none; } .skeleton-row--no-media { grid-template-columns:minmax(0,1fr); } }

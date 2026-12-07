@@ -10,6 +10,10 @@ const skeletonStyles = readFileSync(
   resolve(process.cwd(), "src/components/common/SkeletonPrimitives.css"),
   "utf8",
 );
+const libraryStyles = readFileSync(
+  resolve(process.cwd(), "node_modules/react-loading-skeleton/dist/skeleton.css"),
+  "utf8",
+);
 
 describe("shared skeleton primitives", () => {
   it("renders each primitive with its defaults", () => {
@@ -21,7 +25,10 @@ describe("shared skeleton primitives", () => {
       </>,
     );
 
-    expect(container.querySelector(".skeleton-block")).toHaveClass("skeleton-block--rounded");
+    expect(container.querySelector(".skeleton-block")).toHaveClass(
+      "react-loading-skeleton",
+      "skeleton-block--rounded",
+    );
     expect(container.querySelectorAll(".skeleton-text__line")).toHaveLength(1);
     expect(container.querySelector(".skeleton-text__line")).toHaveStyle({ width: "100%" });
     expect(container.querySelector(".skeleton-circle")).toHaveStyle({
@@ -45,7 +52,7 @@ describe("shared skeleton primitives", () => {
     );
     const block = container.querySelector(".skeleton-block");
 
-    expect(block).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".skeleton-block-container")).toHaveAttribute("aria-hidden", "true");
     expect(block).toHaveClass("skeleton-block--pill", "custom-block");
     expect(block).toHaveStyle({ width: "18rem", height: "120px" });
   });
@@ -67,7 +74,7 @@ describe("shared skeleton primitives", () => {
     const { container } = render(<SkeletonCircle size={48} />);
     const circle = container.querySelector(".skeleton-circle");
 
-    expect(circle).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector(".skeleton-circle-container")).toHaveAttribute("aria-hidden", "true");
     expect(circle).toHaveStyle({ width: "48px", height: "48px" });
   });
 
@@ -85,9 +92,9 @@ describe("shared skeleton primitives", () => {
     expect(container.querySelectorAll(".skeleton-text__line")).toHaveLength(0);
   });
 
-  it("disables the shimmer animation when reduced motion is requested", () => {
-    expect(skeletonStyles).toMatch(
-      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.skeleton-shape\s*\{\s*animation:\s*none;\s*\}\s*\}/,
-    );
+  it("uses Pawdigree colors and respects reduced-motion preferences", () => {
+    expect(skeletonStyles).toMatch(/--base-color:\s*var\(--sand/);
+    expect(skeletonStyles).toMatch(/--highlight-color:\s*var\(--paper/);
+    expect(libraryStyles).toMatch(/@media\s*\(prefers-reduced-motion\)\s*\{\s*\.react-loading-skeleton\s*\{[\s\S]*?--pseudo-element-display:\s*none/);
   });
 });

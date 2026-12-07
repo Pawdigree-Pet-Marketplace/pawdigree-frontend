@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import {
@@ -961,10 +962,7 @@ export default function VendorMerchandisePage() {
           </div>
 
           {loading ? (
-            <div className="vm-empty">
-              <LoaderCircle className="vm-spinner" size={24} />
-              <p>Loading merchandise...</p>
-            </div>
+            <div className="vm-loading" role="status" aria-label="Loading merchandise"><span className="skeleton-visually-hidden">Loading merchandise...</span><SkeletonRows count={4} /></div>
           ) : businessProducts.length === 0 ? (
             <div className="vm-empty">
               <Package size={36} />

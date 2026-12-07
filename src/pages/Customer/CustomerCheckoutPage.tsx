@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -326,9 +327,7 @@ export default function CustomerCheckoutPage() {
         )}
 
         {loading ? (
-          <section className="customer-checkout-message" aria-live="polite">
-            Loading your cart...
-          </section>
+          <section className="customer-checkout-loading" role="status" aria-label="Loading your cart"><span className="skeleton-visually-hidden">Loading your cart...</span><SkeletonRows count={3} /></section>
         ) : cartItems.length === 0 ? (
           <section className="customer-checkout-message">
             <ShoppingBag size={42} aria-hidden="true" />

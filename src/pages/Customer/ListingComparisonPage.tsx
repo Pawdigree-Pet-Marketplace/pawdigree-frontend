@@ -1,3 +1,4 @@
+import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useMemo, useState } from "react";
 import { ImageOff, PawPrint, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -613,16 +614,7 @@ export default function ListingComparisonPage() {
               <BrowseLinks />
             </section>
           ) : !currentLoadState ? (
-            <section
-              className="listing-comparison-loading"
-              role="status"
-              aria-label="Loading comparison"
-            >
-              <span />
-              <span />
-              <span />
-              <p>Loading comparison details…</p>
-            </section>
+            <section className="listing-comparison-loading" role="status" aria-label="Loading comparison"><span className="skeleton-visually-hidden">Loading comparison details…</span><SkeletonRows count={3} media="none" /></section>
           ) : currentLoadState.status === "error" ? (
             <section className="listing-comparison-error" role="alert">
               <h2>Unable to compare these listings</h2>
