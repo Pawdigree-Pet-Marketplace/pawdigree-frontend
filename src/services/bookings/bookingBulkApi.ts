@@ -135,6 +135,7 @@ export async function createBulkBooking(
 ): Promise<BulkBookingResponse> {
   const response = await customerAuthenticatedFetch("/api/bookings/bulk/", {
     method: "POST",
+    headers:{ "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
   const body = await readBody(response);
