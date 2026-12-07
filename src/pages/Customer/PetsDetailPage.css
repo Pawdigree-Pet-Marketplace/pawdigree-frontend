@@ -323,6 +323,17 @@
   box-shadow: 0 12px 32px rgb(44 48 47 / 6%);
 }
 
+/* The public navbar is fixed; offset only the anonymous page beneath it. */
+.top-navbar ~ .pet-details-page .pd-back {
+  padding: 82px 24px 12px;
+}
+
+@media (max-width: 768px) {
+  .top-navbar ~ .pet-details-page .pd-back {
+    padding-top: 66px;
+  }
+}
+
 .pd-main-photo {
   height: clamp(340px, 40vw, 540px);
   border-radius: 18px;
