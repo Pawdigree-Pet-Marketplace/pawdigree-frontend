@@ -87,6 +87,10 @@
   margin-top: clamp(40px, 6vw, 72px);
 }
 
+.ep-filter-section {
+  margin-top: clamp(24px, 4vw, 40px);
+}
+
 .ep-page :focus-visible {
   outline: 3px solid rgb(33 108 104 / 45%);
   outline-offset: 3px;
@@ -272,18 +276,17 @@
 }
 
 .ep-results-layout {
-  display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
+  display: block;
 }
 
-.ep-sidebar {
-  align-self: stretch;
+.ep-page .pet-card__actions {
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
-.ep-backdrop {
-  display: none;
+.ep-page .pet-card__actions > .pet-card__btn {
+  flex: 0 1 112px;
+  max-width: 112px;
 }
 
 .ep-results-head {
@@ -298,32 +301,6 @@
   margin-top: 4px;
   color: var(--ep-muted);
   font-size: 0.9rem;
-}
-
-.ep-filter-toggle {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 16px;
-  color: var(--ep-teal);
-  background: #fff;
-  border: 1.5px solid var(--ep-teal);
-  border-radius: 999px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.ep-badge {
-  display: grid;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  place-items: center;
-  color: #fff;
-  background: var(--ep-coral);
-  border-radius: 999px;
-  font-size: 0.72rem;
 }
 
 .ep-didyoumean {
@@ -344,44 +321,6 @@
   border: 0;
   border-radius: 999px;
   font-weight: 800;
-}
-
-@media (max-width: 1180px) {
-  .ep-results-layout {
-    grid-template-columns: 262px minmax(0, 1fr);
-    gap: 22px;
-  }
-}
-
-@media (max-width: 1023px) {
-  .ep-results-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .ep-sidebar {
-    display: contents;
-  }
-
-  .ep-filter-toggle {
-    display: inline-flex;
-  }
-
-  .ep-backdrop {
-    position: fixed;
-    z-index: 1000;
-    inset: 0;
-    display: block;
-    background: rgb(44 48 47 / 48%);
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
-  }
-
-  .ep-backdrop.is-open {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 0.3s ease, visibility 0s;
-  }
 }
 
 @media (max-width: 768px) {
@@ -435,10 +374,6 @@
     flex-direction: column;
   }
 
-  .ep-filter-toggle {
-    width: 100%;
-    justify-content: center;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

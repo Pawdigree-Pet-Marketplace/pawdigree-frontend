@@ -1,22 +1,18 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from "react";
-import { MapPin, SlidersHorizontal, Store, X } from "lucide-react";
+import { useCallback, useEffect, useId, useState } from "react";
+import { MapPin, SlidersHorizontal, Store } from "lucide-react";
 import Button from "../common/Button";
 import Typeahead from "../common/Typeahead";
 import {
   SORT_OPTIONS,
-  SPECIES,
   type PetFilters as Filters,
   type SortKey,
-  type SpeciesKey,
   type Suggestion,
   type SuggestionKind,
 } from "../../data/pets";
 import { fetchPetLocations } from "../../services/petsApi";
-import { SPECIES_ICON } from "./speciesIcons";
-import "./speciesColors.css";
 import "./PetFilters.css";
 
-/** id the page's "Filters & sort" button points at (aria-controls). */
+/** Stable id for the Browse Pets filter panel. */
 export const PET_FILTERS_ID = "pet-filters";
 
 interface PetFiltersProps {
@@ -24,11 +20,9 @@ interface PetFiltersProps {
   setDraft: (next: Filters) => void;
   sort: SortKey;
   onSort: (sort: SortKey) => void;
-  onApply: () => void;
+  onChange: (next: Filters) => void;
   onClear: () => void;
-  onClose: () => void;
   error: string;
-  open: boolean;
   canClear: boolean;
   /** Fetches typo-tolerant suggestions for the location and vendor fields. */
   onLoadSuggestions: (
@@ -37,17 +31,15 @@ interface PetFiltersProps {
   ) => Promise<Suggestion[]>;
 }
 
-/** Filters and sort live together, like the Figma. Edits a draft; the page applies it. */
+/** Inline filter and sort controls; valid edits are sent to the page immediately. */
 export default function PetFilters({
   draft,
   setDraft,
   sort,
   onSort,
-  onApply,
+  onChange,
   onClear,
-  onClose,
   error,
-  open,
   canClear,
   onLoadSuggestions,
 }: PetFiltersProps) {
@@ -87,7 +79,9 @@ export default function PetFilters({
   }, [loadLocations]);
 
   function set<K extends keyof Filters>(key: K, value: Filters[K]) {
-    setDraft({ ...draft, [key]: value });
+    const next = { ...draft, [key]: value };
+    setDraft(next);
+    onChange(next);
   }
 
   function addLocation(raw: string) {
@@ -100,6 +94,7 @@ export default function PetFilters({
   }
 
   function toggleLocation(loc: string) {
+    setLocationInput("");
     const exists = draft.locations.some(
       (l) => l.toLowerCase() === loc.toLowerCase(),
     );
@@ -111,38 +106,58 @@ export default function PetFilters({
     );
   }
 
-  function toggleSpecies(key: SpeciesKey) {
-    set(
-      "species",
-      draft.species.includes(key)
-        ? draft.species.filter((s) => s !== key)
-        : [...draft.species, key],
+  function changeLocationInput(value: string) {
+    const currentLocations = draft.locations;
+    const enteredLocations = value
+      .split(",")
+      .map((location) => location.trim())
+      .filter(Boolean);
+    const onlyExistingLocations = enteredLocations.every((location) =>
+      currentLocations.some(
+        (current) => current.toLowerCase() === location.toLowerCase(),
+      ),
     );
+
+    if (currentLocations.length > 0 && (value.trim() === "" || onlyExistingLocations)) {
+      setLocationInput("");
+      set(
+        "locations",
+        enteredLocations.map(
+          (location) =>
+            currentLocations.find(
+              (current) => current.toLowerCase() === location.toLowerCase(),
+            ) ?? location,
+        ),
+      );
+      return;
+    }
+
+    if (currentLocations.length > 0) set("locations", []);
+    setLocationInput(value);
+  }
+
+  function clearAll() {
+    setLocationInput("");
+    onClear();
   }
 
   return (
-    <form
+    <div
       id={PET_FILTERS_ID}
-      className={`pet-filters${open ? " is-open" : ""}`}
+      className="pet-filters"
       aria-label="Filter and sort pets"
-      onSubmit={(e: FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        onApply();
-      }}
+      role="group"
     >
       <div className="pet-filters__head">
         <h2>
           <SlidersHorizontal size={18} aria-hidden="true" />
           Filters
         </h2>
-        <button
-          type="button"
-          className="pet-filters__close"
-          onClick={onClose}
-          aria-label="Close filters"
-        >
-          <X size={20} aria-hidden="true" />
-        </button>
+        {canClear && (
+          <Button type="button" variant="ghost" onClick={clearAll}>
+            Clear all
+          </Button>
+        )}
       </div>
 
       <div className="pet-filters__scroll">
@@ -193,83 +208,41 @@ export default function PetFilters({
           </div>
         </div>
 
-        <fieldset className="pet-filters__group pet-filters__fieldset">
-          <legend className="pet-filters__title">Species</legend>
-          {SPECIES.map((s) => {
-            const Icon = SPECIES_ICON[s.key];
-            return (
-              <label
-                className="pet-filters__check"
-                key={s.key}
-                data-species={s.key}
-              >
-                <input
-                  type="checkbox"
-                  checked={draft.species.includes(s.key)}
-                  onChange={() => toggleSpecies(s.key)}
-                />
-                <span className="pet-filters__check-icon">
-                  <Icon size={15} aria-hidden="true" />
-                </span>
-                {s.plural}
-              </label>
-            );
-          })}
-        </fieldset>
-
         <div className="pet-filters__group">
           <Typeahead
             variant="field"
             label="Location"
             placeholder="Type a town or district"
-            value={locationInput}
-            onChange={setLocationInput}
+            value={locationInput || draft.locations.join(", ")}
+            onChange={changeLocationInput}
             onPick={(s) => addLocation(s.label)}
             onSubmit={addLocation}
-            emptyText="No matching town. Press Enter to use it anyway."
+            emptyText={locationInput ? "No matching town. Press Enter to use it anyway." : null}
             loadSuggestions={(q) => onLoadSuggestions(q, ["location"])}
             icon={<MapPin size={16} aria-hidden="true" />}
           />
-          {draft.locations.length > 0 && (
-            <ul
-              className="pet-filters__loc-list"
-              aria-label="Selected locations"
-            >
-              {draft.locations.map((loc) => (
-                <li key={loc}>
-                  <button
-                    type="button"
-                    className="pet-filters__loc-chip"
-                    onClick={() => toggleLocation(loc)}
-                  >
-                    {loc}
-                    <X size={13} aria-label={`Remove ${loc}`} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
           <div
             className="pet-filters__popular"
             role="group"
             aria-label="Available pet locations"
           >
-            {availableLocations.map((loc) => {
-              const on = draft.locations.some(
-                (l) => l.toLowerCase() === loc.toLowerCase(),
-              );
-              return (
+            {availableLocations
+              .filter(
+                (loc) =>
+                  !draft.locations.some(
+                    (selected) => selected.toLowerCase() === loc.toLowerCase(),
+                  ),
+              )
+              .map((loc) => (
                 <button
                   type="button"
                   key={loc}
-                  className={on ? "is-on" : ""}
-                  aria-pressed={on}
+                  aria-pressed="false"
                   onClick={() => toggleLocation(loc)}
                 >
                   {loc}
                 </button>
-              );
-            })}
+              ))}
           </div>
           {locationsLoading && (
             <p className="pet-filters__hint" role="status">Loading available towns…</p>
@@ -384,10 +357,6 @@ export default function PetFilters({
               onChange={(e) => set("maxPrice", e.target.value)}
             />
           </div>
-          <p className="pet-filters__hint">
-            Only pets for sale have a price. Adoption pets are hidden when you
-            set one.
-          </p>
         </fieldset>
 
         {error && (
@@ -397,14 +366,6 @@ export default function PetFilters({
         )}
       </div>
 
-      <div className="pet-filters__actions">
-        <Button type="submit">Apply filters</Button>
-        {canClear && (
-          <Button variant="ghost" onClick={onClear}>
-            Clear all
-          </Button>
-        )}
-      </div>
-    </form>
+    </div>
   );
 }

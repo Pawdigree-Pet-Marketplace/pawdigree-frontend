@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EMPTY_FILTERS, type PetFilters as Filters, type Suggestion, type SuggestionKind } from "../../data/pets";
@@ -20,11 +20,13 @@ function Harness({ loadSuggestions = async () => [] as Suggestion[] }: {
       setDraft={setDraft}
       sort="newest"
       onSort={() => undefined}
-      onApply={() => setApplied(draft.locations)}
-      onClear={() => setDraft({ ...EMPTY_FILTERS, locations: [] })}
-      onClose={() => undefined}
+      onChange={(next) => setApplied(next.locations)}
+      onClear={() => {
+        const next = { ...EMPTY_FILTERS, locations: [] };
+        setDraft(next);
+        setApplied([]);
+      }}
       error=""
-      open
       canClear={draft.locations.length > 0}
       onLoadSuggestions={loadSuggestions}
     />
@@ -76,7 +78,7 @@ describe("PetFilters public locations", () => {
     expect(fetchPetLocations).toHaveBeenCalledTimes(2);
   });
 
-  it("selects multiple towns, removes a selection, and applies the remaining location", async () => {
+  it("shows selected towns in the Location field and applies removal immediately", async () => {
     const user = userEvent.setup();
     render(<Harness />);
     const locations = screen.getByRole("group", { name: "Available pet locations" });
@@ -84,13 +86,14 @@ describe("PetFilters public locations", () => {
 
     await user.click(within(locations).getByRole("button", { name: "Kampala" }));
     await user.click(within(locations).getByRole("button", { name: "Entebbe" }));
-    expect(within(locations).getByRole("button", { name: "Kampala" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(locations).getByRole("button", { name: "Entebbe" })).toHaveAttribute("aria-pressed", "true");
+    const locationField = screen.getByRole("combobox", { name: "Location" });
+    expect(locationField).toHaveValue("Kampala, Entebbe");
+    expect(screen.queryByRole("list", { name: "Selected locations" })).not.toBeInTheDocument();
+    expect(within(locations).queryByRole("button", { name: "Kampala" })).not.toBeInTheDocument();
 
-    const selected = screen.getByRole("list", { name: "Selected locations" });
-    await user.click(within(selected).getByRole("button", { name: /Remove Kampala/i }));
-    await user.click(screen.getByRole("button", { name: "Apply filters" }));
+    fireEvent.change(locationField, { target: { value: "Entebbe" } });
     expect(screen.getByLabelText("Applied locations")).toHaveTextContent("Entebbe");
+    expect(screen.queryByRole("button", { name: "Apply filters" })).not.toBeInTheDocument();
   });
 
   it("uses backend suggestions in the location typeahead", async () => {
@@ -101,7 +104,8 @@ describe("PetFilters public locations", () => {
     await user.type(input, "Mba");
 
     await user.click(await screen.findByRole("option", { name: /Mbarara/ }));
-    expect(screen.getByRole("list", { name: "Selected locations" })).toHaveTextContent("Mbarara");
+    expect(screen.getByRole("combobox", { name: "Location" })).toHaveValue("Mbarara");
+    expect(screen.queryByRole("list", { name: "Selected locations" })).not.toBeInTheDocument();
     expect(loadSuggestions).toHaveBeenCalledWith("Mba", ["location"]);
   });
 });
