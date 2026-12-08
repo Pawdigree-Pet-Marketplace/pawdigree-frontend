@@ -66,8 +66,7 @@ describe("VendorBusinessDashboardPage", () => {
   it("shows only pending bookings for service businesses", async () => {
     renderBusinessDashboard("SERVICE_PROVIDER");
     expect(await screen.findByText("Pending Bookings")).toBeInTheDocument();
-    expect(await screen.findByText("3", { selector: "strong" }))
-      .toBeInTheDocument();
+    expect(await screen.findByText("3", { selector: "strong" })).toBeInTheDocument();
     expect(screen.queryByText("Services")).not.toBeInTheDocument();
     expect(screen.queryByText("Orders")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "RECENT BOOKINGS" })).toBeInTheDocument();
