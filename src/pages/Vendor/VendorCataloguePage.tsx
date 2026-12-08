@@ -13,6 +13,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import API_BASE_URL from "../../services/api";
+import { useFeedback } from "../../components/feedback";
 import { vendorAuthenticatedFetch } from "../../services/vendorAuthenticatedFetch";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
@@ -95,6 +96,7 @@ function listingStatus(pet: Pet) {
 
 export default function VendorCataloguePage() {
   const activeBusiness = useVendorBusiness();
+  const feedback = useFeedback();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const salesOnly = searchParams.get("type") === "SALE";
@@ -102,11 +104,6 @@ export default function VendorCataloguePage() {
   const [pets, setPets] = useState<Pet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [actionError, setActionError] = useState("");
-  const [selectedPet, setSelectedPet] = useState<Pet | null>(null);
-  const [pendingAction, setPendingAction] =
-    useState<ListingAction | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [cardPhotoIndexes, setCardPhotoIndexes] = useState<Record<number, number>>({});
   const cardTouchStartX = useRef<number | null>(null);
@@ -167,37 +164,19 @@ export default function VendorCataloguePage() {
   }, [loadPets]);
 
   function openConfirmation(pet: Pet, action: ListingAction) {
-    setSelectedPet(pet);
-    setPendingAction(action);
-    setActionError("");
     setSuccessMessage("");
-  }
-
-  function closeConfirmation() {
-    if (isSubmitting) return;
-
-    setSelectedPet(null);
-    setPendingAction(null);
-    setActionError("");
-  }
-
-  async function confirmAction() {
-    if (!selectedPet || !pendingAction || isSubmitting) return;
-
-    const token = getToken();
-
-    if (!token) {
-      setActionError("Your session has expired. Please log in again.");
-      return;
-    }
-
-    const petId = selectedPet.pet_id;
-
-    setIsSubmitting(true);
-    setActionError("");
-    setSuccessMessage("");
-
-    try {
+    void feedback.confirm({
+      title: action === "deactivate" ? "Deactivate listing?" : "Confirm action",
+      description: action === "deactivate"
+        ? `Are you sure you want to deactivate ${pet.name}? Customers will no longer see it as available, and you can keep the listing in your catalogue.`
+        : "Continue with this action?",
+      confirmLabel: action === "deactivate" ? "Yes, deactivate" : "Confirm",
+      cancelLabel: "Cancel",
+      destructive: true,
+      onConfirm: async () => {
+        const token = getToken();
+        if (!token) throw new Error("Your session has expired. Please log in again.");
+        const petId = pet.pet_id;
       const response = await vendorAuthenticatedFetch(
         `${API_BASE_URL}/api/pets/${petId}/${activeBusiness ? `?business_id=${encodeURIComponent(String(activeBusiness.id))}` : ""}`,
         { method: "DELETE" },
@@ -219,19 +198,9 @@ export default function VendorCataloguePage() {
           pet.pet_id === petId ? { ...pet, is_active: false } : pet,
         ),
       );
-      setSuccessMessage(`${selectedPet.name} was deactivated successfully.`);
-
-      setSelectedPet(null);
-      setPendingAction(null);
-    } catch (err) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again.",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
+        setSuccessMessage(`${pet.name} was deactivated successfully.`);
+      },
+    });
   }
 
   return (
@@ -440,77 +409,6 @@ export default function VendorCataloguePage() {
           </div>
         )}
 
-        {selectedPet && pendingAction && (
-          <div
-            className="catalogue-dialog-backdrop"
-            onMouseDown={(event) => {
-              if (event.target === event.currentTarget) {
-                closeConfirmation();
-              }
-            }}
-          >
-            <section
-              className="catalogue-dialog"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="catalogue-dialog-title"
-              aria-describedby="catalogue-dialog-description"
-            >
-              <button
-                type="button"
-                className="catalogue-dialog-close"
-                aria-label="Close confirmation dialog"
-                disabled={isSubmitting}
-                onClick={closeConfirmation}
-              >
-                <X size={20} />
-              </button>
-
-              <div className="catalogue-dialog-icon"><Power size={25} /></div>
-
-              <h2 id="catalogue-dialog-title">Deactivate listing?</h2>
-
-              <p id="catalogue-dialog-description">
-                Are you sure you want to deactivate <strong>{selectedPet.name}</strong>?
-                Customers will no longer see it as available, and you can keep
-                the listing in your catalogue.
-              </p>
-
-              {actionError && (
-                <div className="catalogue-dialog-error" role="alert">
-                  {actionError}
-                </div>
-              )}
-
-              <div className="catalogue-dialog-actions">
-                <button
-                  type="button"
-                  className="catalogue-cancel-button"
-                  disabled={isSubmitting}
-                  onClick={closeConfirmation}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="button"
-                  className="catalogue-confirm-deactivate"
-                  disabled={isSubmitting}
-                  onClick={() => void confirmAction()}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <RefreshCw size={16} className="catalogue-spinner" />
-                      Processing...
-                    </>
-                  ) : (
-                    "Yes, deactivate"
-                  )}
-                </button>
-              </div>
-            </section>
-          </div>
-        )}
       </div>
     </VendorLayout>
   );

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import VendorEditServicePage from "./VendorEditServicePage";
+import { FeedbackProvider } from "../../components/feedback";
 import { vendorAuthenticatedFetch } from "../../services/vendorAuthenticatedFetch";
 
 vi.mock("../../services/api", () => ({ default: "http://api.test" }));
@@ -19,7 +20,7 @@ const service = {
 };
 const url = "http://api.test/api/services/7/";
 function json(body: unknown, status = 200) { return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } }); }
-function renderPage() { return render(<MemoryRouter initialEntries={["/vendor/services/7/edit"]}><Routes><Route path="/vendor/services/:serviceId/edit" element={<VendorEditServicePage />} /><Route path="/vendor/dashboard" element={<p>Dashboard page</p>} /></Routes></MemoryRouter>); }
+function renderPage() { return render(<MemoryRouter initialEntries={["/vendor/services/7/edit"]}><FeedbackProvider><Routes><Route path="/vendor/services/:serviceId/edit" element={<VendorEditServicePage />} /><Route path="/vendor/dashboard" element={<p>Dashboard page</p>} /></Routes></FeedbackProvider></MemoryRouter>); }
 function patchCalls() { return vi.mocked(vendorAuthenticatedFetch).mock.calls.filter(([, init]) => init?.method === "PATCH"); }
 async function loaded() { renderPage(); await screen.findByDisplayValue("Full grooming"); await waitFor(() => expect(screen.getByLabelText(/category/i)).toHaveValue("4")); }
 
@@ -81,8 +82,8 @@ describe("Vendor edit service page", () => {
   it("confirms before removing the service", async () => {
     await loaded();
     fireEvent.click(screen.getByRole("button", { name: "Remove service" }));
-    const dialog = screen.getByRole("alertdialog");
-    expect(within(dialog).getByText("Remove this service?")).toBeInTheDocument();
+    const dialog = screen.getByRole("alertdialog", { name: "Remove this service?" });
+    expect(dialog).toHaveTextContent("customers will no longer see it");
     expect(vi.mocked(vendorAuthenticatedFetch).mock.calls.some(([, init]) => init?.method === "DELETE")).toBe(false);
     fireEvent.click(within(dialog).getByRole("button", { name: "Keep service" }));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -94,5 +95,18 @@ describe("Vendor edit service page", () => {
     expect(screen.getByRole("alertdialog")).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("shows removal failures in the open confirmation and allows retry", async () => {
+    await loaded();
+    vi.mocked(vendorAuthenticatedFetch).mockResolvedValueOnce(json({ detail: "Service could not be removed." }, 500));
+    fireEvent.click(screen.getByRole("button", { name: "Remove service" }));
+    let dialog = screen.getByRole("alertdialog", { name: "Remove this service?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove service" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("detail: Service could not be removed.");
+    expect(screen.getByRole("alertdialog", { name: "Remove this service?" })).toBeInTheDocument();
+    dialog = screen.getByRole("alertdialog", { name: "Remove this service?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Remove service" }));
+    expect(await screen.findByText("Dashboard page")).toBeInTheDocument();
   });
 });

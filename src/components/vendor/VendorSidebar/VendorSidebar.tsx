@@ -20,8 +20,8 @@ import {
 import "./VendorSidebar.css";
 import lightModeLogo from "../../../assets/logos/lightmode-logo.svg";
 import iconLogo from "../../../assets/logos/icon-logo.svg";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { clearAuthSession } from "../../../services/auth/authStorage";
+import { Link, useLocation } from "react-router-dom";
+import { ConfirmLogout } from "../../layout/ConfirmLogout";
 import { useVendorBusiness } from "../../../services/vendorBusinessStore";
 import { vendorBusinessPath } from "../../../services/vendorBusinessRoutes";
 import { getUnreadNotificationCount } from "../../../services/notificationsApi";
@@ -136,19 +136,14 @@ export default function VendorSidebar({
   mainVendorDashboard = false,
 }: VendorSidebarProps) {
   const location = useLocation();
-  const navigate = useNavigate();
   const business = useVendorBusiness();
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const currentPath = providedPath ?? location.pathname;
   const centralPaths = ["/vendor/dashboard", "/vendor/business-profile", "/vendor/profile", "/vendor/notifications", "/vendor/messages", "/vendor/reviews"];
   const visibleNavigationGroups = mainVendorDashboard || centralPaths.includes(location.pathname)
     ? mainVendorNavigationGroups
     : navigationGroups;
-  function handleLogout() {
-    clearAuthSession();
-    navigate("/vendor/login", { replace: true });
-  }
-
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
@@ -364,12 +359,17 @@ const scopedPath: string = (() => {
         <button
           type="button"
           className="dashboard-logout"
-          onClick={handleLogout}
+          onClick={() => setLogoutOpen(true)}
         >
           <LogOut size={17} aria-hidden="true" />
           <span>Log out</span>
         </button>
       </div>
+      <ConfirmLogout
+        isOpen={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+        redirectTo="/vendor/login"
+      />
     </aside>
   );
 }

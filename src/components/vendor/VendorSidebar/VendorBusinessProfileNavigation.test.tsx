@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import VendorLayout from "../../../layouts/VendorLayout/VendorLayout";
@@ -7,8 +7,15 @@ import VendorSidebar from "./VendorSidebar";
 import VendorProfilePage from "../../../pages/Vendor/VendorProfilePage";
 import { VendorBusinessRoute } from "../../../services/vendorBusinessContext";
 import { vendorAuthenticatedFetch } from "../../../services/vendorAuthenticatedFetch";
+import { FeedbackProvider } from "../../feedback/FeedbackProvider";
+import { apiRequest } from "../../../services/api";
+import { clearAuthSession, getSessionToken } from "../../../services/auth/authStorage";
 
-vi.mock("../../../services/api", () => ({ default: "http://api.test" }));
+vi.mock("../../../services/api", () => ({ default: "http://api.test", apiRequest: vi.fn() }));
+vi.mock("../../../services/auth/authStorage", () => ({
+  clearAuthSession: vi.fn(),
+  getSessionToken: vi.fn(),
+}));
 vi.mock("../../../services/vendorAuthenticatedFetch", () => ({
   vendorAuthenticatedFetch: vi.fn(),
 }));
@@ -44,26 +51,29 @@ function renderWorkspace(initialPath: string, businessType: string) {
 
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route
-          path="/vendor/business/:businessId/profile"
-          element={
-            <VendorBusinessRoute>
-              <VendorProfilePage />
-            </VendorBusinessRoute>
-          }
-        />
-        <Route
-          path="/vendor/business/:businessId/*"
-          element={
-            <VendorBusinessRoute>
-              <VendorLayout title="Business workspace" description="Selected business workspace.">
-                <p>Business section</p>
-              </VendorLayout>
-            </VendorBusinessRoute>
-          }
-        />
-      </Routes>
+      <FeedbackProvider>
+        <Routes>
+          <Route
+            path="/vendor/business/:businessId/profile"
+            element={
+              <VendorBusinessRoute>
+                <VendorProfilePage />
+              </VendorBusinessRoute>
+            }
+          />
+          <Route
+            path="/vendor/business/:businessId/*"
+            element={
+              <VendorBusinessRoute>
+                <VendorLayout title="Business workspace" description="Selected business workspace.">
+                  <p>Business section</p>
+                </VendorLayout>
+              </VendorBusinessRoute>
+            }
+          />
+          <Route path="/vendor/login" element={<p>Vendor login page</p>} />
+        </Routes>
+      </FeedbackProvider>
     </MemoryRouter>,
   );
 }
@@ -181,7 +191,9 @@ describe("main vendor sidebar navigation", () => {
   it("shows only central vendor navigation on the unscoped vendor dashboard", () => {
     render(
       <MemoryRouter initialEntries={["/vendor/dashboard"]}>
-        <VendorSidebar />
+        <FeedbackProvider>
+          <VendorSidebar />
+        </FeedbackProvider>
       </MemoryRouter>,
     );
 
@@ -198,5 +210,43 @@ describe("main vendor sidebar navigation", () => {
       expect(screen.queryByRole("link", { name: removedItem })).not.toBeInTheDocument();
     }
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+  });
+
+  it("confirms vendor logout, keeps cancellation local, and navigates to vendor login after success", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getSessionToken).mockReturnValue("vendor-access-token");
+    vi.mocked(apiRequest).mockResolvedValue(undefined);
+    localStorage.setItem("refresh", "vendor-refresh-token");
+
+    render(
+      <MemoryRouter initialEntries={["/vendor/dashboard"]}>
+        <FeedbackProvider>
+          <VendorSidebar />
+          <Routes>
+            <Route path="/vendor/dashboard" element={<p>Vendor dashboard</p>} />
+            <Route path="/vendor/login" element={<p>Vendor login page</p>} />
+          </Routes>
+        </FeedbackProvider>
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    let dialog = screen.getByRole("alertdialog", { name: "Log out?" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(apiRequest).not.toHaveBeenCalled();
+    expect(screen.queryByText("Vendor login page")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Log out" }));
+    dialog = screen.getByRole("alertdialog", { name: "Log out?" });
+    await user.click(within(dialog).getByRole("button", { name: "Log out" }));
+
+    expect(await screen.findByText("Vendor login page")).toBeInTheDocument();
+    expect(apiRequest).toHaveBeenCalledWith("/auth/logout/", expect.objectContaining({
+      method: "POST",
+      headers: { Authorization: "Bearer vendor-access-token" },
+      body: JSON.stringify({ refresh: "vendor-refresh-token" }),
+    }));
+    expect(clearAuthSession).toHaveBeenCalledOnce();
   });
 });
