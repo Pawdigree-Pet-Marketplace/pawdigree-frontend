@@ -9,13 +9,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ShoppingCart,
-  CheckCircle,
-  X,
 } from "lucide-react";
 
 import BackButton from "../../components/BackButton/BackButton";
 import { DEFAULT_QUERY, type PublicPet } from "../../data/pets";
 import { useCart } from "../../context/CartContext";
+import { useFeedback } from "../../components/feedback";
 import { fetchPet, fetchPets } from "../../services/petsApi";
 import { fetchPublicBusinessById } from "../../services/publicBusinessesApi";
 import DetailComparisonButton from "../../components/comparison/DetailComparisonButton";
@@ -123,6 +122,7 @@ function Gallery({ photos, alt }: { photos: string[]; alt: string }) {
 export default function PetDetailsPage() {
   const { petId } = useParams<{ petId: string }>();
   const { addPetToCart } = useCart();
+  const feedback = useFeedback();
 
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [addingToCart, setAddingToCart] = useState(false);
@@ -137,7 +137,6 @@ export default function PetDetailsPage() {
     error: null,
   });
 
-  const [successMessage, setSuccessMessage] = useState("");
 
   const addedToCart = cartFeedback.petId === petId && cartFeedback.added;
 
@@ -192,7 +191,6 @@ export default function PetDetailsPage() {
   async function handleAddToCart() {
     if (!pet || addingToCart) return;
     setAddingToCart(true);
-    setSuccessMessage("");
     setCartFeedback({ petId: petId ?? "", added: false, error: null });
 
     try {
@@ -209,7 +207,7 @@ export default function PetDetailsPage() {
         error: null,
       });
 
-      setSuccessMessage(`${pet.name} added to cart successfully!`);
+      feedback.toast({ title: `${pet.name} added to cart`, variant: "success" });
     } catch (err) {
       setCartFeedback({
         petId: petId ?? "",
@@ -280,24 +278,6 @@ export default function PetDetailsPage() {
 
   return (
     <div className="pet-details-page">
-      {successMessage && (
-        <div
-          className="pd-cart-success-toast"
-          role="status"
-          aria-live="polite"
-        >
-          <CheckCircle size={21} aria-hidden="true" />
-          <span>{successMessage}</span>
-          <button
-            type="button"
-            onClick={() => setSuccessMessage("")}
-            aria-label="Dismiss notification"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      )}
-
       <div className="pd-back">
         <BackButton fallback="/explore-pets" label="Back to pets" />
       </div>

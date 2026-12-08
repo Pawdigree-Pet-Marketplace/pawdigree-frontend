@@ -8,8 +8,6 @@
   min-width: 0;
 }
 .vendor-workspace .vendor-edit-service-page *,
-.edit-service-dialog,
-.edit-service-dialog * { box-sizing: border-box; }
 
 /* ---------- Layout ---------- */
 .edit-service-form {
@@ -159,25 +157,6 @@
 .edit-service-cancel-button:disabled { opacity: .6; cursor: not-allowed; }
 .edit-service-spinner { animation: edit-service-spin 1s linear infinite; }
 
-/* ---------- Confirmation dialog ---------- */
-.edit-service-dialog-backdrop {
-  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
-  padding: 16px; background: rgb(44 48 47 / 55%); backdrop-filter: blur(3px);
-  animation: edit-service-fade 160ms ease both;
-}
-.edit-service-dialog {
-  width: min(100%, 420px); max-height: calc(100dvh - 32px); overflow-y: auto;
-  padding: 26px 24px 22px; border-radius: 22px; background: #FBFAF7; color: #2C302F;
-  font-family: "Inter", "Nunito", sans-serif;
-  box-shadow: 0 24px 60px rgb(44 48 47 / 28%);
-  animation: edit-service-pop 220ms cubic-bezier(.2, .75, .25, 1) both;
-}
-.edit-service-dialog-icon { display: grid; width: 46px; height: 46px; place-items: center; margin-bottom: 14px; border-radius: 15px; background: rgb(194 67 45 / 10%); color: #C2432D; }
-.edit-service-dialog h2 { margin: 0 0 8px; font-family: "Poppins", "Fredoka", sans-serif; font-size: 18px; font-weight: 700; }
-.edit-service-dialog p { margin: 0 0 18px; color: rgb(44 48 47 / 78%); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; }
-.edit-service-dialog .edit-service-message { margin-bottom: 16px; }
-.edit-service-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
-
 /* ---------- Empty / loading ---------- */
 .edit-service-empty-title { margin: 0 0 8px; font-family: "Poppins", "Fredoka", sans-serif; font-size: 18px; }
 .edit-service-empty-text { margin: 0 0 18px; color: rgb(44 48 47 / 66%); font-size: 13px; line-height: 1.7; white-space: pre-line; }
@@ -188,8 +167,6 @@
 @keyframes edit-service-arrive { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes edit-service-breathe { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-3deg); } }
 @keyframes edit-service-spin { to { transform: rotate(360deg); } }
-@keyframes edit-service-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes edit-service-pop { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes edit-service-shimmer { to { background-position: -200% 0; } }
 
 /* ---------- Responsive ---------- */
@@ -223,24 +200,10 @@
   .edit-service-danger-zone .edit-service-danger-button { width: 100%; min-height: 48px; }
   .edit-service-photo-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 }
-@media (max-width: 520px) {
-  /* Dialog becomes a bottom sheet with thumb-reachable full-width buttons. */
-  .edit-service-dialog-backdrop { place-items: end center; padding: 0; }
-  .edit-service-dialog {
-    width: 100%; max-height: 90dvh; padding: 24px 18px calc(18px + env(safe-area-inset-bottom, 0px));
-    border-radius: 22px 22px 0 0; animation-name: edit-service-sheet;
-  }
-  .edit-service-dialog-actions { flex-direction: column-reverse; }
-  .edit-service-dialog-actions > * { width: 100%; min-height: 48px; }
-}
-@keyframes edit-service-sheet { from { transform: translateY(100%); } to { transform: none; } }
-
 @media (prefers-reduced-motion: reduce) {
   .edit-service-details,
   .edit-service-side,
   .edit-service-icon,
-  .edit-service-dialog,
-  .edit-service-dialog-backdrop,
   .edit-service-skeleton { animation: none !important; }
   .edit-service-field input,
   .edit-service-field select,

@@ -3,6 +3,7 @@ import SkeletonRows from "../common/SkeletonRows";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { MessageSquare, Star } from "lucide-react";
+import { useFeedback } from "../feedback";
 
 import { getSessionRole } from "../../services/auth/authStorage";
 import {
@@ -78,6 +79,7 @@ export default function ReviewsSection({
   targetId,
 }: ReviewsSectionProps) {
   const location = useLocation();
+  const feedback = useFeedback();
 
   // Public reviews and rating summary.
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -99,7 +101,6 @@ export default function ReviewsSection({
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
   // Current number of words in the review comment.
   const commentWordCount = countWords(comment);
@@ -221,7 +222,6 @@ export default function ReviewsSection({
 
     setSubmitting(true);
     setFormError("");
-    setSuccessMessage("");
 
     try {
       const newReview = await submitReview({
@@ -257,7 +257,7 @@ export default function ReviewsSection({
 
       setRating(0);
       setComment("");
-      setSuccessMessage("Your review has been submitted successfully.");
+      feedback.toast({ title: "Review submitted", description: "Thank you for sharing your experience.", variant: "success" });
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -479,11 +479,6 @@ export default function ReviewsSection({
             </div>
           )}
 
-          {successMessage && (
-            <p className="review-form-success" role="status">
-              {successMessage}
-            </p>
-          )}
         </aside>
       </div>
     </section>

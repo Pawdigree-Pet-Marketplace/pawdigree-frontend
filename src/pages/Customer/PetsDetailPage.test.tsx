@@ -17,16 +17,19 @@ vi.mock("../../components/reviews/ReviewsSection", () => ({ default: () => null 
 import PetsDetailPage from "./PetsDetailPage";
 import { ComparisonProvider } from "../../context/ComparisonContext";
 import ComparisonTray from "../../components/comparison/ComparisonTray";
+import { FeedbackProvider } from "../../components/feedback";
 
 function renderPetPage() {
   return render(
     <MemoryRouter initialEntries={["/pets/42"]}>
+      <FeedbackProvider>
       <ComparisonProvider>
         <Routes>
           <Route path="/pets/:petId" element={<PetsDetailPage />} />
         </Routes>
         <ComparisonTray />
       </ComparisonProvider>
+      </FeedbackProvider>
     </MemoryRouter>,
   );
 }
@@ -129,8 +132,9 @@ describe("pet detail vendor links", () => {
     }
 
     fireEvent.click(cartButton);
-    expect(await screen.findByRole("button", { name: /added to cart/i }))
+    expect(await screen.findByRole("status", { name: "Milo added to cart" }))
       .toBeInTheDocument();
+    expect(cartButton).toHaveTextContent(/added to cart/i);
     expect(addPetToCartMock).toHaveBeenCalledWith({
       id: 42,
       name: "Milo",
