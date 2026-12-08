@@ -119,22 +119,7 @@ export function PetDetailsForm({
           )}
         </div>
 
-        <div className="service-pet-field">
-          <label htmlFor="pet-breed">
-            Breed <span className="service-pet-optional">(Optional)</span>
-          </label>
-          <input
-            id="pet-breed"
-            type="text"
-            maxLength={80}
-            autoComplete="off"
-            placeholder="e.g. Labrador, or Local breed"
-            value={pet.breed}
-            onChange={(event) => update({ breed: event.target.value })}
-          />
-        </div>
-
-        <div className="service-pet-field">
+        <div className="service-pet-field service-pet-field--wide">
           <label htmlFor="pet-age" className="is-required">
             Age
           </label>
