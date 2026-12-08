@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import App from "./App";
 import { saveAuthSession, type UserRole } from "./services/auth/authStorage";
 import { ComparisonProvider } from "./context/ComparisonContext";
+import { FeedbackProvider } from "./components/feedback/FeedbackProvider";
 
 const { customerFetchMock, vendorFetchMock } = vi.hoisted(() => ({
   customerFetchMock: vi.fn(),
@@ -172,11 +173,13 @@ async function renderApp(path: string, role?: UserRole) {
 
   const view = render(
     <MemoryRouter initialEntries={[path]}>
-      <ComparisonProvider>
-        <App />
-      </ComparisonProvider>
-      <LocationProbe />
-      <HistoryControls />
+      <FeedbackProvider>
+        <ComparisonProvider>
+          <App />
+        </ComparisonProvider>
+        <LocationProbe />
+        <HistoryControls />
+      </FeedbackProvider>
     </MemoryRouter>,
   );
   await new Promise((resolve) => setTimeout(resolve, 0));

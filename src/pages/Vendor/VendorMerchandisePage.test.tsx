@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render as testingRender, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import VendorMerchandisePage from "./VendorMerchandisePage";
+import { FeedbackProvider } from "../../components/feedback";
 import { getCategories, type Category } from "../../services/categoryService";
 import { getMerchandise } from "../../services/merchandiseApi";
 import { vendorAuthenticatedFetch } from "../../services/vendorAuthenticatedFetch";
@@ -10,6 +11,7 @@ import { VendorBusinessContext } from "../../services/vendorBusinessStore";
 import {
   createMerchandise,
   deleteMerchandiseImage,
+  deactivateMerchandise,
   updateMerchandise,
   uploadMerchandiseImage,
   type Merchandise,
@@ -39,6 +41,10 @@ vi.mock("../../layouts/VendorLayout/VendorLayout", () => ({
   default: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+function render(ui: ReactElement) {
+  return testingRender(<MemoryRouter><FeedbackProvider>{ui}</FeedbackProvider></MemoryRouter>);
+}
+
 describe("VendorMerchandisePage categories", () => {
   afterEach(() => {
     cleanup();
@@ -62,13 +68,7 @@ describe("VendorMerchandisePage categories", () => {
       business_type: "PRODUCT_SELLER",
     };
 
-    render(
-      <MemoryRouter>
-        <VendorBusinessContext.Provider value={{ business }}>
-          <VendorMerchandisePage />
-        </VendorBusinessContext.Provider>
-      </MemoryRouter>,
-    );
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
 
     await waitFor(() => expect(getCategories).toHaveBeenCalledWith("merchandise"));
     fireEvent.click(await screen.findByRole("button", { name: /add merchandise/i }));
@@ -81,6 +81,42 @@ describe("VendorMerchandisePage categories", () => {
     expect(screen.queryByRole("option", { name: "General" })).not.toBeInTheDocument();
   });
 
+  it("confirms product deactivation, skips on cancel, and deactivates when confirmed", async () => {
+    const product: Merchandise = {
+      id: 31,
+      business: "biz-1",
+      category: 1,
+      name: "Travel bowl",
+      description: "A folding bowl",
+      price: "5000.00",
+      stock_quantity: 2,
+      is_active: true,
+      approved: true,
+      rejection_reason: "",
+      images: [],
+    };
+    vi.mocked(vendorAuthenticatedFetch).mockResolvedValueOnce(
+      new Response(JSON.stringify([{ id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" }]), { status: 200 }),
+    );
+    vi.mocked(getMerchandise).mockResolvedValue([product]);
+    vi.mocked(deactivateMerchandise).mockResolvedValue(undefined);
+    const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Deactivate" }));
+    let dialog = screen.getByRole("alertdialog", { name: "Deactivate “Travel bowl”?" });
+    expect(dialog).toHaveTextContent("no longer be active or visible to customers");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(deactivateMerchandise).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+    dialog = screen.getByRole("alertdialog", { name: "Deactivate “Travel bowl”?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Deactivate product" }));
+    await waitFor(() => expect(deactivateMerchandise).toHaveBeenCalledWith(31, "biz-1"));
+    expect(await screen.findByText("Product deactivated successfully.")).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
   it("caps product description input at 300 words", async () => {
     vi.mocked(vendorAuthenticatedFetch).mockResolvedValueOnce(
       new Response(JSON.stringify([{ id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" }]), { status: 200 }),
@@ -90,7 +126,7 @@ describe("VendorMerchandisePage categories", () => {
       { id: 1, name: "Leashes", slug: "leashes", kind: "merchandise", is_active: true },
     ] as Category[]);
     const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
-    render(<MemoryRouter><VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider></MemoryRouter>);
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
     fireEvent.click(await screen.findByRole("button", { name: /add merchandise/i }));
     fireEvent.change(screen.getByLabelText("Product name *"), { target: { value: "Dog leash" } });
     fireEvent.change(screen.getByLabelText("Description"), { target: { value: Array(301).fill("word").join(" ") } });
@@ -111,7 +147,7 @@ describe("VendorMerchandisePage categories", () => {
       { id: 1, name: "Leashes", slug: "leashes", kind: "merchandise", is_active: true },
     ] as Category[]);
     const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
-    render(<MemoryRouter><VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider></MemoryRouter>);
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
 
     fireEvent.click(await screen.findByRole("button", { name: /add merchandise/i }));
     fireEvent.change(screen.getByLabelText("Product name *"), { target: { value: "Dog leash" } });
@@ -151,7 +187,7 @@ describe("VendorMerchandisePage categories", () => {
     Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:new-product") });
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
     const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
-    render(<MemoryRouter><VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider></MemoryRouter>);
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
 
     fireEvent.click(await screen.findByRole("button", { name: /add merchandise/i }));
     fireEvent.change(screen.getByLabelText("Product name *"), { target: { value: "Cat bed" } });
@@ -183,7 +219,7 @@ describe("VendorMerchandisePage categories", () => {
       { id: 1, name: "Leashes", slug: "leashes", kind: "merchandise", is_active: true },
     ] as Category[]);
     const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
-    render(<MemoryRouter><VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider></MemoryRouter>);
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
 
     fireEvent.click(await screen.findByRole("button", { name: /add merchandise/i }));
     const files = Array.from({ length: 6 }, (_, index) => new File(["image"], `photo-${index}.png`, { type: "image/png" }));
@@ -224,13 +260,19 @@ describe("VendorMerchandisePage categories", () => {
     Object.defineProperty(URL, "createObjectURL", { configurable: true, value: vi.fn(() => "blob:preview") });
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
     const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
-    render(<MemoryRouter><VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider></MemoryRouter>);
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(screen.getAllByRole("img", { name: "Existing leash" })).toHaveLength(2);
-    fireEvent.click(screen.getByRole("button", { name: "Preview saved photo: Existing leash" }));
-    expect(screen.getByRole("dialog", { name: "Product photo preview" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Close photo preview" }));
+    const savedPreviewButton = screen.getByRole("button", { name: "Preview saved photo: Existing leash" });
+    savedPreviewButton.focus();
+    fireEvent.click(savedPreviewButton);
+    const photoDialog = screen.getByRole("dialog", { name: "Product photo preview" });
+    expect(photoDialog).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Close photo preview" })).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Product photo preview" })).not.toBeInTheDocument();
+    expect(savedPreviewButton).toHaveFocus();
     const file = new File(["image"], "new.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText("Product photos", { selector: "input" }), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: "Preview selected photo 1" }));
@@ -266,7 +308,7 @@ describe("VendorMerchandisePage categories", () => {
     );
     vi.mocked(getMerchandise).mockResolvedValue([product]);
     const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
-    render(<MemoryRouter><VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider></MemoryRouter>);
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
 
     const secondPhotoButton = await screen.findByRole("button", { name: "Show photo 2 of 2" });
     expect(screen.getByRole("img", { name: "Bowl front" })).toHaveAttribute("src", "https://media.test/front.png");
@@ -298,7 +340,7 @@ describe("VendorMerchandisePage categories", () => {
     vi.mocked(updateMerchandise).mockResolvedValue(product);
     vi.mocked(deleteMerchandiseImage).mockResolvedValue(undefined);
     const business = { id: "biz-1", name: "Paw Supplies", business_type: "PRODUCT_SELLER" };
-    render(<MemoryRouter><VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider></MemoryRouter>);
+    render(<VendorBusinessContext.Provider value={{ business }}><VendorMerchandisePage /></VendorBusinessContext.Provider>);
 
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     fireEvent.click(screen.getByRole("button", { name: "Remove saved photo" }));

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { fetchProduct } from "../../services/publicMerchandiseApi";
 import { ComparisonProvider } from "../../context/ComparisonContext";
+import { FeedbackProvider } from "../../components/feedback";
 import ComparisonTray from "../../components/comparison/ComparisonTray";
 import ProductDetailsPage from "./ProductDetailsPage";
 
@@ -39,12 +40,14 @@ const product = {
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={["/merchandise/42"]}>
+      <FeedbackProvider>
       <ComparisonProvider>
         <Routes>
           <Route path="/merchandise/:productId" element={<ProductDetailsPage />} />
         </Routes>
         <ComparisonTray />
       </ComparisonProvider>
+      </FeedbackProvider>
     </MemoryRouter>,
   );
 }

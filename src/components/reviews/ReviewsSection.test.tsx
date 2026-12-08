@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import ReviewsSection from "./ReviewsSection";
+import { FeedbackProvider } from "../feedback";
 import { getSessionRole } from "../../services/auth/authStorage";
 import {
   checkReviewEligibility,
@@ -46,7 +47,9 @@ const mockReviewPage = {
 function renderReviews() {
   return render(
     <MemoryRouter>
+      <FeedbackProvider>
       <ReviewsSection kind="product" targetId={12} />
+      </FeedbackProvider>
     </MemoryRouter>,
   );
 }
@@ -184,16 +187,23 @@ describe("ReviewsSection", () => {
       });
     });
 
-    expect(
-      await screen.findByText(
-        "Your review has been submitted successfully.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("status", { name: "Review submitted" }))
+      .toHaveTextContent("Thank you for sharing your experience.");
 
     expect(
       screen.getByText(
         "You have already reviewed this item. Thank you for sharing your experience.",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("keeps review submission failures inline and does not show a success toast", async () => {
+    vi.mocked(submitReview).mockRejectedValueOnce(new Error("Review could not be saved."));
+    renderReviews();
+    fireEvent.click(await screen.findByRole("button", { name: "Rate 5 stars" }));
+    fireEvent.click(screen.getByRole("button", { name: "Submit review" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Review could not be saved.");
+    expect(screen.queryByRole("status", { name: "Review submitted" })).not.toBeInTheDocument();
   });
 });

@@ -5,9 +5,11 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import MyBookingsPage from "./MyBookingsPage";
+import { FeedbackProvider } from "../../components/feedback";
 import {
   fetchCustomerBookings,
   fetchServiceAvailableTimes,
@@ -39,7 +41,7 @@ const mockBooking: BookingResponse = {
 const renderPage = () =>
   render(
     <MemoryRouter>
-      <MyBookingsPage />
+      <FeedbackProvider><MyBookingsPage /></FeedbackProvider>
     </MemoryRouter>,
   );
 
@@ -174,12 +176,11 @@ describe("MyBookingsPage", () => {
       screen.getByRole("button", { name: /cancel booking/i }),
     );
 
-    expect(
-      screen.getByRole("dialog", { name: /cancel booking/i }),
-    ).toBeInTheDocument();
+    const dialog = screen.getByRole("alertdialog", { name: /cancel booking/i });
+    expect(dialog).toHaveTextContent("release the appointment time");
 
     fireEvent.click(
-      screen.getByRole("button", { name: /confirm cancellation/i }),
+      within(dialog).getByRole("button", { name: /confirm cancellation/i }),
     );
 
     expect(cancelCustomerBooking).toHaveBeenCalledWith(123);
@@ -195,6 +196,22 @@ describe("MyBookingsPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("cancels without calling the API and keeps cancellation failures in the confirmation", async () => {
+    renderPage();
+    await screen.findByText("Pet Grooming");
+    fireEvent.click(screen.getByRole("button", { name: /cancel booking/i }));
+    let dialog = screen.getByRole("alertdialog", { name: /cancel booking/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Go back" }));
+    expect(cancelCustomerBooking).not.toHaveBeenCalled();
+
+    vi.mocked(cancelCustomerBooking).mockRejectedValueOnce(new Error("Cancellation failed."));
+    fireEvent.click(screen.getByRole("button", { name: /cancel booking/i }));
+    dialog = screen.getByRole("alertdialog", { name: /cancel booking/i });
+    fireEvent.click(within(dialog).getByRole("button", { name: /confirm cancellation/i }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Cancellation failed.");
+    expect(screen.getByRole("alertdialog", { name: /cancel booking/i })).toBeInTheDocument();
+  });
+
   it("allows a customer to reschedule a booking", async () => {
     renderPage();
 
@@ -207,6 +224,7 @@ describe("MyBookingsPage", () => {
     expect(
       await screen.findByRole("dialog", { name: /reschedule booking/i }),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText("New appointment date")).toHaveFocus();
 
     const dateInput = screen.getByLabelText("New appointment date");
 
@@ -251,6 +269,18 @@ describe("MyBookingsPage", () => {
     ).toBeInTheDocument();
 
     expect(screen.getByText("Pending")).toBeInTheDocument();
+  });
+
+  it("closes the reschedule dialog with Escape and restores focus", async () => {
+    renderPage();
+    await screen.findByText("Pet Grooming");
+    const rescheduleButton = screen.getByRole("button", { name: /reschedule/i });
+    rescheduleButton.focus();
+    fireEvent.click(rescheduleButton);
+    expect(await screen.findByRole("dialog", { name: /reschedule booking/i })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: /reschedule booking/i })).not.toBeInTheDocument();
+    expect(rescheduleButton).toHaveFocus();
   });
 
   it("does not show management actions for completed bookings", async () => {

@@ -25,6 +25,7 @@ import {
 import { getSessionRole } from "../../services/auth/authStorage";
 import { ComparisonProvider } from "../../context/ComparisonContext";
 import ComparisonTray from "../../components/comparison/ComparisonTray";
+import { FeedbackProvider } from "../../components/feedback";
 
 import ServiceDetailsPage from "./ServiceDetailsPage";
 
@@ -136,6 +137,7 @@ function LoginLocationProbe() {
 function renderPage(initialEntry = "/services/12") {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
+      <FeedbackProvider>
       <ComparisonProvider>
         <Routes>
           <Route path="/services/:serviceId" element={<ServiceDetailsPage />} />
@@ -144,6 +146,7 @@ function renderPage(initialEntry = "/services/12") {
         </Routes>
         <ComparisonTray />
       </ComparisonProvider>
+      </FeedbackProvider>
     </MemoryRouter>,
   );
 }

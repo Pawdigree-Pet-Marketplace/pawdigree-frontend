@@ -1,7 +1,8 @@
 
-import { ShoppingCart, Check, CheckCircle, X } from "lucide-react";
+import { ShoppingCart, Check } from "lucide-react";
 import { useState } from "react";
 import { useCart, type CartProduct } from "../../context/CartContext";
+import { useFeedback } from "../feedback";
 import "./AddToCartButton.css";
 
 type AddToCartButtonProps = {
@@ -14,11 +15,11 @@ export default function AddToCartButton({
   disabled = false,
 }: AddToCartButtonProps) {
   const { addToCart } = useCart();
+  const feedback = useFeedback();
 
   const [added, setAdded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState("");
 
   async function handleAddToCart() {
     if (disabled || loading) return;
@@ -26,13 +27,12 @@ export default function AddToCartButton({
     setLoading(true);
     setAdded(false);
     setError(null);
-    setSuccessMessage("");
 
     try {
       await addToCart(product);
 
       setAdded(true);
-      setSuccessMessage(`${product.name} added to cart successfully!`);
+      feedback.toast({ title: `${product.name} added to cart`, variant: "success" });
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Could not add this product.",
@@ -44,24 +44,6 @@ export default function AddToCartButton({
 
   return (
     <div>
-      {successMessage && (
-        <div
-          className="add-to-cart-success-toast"
-          role="status"
-          aria-live="polite"
-        >
-          <CheckCircle size={21} aria-hidden="true" />
-          <span>{successMessage}</span>
-          <button
-            type="button"
-            onClick={() => setSuccessMessage("")}
-            aria-label="Dismiss notification"
-          >
-            <X size={18} />
-          </button>
-        </div>
-      )}
-
       <button
         type="button"
         className={`add-to-cart-button ${added ? "added" : ""}`}

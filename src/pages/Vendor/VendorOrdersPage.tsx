@@ -1,6 +1,7 @@
 import SkeletonRows from "../../components/common/SkeletonRows";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useFeedback } from "../../components/feedback";
 import {
   AlertCircle,
   CheckCircle2,
@@ -24,6 +25,61 @@ import {
   type VendorBookingDecision,
 } from "../../services/bookings/vendorBookingApi";
 import "./VendorOrdersPage.css";
+
+function BookingDeclineForm({ onSubmit }: { onSubmit: (reason: string) => Promise<void> }) {
+  const feedback = useFeedback();
+  const [reason, setReason] = useState("");
+  const [validationError, setValidationError] = useState("");
+  const [submitError, setSubmitError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submitLock = useRef(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitLock.current) return;
+    const trimmedReason = reason.trim();
+    if (!trimmedReason) {
+      setValidationError("Enter a reason before declining this booking.");
+      return;
+    }
+
+    submitLock.current = true;
+    setSubmitting(true);
+    setValidationError("");
+    setSubmitError("");
+    feedback.setModalBusy(true);
+    try {
+      await onSubmit(trimmedReason);
+      feedback.setModalBusy(false);
+      feedback.closeModal();
+    } catch (error) {
+      setSubmitError(error instanceof Error ? error.message : "The booking could not be declined. Please try again.");
+    } finally {
+      submitLock.current = false;
+      setSubmitting(false);
+      feedback.setModalBusy(false);
+    }
+  }
+
+  return <form className="vendor-booking-decline-form" noValidate onSubmit={(event) => void handleSubmit(event)}>
+    <label htmlFor="booking-decline-reason">Reason for declining</label>
+    <textarea
+      id="booking-decline-reason"
+      value={reason}
+      onChange={(event) => { setReason(event.currentTarget.value); setValidationError(""); }}
+      aria-invalid={Boolean(validationError)}
+      aria-describedby={validationError ? "booking-decline-reason-error" : undefined}
+      rows={4}
+      required
+    />
+    {validationError && <p id="booking-decline-reason-error" className="orders-error" role="alert">{validationError}</p>}
+    {submitError && <p className="orders-error" role="alert">{submitError}</p>}
+    <div className="vendor-booking-decline-actions">
+      <button type="button" className="orders-refresh-button" disabled={submitting} onClick={() => feedback.closeModal()}>Cancel</button>
+      <button type="submit" className="order-cancel-action" disabled={submitting}>{submitting ? "Declining…" : "Decline booking"}</button>
+    </div>
+  </form>;
+}
 
 const filters: VendorOrderFilter[] = [
   "ALL",
@@ -65,6 +121,7 @@ function nextAction(status: VendorOrderStatus) {
 }
 
 export default function VendorOrdersPage() {
+  const feedback = useFeedback();
   const activeBusiness = useVendorBusiness();
   const { businesses, loading: businessesLoading, error: businessesError } = useVendorBusinesses();
   const [orders, setOrders] = useState<VendorOrder[]>([]);
@@ -72,7 +129,7 @@ export default function VendorOrdersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [updatingId, setUpdatingId] = useState<number | null>(null);
-  const [notice, setNotice] = useState("");
+  
   const [bookings, setBookings] = useState<VendorBooking[]>([]);
   const [bookingsLoading, setBookingsLoading] = useState(false);
   const [bookingsError, setBookingsError] = useState("");
@@ -155,45 +212,49 @@ export default function VendorOrdersPage() {
     order: VendorOrder,
     status: VendorOrderStatus,
   ) {
-    const action = status === "CANCELLED" ? "cancel this order" : "update this order";
+    const updateOrder = async () => {
+      setUpdatingId(order.id);
+      setError("");
 
-    if (!window.confirm(`Are you sure you want to ${action}?`)) return;
+      try {
+        const updatedOrder = await updateVendorOrderStatus(order.id, status);
+        setOrders((current) => current.map((item) => item.id === order.id ? updatedOrder : item));
+        feedback.toast({ title: "Order updated", description: `Order #${order.order_id} is now ${status.replace("_", " ").toLowerCase()}.`, variant: "success" });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "The order could not be updated.");
+      } finally {
+        setUpdatingId(null);
+      }
+    };
 
-    setUpdatingId(order.id);
-    setError("");
-    setNotice("");
-
-    try {
-      const updatedOrder = await updateVendorOrderStatus(order.id, status);
-
-      setOrders((current) =>
-        current.map((item) =>
-          item.id === order.id ? updatedOrder : item,
-        ),
-      );
-
-      setNotice(`Order #${order.order_id} updated to ${status}.`);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "The order could not be updated.",
-      );
-    } finally {
-      setUpdatingId(null);
+    if (status === "CANCELLED") {
+      await feedback.confirm({
+        title: "Cancel this order?",
+        description: `Are you sure you want to cancel order #${order.order_id}? This action may not be reversible.`,
+        confirmLabel: "Cancel order",
+        destructive: true,
+        onConfirm: updateOrder,
+      });
+      return;
     }
+
+    await updateOrder();
   }
 
   async function handleBookingDecision(booking: VendorBooking, status: VendorBookingDecision) {
-    let decisionReason: string | undefined;
     if (status === "declined") {
-      const entered = window.prompt("Why are you declining this booking?");
-      if (entered === null) return;
-      decisionReason = entered.trim();
-      if (!decisionReason) {
-        setBookingsError("Enter a reason before declining this booking.");
-        return;
-      }
+      feedback.openModal({
+        title: "Decline this booking?",
+        description: `Let ${booking.customer_name || `Customer #${booking.customer_id}`} know why you cannot accept this booking.`,
+        content: <BookingDeclineForm onSubmit={(reason) => updateBookingDecision(booking, status, reason)} />,
+      });
+      return;
     }
 
+    await updateBookingDecision(booking, status);
+  }
+
+  async function updateBookingDecision(booking: VendorBooking, status: VendorBookingDecision, decisionReason?: string) {
     setUpdatingBookingId(booking.booking_id);
     setBookingsError("");
     setBookingNotice("");
@@ -202,7 +263,9 @@ export default function VendorOrdersPage() {
       setBookings((current) => current.map((item) => item.booking_id === booking.booking_id ? updated : item));
       setBookingNotice(`Booking #${booking.booking_id} ${status}.`);
     } catch (err) {
-      setBookingsError(err instanceof Error ? err.message : "The booking could not be updated.");
+      const message = err instanceof Error ? err.message : "The booking could not be updated.";
+      if (status === "declined") throw new Error(message, { cause: err });
+      setBookingsError(message);
     } finally {
       setUpdatingBookingId(null);
     }
@@ -308,13 +371,6 @@ export default function VendorOrdersPage() {
             </button>
           ))}
         </div>
-
-        {notice && (
-          <div className="orders-notice" role="status">
-            <CheckCircle2 size={17} />
-            {notice}
-          </div>
-        )}
 
         {error && (
           <div className="orders-error" role="alert">
