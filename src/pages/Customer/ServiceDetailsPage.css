@@ -1452,10 +1452,26 @@
   border-color: #e59a86;
 }
 
+/* Age takes the whole row, so the number is easy to see and type. */
+.service-pet-field--wide {
+  grid-column: 1 / -1;
+}
+
 .service-pet-age {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 118px;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 160px);
+  gap: 8px;
+}
+
+.service-pet-age input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.service-pet-age input[type="number"]::-webkit-outer-spin-button,
+.service-pet-age input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
 }
 
 .service-pet-symptoms {
