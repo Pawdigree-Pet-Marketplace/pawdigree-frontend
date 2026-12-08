@@ -302,17 +302,6 @@ export default function PetDetailsPage() {
         <BackButton fallback="/explore-pets" label="Back to pets" />
       </div>
 
-      <div className="pd-breadcrumb">
-        <Link to="/">Home</Link>
-        <span>/</span>
-        <Link to="/explore-pets">Browse Pets</Link>
-        <span>/</span>
-        <strong>
-          {pet.name}
-          {pet.breed ? ` — ${pet.breed}` : ""}
-        </strong>
-      </div>
-
       <main className="pd-main">
         <div className="pd-detail-card">
           <section

@@ -11,7 +11,9 @@ import {
   ArrowLeft,
   CheckCircle,
   Clock3,
+  CreditCard,
   PawPrint,
+  Smartphone,
   XCircle,
 } from "lucide-react";
 
@@ -21,14 +23,22 @@ import {
   getPaymentMethods,
   getPaymentStatus,
   simulateSandboxPayment,
+  startPayment,
+  PaymentApiError,
   type Payment,
+  type PaymentMethod,
   type PaymentMethodsResponse,
-  type SandboxPaymentResult,
 } from "../../services/payments/paymentApi";
 import "./SandboxPaymentPage.css";
 
 const PAYMENT_STATUS_INTERVAL_MS = 5000;
 const MAX_PENDING_POLLS = 12;
+
+const SUPPORTED_PAYMENT_METHOD_CODES = new Set([
+  "airtel_money",
+  "mtn_momo",
+  "card",
+]);
 
 function formatAmount(amount: string, currency: string) {
   const value = Number(amount);
@@ -104,6 +114,9 @@ export default function SandboxPaymentPage() {
   const [statusError, setStatusError] = useState("");
   const [simulationError, setSimulationError] = useState("");
   const [simulationInProgress, setSimulationInProgress] = useState(false);
+  const [paymentStarting, setPaymentStarting] = useState(false);
+  const [paymentStartError, setPaymentStartError] = useState("");
+  const paymentStartingRef = useRef(false);
   const simulationInProgressRef = useRef(false);
   const paidHandled = useRef(false);
 
@@ -221,7 +234,68 @@ export default function SandboxPaymentPage() {
     refreshCart,
   ]);
 
-  async function handleSandboxSimulation(result: SandboxPaymentResult) {
+  async function handlePaymentStart(method: PaymentMethod) {
+    if (
+      !validOrderId ||
+      !method.available ||
+      paymentStartingRef.current
+    ) {
+      return;
+    }
+
+    paymentStartingRef.current = true;
+    setPaymentStarting(true);
+    setPaymentStartError("");
+
+    try {
+      const result = await startPayment(orderId, method.code);
+      if (result.order !== orderId) {
+        throw new Error(
+          "The payment returned by the backend does not match this order.",
+        );
+      }
+      if (!result.payment_url.trim()) {
+        throw new Error("The backend did not return a payment URL.");
+      }
+
+      let paymentUrl: URL;
+      try {
+        paymentUrl = new URL(result.payment_url, window.location.origin);
+      } catch {
+        throw new Error("The backend returned an invalid payment URL.");
+      }
+      if (paymentUrl.protocol !== "http:" && paymentUrl.protocol !== "https:") {
+        throw new Error("The backend returned an unsupported payment URL.");
+      }
+
+      if (!result.gateway_reference.trim()) {
+        throw new Error("The backend did not return a payment reference.");
+      }
+
+      if (paymentUrl.origin === window.location.origin) {
+        navigate(`${paymentUrl.pathname}${paymentUrl.search}${paymentUrl.hash}`);
+      } else {
+        window.location.assign(paymentUrl.toString());
+      }
+    } catch (paymentLoadError) {
+      if (paymentLoadError instanceof PaymentApiError) {
+        setPaymentStartError(
+          `Payment request failed (HTTP ${paymentLoadError.status}${paymentLoadError.code ? `, ${paymentLoadError.code}` : ""}): ${paymentLoadError.message}`,
+        );
+      } else {
+        setPaymentStartError(
+          paymentLoadError instanceof Error
+            ? paymentLoadError.message
+            : "Unable to start this payment.",
+        );
+      }
+    } finally {
+      paymentStartingRef.current = false;
+      setPaymentStarting(false);
+    }
+  }
+
+  async function handleSandboxSimulation() {
     const reference = payment?.gateway_reference.trim();
     if (
       !isSandboxPage ||
@@ -238,7 +312,7 @@ export default function SandboxPaymentPage() {
     setSimulationError("");
 
     try {
-      const simulated = await simulateSandboxPayment(reference, result);
+      const simulated = await simulateSandboxPayment(reference, "success");
       if (simulated.order !== orderId) {
         throw new Error(
           "The simulated payment returned by the backend does not match this order.",
@@ -274,9 +348,11 @@ export default function SandboxPaymentPage() {
     }
   }
 
-  const pesapalAvailable =
-    paymentMethods?.methods.includes("pesapal") ?? false;
   const currentPayment = payment?.order === orderId ? payment : null;
+  const paymentOptions: PaymentMethod[] =
+    paymentMethods?.methods.filter((method) =>
+      SUPPORTED_PAYMENT_METHOD_CODES.has(method.code),
+    ) ?? [];
   const status = currentPayment ? getStatusMessage(currentPayment) : null;
   const isPaid = currentPayment?.status === "PAID";
   const isPending =
@@ -295,7 +371,7 @@ export default function SandboxPaymentPage() {
             </h1>
             <p>
               {isPaymentOptionsPage
-                ? "Complete your order using the secure Pesapal gateway."
+                ? "Choose how you would like to pay."
                 : "Payment confirmation is verified by Pawdigree's backend."}
             </p>
           </div>
@@ -317,23 +393,71 @@ export default function SandboxPaymentPage() {
                   {methodsError}
                 </p>
               )}
-              {!methodsLoading &&
-                !methodsError &&
-                !pesapalAvailable && (
-                  <p className="sandbox-payment-error" role="alert">
-                    Pesapal is not currently available for this order.
-                  </p>
-                )}
-              {!methodsLoading && !methodsError && pesapalAvailable && (
-                <div className="sandbox-payment-gateway">
-                  <span>Payment Gateway</span>
-                  <strong>Pesapal</strong>
-                  <p>
-                    Select Pesapal to continue. On Pesapal's secure page you
-                    can choose an available channel such as card or Mobile
-                    Money.
-                  </p>
-                </div>
+              {!methodsLoading && !methodsError && paymentMethods && (
+                <>
+                  <div
+                    className="sandbox-payment-methods"
+                    aria-label="Available payment methods"
+                  >
+                    {paymentOptions.map((method) => (
+                      <button
+                        key={method.code}
+                        type="button"
+                        className={[
+                          "sandbox-payment-method",
+                          !method.available
+                            ? "sandbox-payment-method--unavailable"
+                            : "sandbox-payment-method--available",
+                        ].filter(Boolean).join(" ")}
+                        disabled={
+                          paymentStarting || !validOrderId || !method.available
+                        }
+                        onClick={() => void handlePaymentStart(method)}
+                      >
+                        <span className="sandbox-payment-method-icon" aria-hidden="true">
+                          {method.code === "card" ? (
+                            <CreditCard size={28} />
+                          ) : method.code === "airtel_money" ? (
+                            <span className="sandbox-payment-brand sandbox-payment-brand--airtel">airtel</span>
+                          ) : method.code === "mtn_momo" ? (
+                            <span className="sandbox-payment-brand sandbox-payment-brand--mtn">MTN</span>
+                          ) : (
+                            <Smartphone size={28} />
+                          )}
+                        </span>
+                        <span className="sandbox-payment-method-copy">
+                          <strong>
+                            {method.code === "card" ? "Credit Card" : method.label}
+                          </strong>
+                          <span>
+                            {!method.available
+                              ? "Currently unavailable"
+                              : "Available"}
+                          </span>
+                        </span>
+                        <span
+                          className="sandbox-payment-method-status"
+                          aria-hidden="true"
+                        >
+                          {method.available ? "Choose" : "Coming soon"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  {paymentMethods.powered_by && (
+                    <p className="sandbox-payment-powered-by">
+                      Powered by {paymentMethods.powered_by}
+                    </p>
+                  )}
+
+                  {paymentStartError && (
+                    <p className="sandbox-payment-error" role="alert">
+                      {paymentStartError}
+                    </p>
+                  )}
+
+                </>
               )}
 
               <div className="sandbox-payment-option-actions">
@@ -344,23 +468,6 @@ export default function SandboxPaymentPage() {
                   <ArrowLeft size={17} aria-hidden="true" />
                   Back to My Orders
                 </Link>
-                <button
-                  type="button"
-                  className="sandbox-payment-success-button"
-                  disabled={
-                    methodsLoading ||
-                    Boolean(methodsError) ||
-                    !pesapalAvailable ||
-                    !validOrderId
-                  }
-                  onClick={() =>
-                    navigate(
-                      `/customer/order-confirmation/${orderId}`,
-                    )
-                  }
-                >
-                  Continue to Order Confirmation
-                </button>
               </div>
             </div>
           )}
@@ -465,21 +572,9 @@ export default function SandboxPaymentPage() {
                           type="button"
                           className="sandbox-payment-success-button"
                           disabled={simulationInProgress}
-                          onClick={() =>
-                            void handleSandboxSimulation("success")
-                          }
+                          onClick={() => void handleSandboxSimulation()}
                         >
                           Confirm Payment
-                        </button>
-                        <button
-                          type="button"
-                          className="sandbox-payment-failure-button"
-                          disabled={simulationInProgress}
-                          onClick={() =>
-                            void handleSandboxSimulation("failed")
-                          }
-                        >
-                          Simulate Failed Payment
                         </button>
                       </div>
                     )}

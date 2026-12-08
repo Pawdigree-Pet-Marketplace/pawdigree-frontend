@@ -10,6 +10,11 @@
 .product-detail-page h1,
 .product-detail-page h2 { font-family: var(--font-heading, Poppins, sans-serif); }
 
+/* The public navbar is fixed; offset anonymous detail content below it. */
+.top-navbar ~ .product-detail-page {
+  padding-top: calc(72px + clamp(18px, 3vw, 34px));
+}
+
 .product-detail-back {
   display: inline-flex;
   align-items: center;
@@ -150,6 +155,11 @@
   .product-detail-primary-actions .add-to-cart-button,
   .product-detail-primary-actions .detail-comparison-button,
   .product-detail-primary-actions .product-detail-add-button { height: 58px; min-height: 58px; padding-inline: 8px; font-size: 13px; }
+}
+@media (max-width: 768px) {
+  .top-navbar ~ .product-detail-page {
+    padding-top: calc(56px + clamp(18px, 3vw, 34px));
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .product-detail-loading span { animation: none; }

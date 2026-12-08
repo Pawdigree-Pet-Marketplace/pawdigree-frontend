@@ -7,6 +7,7 @@ import {
   simulateSandboxPayment,
   startPayment,
   type Payment,
+  PaymentApiError,
 } from "./paymentApi";
 
 vi.mock("../api", () => ({
@@ -48,13 +49,26 @@ afterEach(() => {
 });
 
 describe("payment API contract", () => {
-  it("loads available methods and currency from the backend", async () => {
+  it("loads object-based methods, attribution and currency from the backend", async () => {
     vi.mocked(customerAuthenticatedFetch).mockResolvedValue(
-      response({ methods: ["pesapal"], currency: "UGX" }),
+      response({
+        methods: [
+          { code: "airtel_money", label: "Airtel Money", available: false },
+          { code: "mtn_momo", label: "MTN Mobile Money", available: false },
+          { code: "card", label: "Card", available: false },
+        ],
+        powered_by: "Pesapal",
+        currency: "UGX",
+      }),
     );
 
     await expect(getPaymentMethods()).resolves.toEqual({
-      methods: ["pesapal"],
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: false },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: false },
+        { code: "card", label: "Card", available: false },
+      ],
+      powered_by: "Pesapal",
       currency: "UGX",
     });
     expect(customerAuthenticatedFetch).toHaveBeenCalledWith(
@@ -65,15 +79,51 @@ describe("payment API contract", () => {
   it("starts payment with the order ID and backend-supported method only", async () => {
     vi.mocked(customerAuthenticatedFetch).mockResolvedValue(response(payment));
 
-    await expect(startPayment(42, "pesapal")).resolves.toEqual(payment);
+    await expect(startPayment(42, "mtn_momo")).resolves.toEqual(payment);
     expect(customerAuthenticatedFetch).toHaveBeenCalledWith(
       "https://api.pawdigree.test/api/payments/start/",
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order_id: 42, method: "pesapal" }),
+        body: JSON.stringify({ order_id: 42, method: "mtn_momo" }),
       },
     );
+  });
+
+  it("preserves unavailable method detail and code", async () => {
+    vi.mocked(customerAuthenticatedFetch).mockResolvedValue(
+      response(
+        {
+          detail: "Airtel Money is currently unavailable. It will be available soon.",
+          code: "payment_method_unavailable",
+        },
+        503,
+      ),
+    );
+
+    try {
+      await startPayment(42, "airtel_money");
+      expect.fail("Payment start should reject");
+    } catch (error) {
+      expect(error).toBeInstanceOf(PaymentApiError);
+      expect(error).toMatchObject({
+        message: "Airtel Money is currently unavailable. It will be available soon.",
+        status: 503,
+        code: "payment_method_unavailable",
+      });
+    }
+  });
+
+  it("preserves unknown method API errors", async () => {
+    vi.mocked(customerAuthenticatedFetch).mockResolvedValue(
+      response({ detail: "Unknown payment method.", code: "unknown_method" }, 400),
+    );
+
+    await expect(startPayment(42, "unknown")).rejects.toMatchObject({
+      message: "Unknown payment method.",
+      status: 400,
+      code: "unknown_method",
+    });
   });
 
   it("loads status by the stable order ID", async () => {
@@ -113,7 +163,11 @@ describe("payment API contract", () => {
 
   it("rejects malformed payment and method responses", async () => {
     vi.mocked(customerAuthenticatedFetch)
-      .mockResolvedValueOnce(response({ methods: [42], currency: "UGX" }))
+      .mockResolvedValueOnce(response({
+        methods: ["pesapal"],
+        powered_by: "Pesapal",
+        currency: "UGX",
+      }))
       .mockResolvedValueOnce(response({ id: 99, status: "SUCCESS" }));
 
     await expect(getPaymentMethods()).rejects.toThrow(
