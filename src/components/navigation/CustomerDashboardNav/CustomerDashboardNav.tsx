@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   PawPrint,
   House,
@@ -40,6 +40,10 @@ const navigationItems = [
   { label: "Favourites", href: "/customer/favourites", Icon: Heart },
 ];
 
+// The sidebar is re-created by every page that renders it, so its scroll
+// position is remembered here and put back each time it appears.
+const navScroll = { top: 0 };
+
 export default function CustomerDashboardNav() {
   const { pathname, search } = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -54,6 +58,8 @@ export default function CustomerDashboardNav() {
   const isAdoption = search.includes("listing_type=ADOPTION");
 
   const isItemActive = (label: string) => {
+    const under = (base: string) =>
+      pathname === base || pathname.startsWith(base + "/");
     switch (label) {
       case "Overview":
         return pathname === "/customer/dashboard";
@@ -62,31 +68,72 @@ export default function CustomerDashboardNav() {
       case "Pet Catalogue":
         return pathname === "/pets" && !isAdoption;
       case "Pet Store":
-        return pathname.startsWith("/merchandise");
+        return under("/merchandise");
       case "Cart":
-        return pathname === "/customer/cart";
+        return (
+          under("/customer/cart") ||
+          pathname === "/customer/checkout" ||
+          pathname === "/customer/payment" ||
+          pathname === "/sandbox-pay"
+        );
       case "Orders":
-        return pathname === "/customer/orders";
+        return (
+          under("/customer/orders") ||
+          under("/customer/order-confirmation") ||
+          under("/customer/receipt") ||
+          under("/customer/tracking")
+        );
       case "My Bookings":
-        return pathname === "/customer/bookings";
+        return under("/customer/bookings");
       case "Pet Services":
-        return pathname.startsWith("/services");
+        return under("/services");
       case "Adoption":
-        return pathname === "/pets" && isAdoption;
+        return (
+          under("/customer/adoption") ||
+          under("/adoption-request") ||
+          (pathname === "/pets" && isAdoption)
+        );
       case "Notifications":
-        return pathname === "/customer/notifications";
+        return under("/customer/notifications");
       case "Favourites":
-        return pathname === "/customer/favourites" || pathname === "/favourites";
+        return (
+          pathname === "/customer/favourites" || pathname === "/favourites"
+        );
       default:
         return false;
     }
   };
 
+  const linksRef = useRef<HTMLElement>(null);
+  const restoredScroll = useRef(false);
+
+  // Keep the sidebar where the user left it, and make sure the selected item
+  // is visible inside the sidebar's own scroll area.
+  useLayoutEffect(() => {
+    const list = linksRef.current;
+    if (!list) return;
+    if (!restoredScroll.current) {
+      list.scrollTop = navScroll.top;
+      restoredScroll.current = true;
+    }
+    const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+    if (active) {
+      const box = list.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (item.top < box.top) list.scrollTop -= box.top - item.top + 8;
+      else if (item.bottom > box.bottom)
+        list.scrollTop += item.bottom - box.bottom + 8;
+    }
+    navScroll.top = list.scrollTop;
+  }, [pathname, search]);
+
   useEffect(() => {
     let cancelled = false;
     const refresh = () => {
       void getUnreadNotificationCount("customer")
-        .then((count) => { if (!cancelled) setUnreadNotifications(count.unread); })
+        .then((count) => {
+          if (!cancelled) setUnreadNotifications(count.unread);
+        })
         .catch(() => undefined);
     };
     const initialRefresh = window.setTimeout(refresh, 0);
@@ -143,6 +190,14 @@ export default function CustomerDashboardNav() {
 
   const renderLinks = (mobile = false) => (
     <nav
+      ref={mobile ? undefined : linksRef}
+      onScroll={
+        mobile
+          ? undefined
+          : (event) => {
+              navScroll.top = event.currentTarget.scrollTop;
+            }
+      }
       className={
         mobile
           ? "customer-dash-links customer-dash-links-mobile"
@@ -164,7 +219,10 @@ export default function CustomerDashboardNav() {
             <Icon size={19} strokeWidth={1.9} aria-hidden="true" />
             <span>{label}</span>
             {label === "Notifications" && unreadNotifications > 0 && (
-              <span className="customer-dash-notification-count" aria-label={`${unreadNotifications} unread`}>
+              <span
+                className="customer-dash-notification-count"
+                aria-label={`${unreadNotifications} unread`}
+              >
                 {unreadNotifications > 99 ? "99+" : unreadNotifications}
               </span>
             )}
