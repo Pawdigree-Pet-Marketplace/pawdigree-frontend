@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import SkeletonBlock from "./components/common/SkeletonBlock";
 import SkeletonText from "./components/common/SkeletonText";
+import ScrollToTop from "./components/common/ScrollToTop";
 import CustomerShell from "./layouts/CustomerShell/CustomerShell";
 const BusinessRegistrationForm = lazy(() => import("./components/BusinessRegistrationForm/BusinessRegistrationForm"));
 const ResetPasswordForm = lazy(() => import("./components/auth/ResetPasswordForm"));
@@ -88,6 +89,7 @@ function DraftBusinessRegistrationRoute() {
 function App() {
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
+      <ScrollToTop />
     <Routes>
       {/* Public frame: customer or vendor navigation, footer, and legal pages. */}
       <Route element={<PublicLayout />}>
