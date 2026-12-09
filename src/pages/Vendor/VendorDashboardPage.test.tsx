@@ -71,6 +71,18 @@ describe("VendorDashboardPage", () => {
     ) as never);
   });
 
+  it("shows draft status, business type, preview and continue editing actions", async () => {
+    const businessName = "Vanessa's Pet Care and Wellness Centre";
+    vendorBusinessState.businesses = [{ id: "draft-7", name: businessName, business_type: "SERVICE_PROVIDER", verification_status: "draft" }];
+    render();
+    expect(await screen.findByText(businessName)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: `Open dashboard for ${businessName}` })).toBeInTheDocument();
+    expect(screen.getByText("Service Provider")).toBeInTheDocument();
+    expect(screen.getByText("draft")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Preview draft" })).toHaveAttribute("href", "/vendor/business/draft-7/draft-preview");
+    expect(screen.getByRole("link", { name: "Continue editing" })).toHaveAttribute("href", "/vendor/business-registration/draft-7");
+  });
+
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
   it("greets the vendor and loads vendor-wide order, pet sale and booking activity", async () => {

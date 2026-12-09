@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import SkeletonBlock from "./components/common/SkeletonBlock";
 import SkeletonText from "./components/common/SkeletonText";
 import CustomerShell from "./layouts/CustomerShell/CustomerShell";
@@ -52,6 +52,7 @@ const VendorPetListingDetailsPage = lazy(() => import("./pages/Vendor/VendorPetL
 const DocumentUpload = lazy(() => import("./pages/Vendor/DocumentUpload"));
 const VendorAddServicePage = lazy(() => import("./pages/Vendor/VendorAddServicePage"));
 const VendorBusinessProfilePage = lazy(() => import("./pages/Vendor/VendorBusinessProfilePage"));
+const VendorBusinessDraftPreviewPage = lazy(() => import("./pages/Vendor/VendorBusinessDraftPreviewPage"));
 const VendorCategorySelector = lazy(() => import("./pages/Vendor/VendorCategorySelector"));
 const VendorAvailabilityPage = lazy(() => import("./pages/Vendor/VendorAvailabilityPage"));
 const VendorEditServicePage = lazy(() => import("./pages/Vendor/VendorEditServicePage"));
@@ -79,6 +80,10 @@ function RouteLoadingFallback() {
       </div>
     </main>
   );
+}
+function DraftBusinessRegistrationRoute() {
+  const { businessId = "" } = useParams();
+  return <BusinessRegistrationForm key={businessId} />;
 }
 function App() {
   return (
@@ -368,6 +373,26 @@ function App() {
         element={
           <ProtectedRoute role="VENDOR">
             <BusinessRegistrationForm />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/business-registration/:businessId"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorBusinessRoute>
+              <DraftBusinessRegistrationRoute />
+            </VendorBusinessRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/business/:businessId/draft-preview"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorBusinessRoute>
+              <VendorBusinessDraftPreviewPage />
+            </VendorBusinessRoute>
           </ProtectedRoute>
         }
       />

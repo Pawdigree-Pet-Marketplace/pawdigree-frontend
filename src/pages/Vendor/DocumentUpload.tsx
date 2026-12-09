@@ -6,6 +6,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
 import API_BASE_URL from "../../services/api";
+import { BusinessDocumentActions, type BusinessDocumentFile } from "../../components/vendor/BusinessDocumentActions";
 
 import "./DocumentUpload.css";
 
@@ -35,7 +36,7 @@ type ReviewStatus =
   | "changes_requested"
   | "superseded";
 
-type UploadedDocument = {
+type UploadedDocument = BusinessDocumentFile & {
   document_id: string;
   document_type: DocumentType;
   review_status: ReviewStatus;
@@ -44,6 +45,10 @@ type UploadedDocument = {
   reviewed_at: string | null;
   created_at: string;
   download_url: string | null;
+  original_filename?: string;
+  content_type?: string;
+  preview_url?: string | null;
+  can_replace?: boolean;
 };
 
 type DocumentDefinition = {
@@ -355,7 +360,7 @@ export default function DocumentUpload() {
     setNoticeType("");
   };
 
-  // Upload a new document or resubmit a document requiring corrections.
+  // Upload a new document or replace one the backend marks as replaceable.
   const uploadDocument = async (
     type: DocumentType,
     file: File,
@@ -369,8 +374,8 @@ export default function DocumentUpload() {
 
     let url: string;
 
-    if (existingDocument?.review_status === "changes_requested") {
-      // Resubmission endpoint expects only the replacement file.
+    if (existingDocument?.can_replace) {
+      // The existing replacement endpoint expects only the new file.
       url = `${API_ROOT}/documents/${existingDocument.document_id}/resubmit/`;
 
       formData.append("file", file);
@@ -404,8 +409,8 @@ export default function DocumentUpload() {
         const existing = getCurrentDocument(document.type);
         const selected = selectedFiles[document.type];
 
-        if (existing?.review_status === "changes_requested") {
-          return Boolean(selected && !selected.error);
+        if (existing?.can_replace && selected && !selected.error) {
+          if (existing.review_status === "changes_requested") return true;
         }
 
         if (existing) {
@@ -432,7 +437,7 @@ export default function DocumentUpload() {
       const selected = selectedFiles[document.type];
 
       return (
-        existing?.review_status === "changes_requested" &&
+        existing?.can_replace &&
         Boolean(selected && !selected.error)
       );
     });
@@ -488,7 +493,7 @@ export default function DocumentUpload() {
         // awaiting review or already approved.
         if (
           existing &&
-          existing.review_status !== "changes_requested"
+          !existing.can_replace
         ) {
           continue;
         }
@@ -557,6 +562,32 @@ export default function DocumentUpload() {
       } catch {
         // Keep the original error visible.
       }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReplaceDocument = async (type: DocumentType) => {
+    const current = getCurrentDocument(type);
+    const selected = selectedFiles[type];
+    if (!current?.can_replace || !selected || selected.error || !businessId || !token) return;
+    setSaving(true);
+    setNotice("");
+    setNoticeType("");
+    try {
+      await uploadDocument(type, selected.file, current);
+      await loadOnboardingData();
+      setSelectedFiles((previous) => {
+        const next = { ...previous };
+        delete next[type];
+        return next;
+      });
+      setNotice(`${selected.file.name} replaced successfully. Your business draft is still saved as a draft.`);
+      setNoticeType("success");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "The replacement could not be saved.");
+      setNoticeType("error");
+      try { await loadOnboardingData(); } catch { /* retain the replacement error */ }
     } finally {
       setSaving(false);
     }
@@ -657,10 +688,10 @@ export default function DocumentUpload() {
                 const existing = getCurrentDocument(document.type);
 
                 const needsCorrection =
-                  existing?.review_status === "changes_requested";
+                  Boolean(existing?.can_replace);
 
                 const canChooseFile =
-                  !saving && (!existing || needsCorrection);
+                  !saving && ((!existing && businessStatus === "draft") || needsCorrection);
 
                 return (
                   <div
@@ -685,10 +716,14 @@ export default function DocumentUpload() {
 
                     {existing && (
                       <div className="existing-document">
+                        <strong className="existing-document-name">{existing.original_filename || `${document.label} document`}</strong>
                         <strong>
                           Version {existing.version} —{" "}
                           {getStatusLabel(existing.review_status)}
                         </strong>
+                        <span className="existing-document-type">{document.label} · Uploaded</span>
+
+                        <BusinessDocumentActions document={existing} />
 
                         {existing.correction_reason && (
                           <p className="correction-reason">
@@ -696,6 +731,13 @@ export default function DocumentUpload() {
                             {existing.correction_reason}
                           </p>
                         )}
+                      </div>
+                    )}
+
+                    {!existing && (
+                      <div className="existing-document existing-document--missing">
+                        <strong>{document.required ? "Required · Not uploaded" : "Optional · Not uploaded"}</strong>
+                        <span>{document.required ? "Upload this document to continue." : "You can add this if it supports your application."}</span>
                       </div>
                     )}
 
@@ -761,7 +803,7 @@ export default function DocumentUpload() {
                               }`}
                             >
                               {selected.error ??
-                                "Selected — ready to upload"}
+                              existing ? "Selected — ready to replace" : "Selected — ready to upload"}
                             </span>
                           </div>
                         ) : (
@@ -799,6 +841,12 @@ export default function DocumentUpload() {
                         onClick={() => removeFile(document.type)}
                       >
                         Remove selected file
+                      </button>
+                    )}
+
+                    {existing?.can_replace && selected && !selected.error && (
+                      <button className="replace-document-button" type="button" disabled={saving} onClick={() => handleReplaceDocument(document.type)}>
+                        {saving ? "Saving replacement…" : "Save replacement file"}
                       </button>
                     )}
 
