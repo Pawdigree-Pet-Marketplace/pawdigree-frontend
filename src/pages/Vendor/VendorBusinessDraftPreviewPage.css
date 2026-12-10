@@ -11,3 +11,11 @@
 .vdp-documents{display:grid;gap:10px;margin:0;padding:0;list-style:none}.vdp-documents li{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:12px;border:1px solid rgb(44 48 47 / 10%);border-radius:12px}.vdp-documents li span,.vdp-documents li time{color:rgb(44 48 47 / 68%);font-size:.85rem}.vdp-documents li p{grid-column:1/-1}.vdp-note{margin-top:14px!important;font-size:.8rem}
 .vdp-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}.vdp-footer>a:first-child,.vdp-notice>a{color:var(--dashboard-teal,#216c68);font-weight:800}.vdp-notice{padding:24px;border:1px solid rgb(44 48 47 / 12%);border-radius:16px;background:var(--dashboard-paper,#fbfaf7)}.vdp-notice h2{font-family:Fredoka,Nunito,sans-serif}.vdp-notice p{margin-bottom:16px}
 @media(max-width:600px){.vdp-heading{align-items:stretch;flex-direction:column}.vdp-primary{width:100%;box-sizing:border-box}.vdp-section{padding:17px}.vdp-section dl{grid-template-columns:1fr}.vdp-footer{align-items:stretch;flex-direction:column}.vdp-documents li{grid-template-columns:1fr}.vdp-documents li p{grid-column:auto}}
+
+/* Keep draft preview primary button text white across link states */
+.vendor-draft-preview a.vdp-primary,
+.vendor-draft-preview a.vdp-primary:visited,
+.vendor-draft-preview a.vdp-primary:hover,
+.vendor-draft-preview a.vdp-primary:focus-visible {
+  color: #fff;
+}
