@@ -113,7 +113,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   vi.unstubAllEnvs();
 });
 
@@ -181,6 +181,27 @@ describe("SandboxPaymentPage", () => {
       await screen.findByRole("button", { name: new RegExp(visibleLabel) }),
     );
 
+    if (code === "card") {
+      fireEvent.change(screen.getByLabelText("Name on card"), {
+        target: { value: "Test Customer" },
+      });
+      fireEvent.change(screen.getByLabelText("Card number"), {
+        target: { value: "4242424242424242" },
+      });
+      fireEvent.change(screen.getByLabelText("Expiry date"), {
+        target: { value: "12/29" },
+      });
+      fireEvent.change(screen.getByLabelText("Security code"), {
+        target: { value: "123" },
+      });
+    } else {
+      fireEvent.change(screen.getByLabelText("Mobile money number"), {
+        target: { value: "0771234567" },
+      });
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
     expect(startPayment).toHaveBeenCalledWith(42, code);
     expect(await screen.findByRole("heading", { name: "Payment Status" }))
       .toBeInTheDocument();
@@ -215,12 +236,21 @@ describe("SandboxPaymentPage", () => {
     );
 
     renderPayment("/customer/payment?order_id=42");
-    const airtel = await screen.findByRole("button", { name: /Airtel Money/i });
-    fireEvent.click(airtel);
-    fireEvent.click(airtel);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+
+    const continueButton = screen.getByRole("button", {
+      name: "Continue to pay",
+    });
+    fireEvent.click(continueButton);
+    fireEvent.click(continueButton);
 
     expect(startPayment).toHaveBeenCalledOnce();
-    expect(airtel).toBeDisabled();
+    expect(continueButton).toBeDisabled();
     resolvePayment({
       ...pendingPayment,
       method: "airtel_money",
@@ -252,6 +282,10 @@ describe("SandboxPaymentPage", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: /Airtel Money/ }),
     );
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "HTTP 503, payment_method_unavailable): Airtel Money is currently unavailable. It will be available soon.",
@@ -275,6 +309,19 @@ describe("SandboxPaymentPage", () => {
 
     renderPayment("/customer/payment?order_id=42");
     fireEvent.click(await screen.findByRole("button", { name: /^Credit Card/ }));
+    fireEvent.change(screen.getByLabelText("Name on card"), {
+      target: { value: "Test Customer" },
+    });
+    fireEvent.change(screen.getByLabelText("Card number"), {
+      target: { value: "4242424242424242" },
+    });
+    fireEvent.change(screen.getByLabelText("Expiry date"), {
+      target: { value: "12/29" },
+    });
+    fireEvent.change(screen.getByLabelText("Security code"), {
+      target: { value: "123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "HTTP 400, unknown_method): Unknown payment method.",
