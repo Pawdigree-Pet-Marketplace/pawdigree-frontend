@@ -116,6 +116,13 @@ export default function SandboxPaymentPage() {
   const [simulationInProgress, setSimulationInProgress] = useState(false);
   const [paymentStarting, setPaymentStarting] = useState(false);
   const [paymentStartError, setPaymentStartError] = useState("");
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethod | null>(null);
+  const [cardName, setCardName] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
+  const [momoPhone, setMomoPhone] = useState("");
+  const [detailsError, setDetailsError] = useState("");
   const paymentStartingRef = useRef(false);
   const simulationInProgressRef = useRef(false);
   const paidHandled = useRef(false);
@@ -233,6 +240,59 @@ export default function SandboxPaymentPage() {
     navigate,
     refreshCart,
   ]);
+
+  function handleMethodChoose(method: PaymentMethod) {
+    if (!method.available || paymentStarting) return;
+    setSelectedMethod(method);
+    setDetailsError("");
+    setPaymentStartError("");
+  }
+
+  function validateDetails(method: PaymentMethod) {
+    if (method.code !== "card") {
+      const cleaned = momoPhone.replace(/\s/g, "");
+      return /^(\+256|0)7\d{8}$/.test(cleaned)
+        ? ""
+        : "Enter a valid mobile money number, e.g. 0771 234 567.";
+    }
+
+    if (!cardName.trim()) return "Enter the name on the card.";
+
+    const digits = cardNumber.replace(/\s/g, "");
+    if (digits.length < 13 || digits.length > 19) {
+      return "Enter a valid card number.";
+    }
+
+    const match = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(cardExpiry);
+    if (!match) return "Enter the expiry date as MM/YY.";
+
+    const firstOfNextMonth = new Date(
+      2000 + Number(match[2]),
+      Number(match[1]),
+      1,
+    );
+    if (firstOfNextMonth <= new Date()) return "This card has expired.";
+
+    if (!/^\d{3,4}$/.test(cardCvv)) {
+      return "Enter the 3 or 4 digit security code.";
+    }
+
+    return "";
+  }
+
+  function handleDetailsSubmit() {
+    if (!selectedMethod) return;
+
+    const message = validateDetails(selectedMethod);
+    if (message) {
+      setDetailsError(message);
+      return;
+    }
+
+    setDetailsError("");
+    // Demo details are not submitted to or stored by the backend.
+    void handlePaymentStart(selectedMethod);
+  }
 
   async function handlePaymentStart(method: PaymentMethod) {
     if (
@@ -412,7 +472,7 @@ export default function SandboxPaymentPage() {
                         disabled={
                           paymentStarting || !validOrderId || !method.available
                         }
-                        onClick={() => void handlePaymentStart(method)}
+                        onClick={() => handleMethodChoose(method)}
                       >
                         <span className="sandbox-payment-method-icon" aria-hidden="true">
                           {method.code === "card" ? (
@@ -449,6 +509,103 @@ export default function SandboxPaymentPage() {
                     <p className="sandbox-payment-powered-by">
                       Powered by {paymentMethods.powered_by}
                     </p>
+                  )}
+
+                  {selectedMethod && (
+                    <form
+                      className="sandbox-payment-details-form"
+                      noValidate
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        handleDetailsSubmit();
+                      }}
+                      style={{ display: "grid", gap: "0.85rem", marginTop: "1.25rem" }}
+                    >
+                      <h3>
+                        {selectedMethod.code === "card"
+                          ? "Card details"
+                          : `${selectedMethod.label} number`}
+                      </h3>
+
+                      {selectedMethod.code === "card" ? (
+                        <>
+                          <input
+                            type="text"
+                            aria-label="Name on card"
+                            placeholder="Name on card"
+                            autoComplete="cc-name"
+                            maxLength={100}
+                            value={cardName}
+                            onChange={(e) => setCardName(e.target.value)}
+                          />
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            aria-label="Card number"
+                            placeholder="1234 5678 9012 3456"
+                            autoComplete="cc-number"
+                            value={cardNumber}
+                            onChange={(e) =>
+                              setCardNumber(
+                                e.target.value
+                                  .replace(/\D/g, "")
+                                  .slice(0, 19)
+                                  .replace(/(.{4})/g, "$1 ")
+                                  .trim(),
+                              )
+                            }
+                          />
+                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              aria-label="Expiry date"
+                              placeholder="MM/YY"
+                              autoComplete="cc-exp"
+                              value={cardExpiry}
+                              onChange={(e) => {
+                                const d = e.target.value.replace(/\D/g, "").slice(0, 4);
+                                setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                              }}
+                            />
+                            <input
+                              type="password"
+                              inputMode="numeric"
+                              aria-label="Security code"
+                              placeholder="CVV"
+                              maxLength={4}
+                              autoComplete="cc-csc"
+                              value={cardCvv}
+                              onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ""))}
+                            />
+                          </div>
+                        </>
+                      ) : (
+                        <input
+                          type="tel"
+                          aria-label="Mobile money number"
+                          placeholder="07XX XXX XXX"
+                          autoComplete="tel"
+                          maxLength={16}
+                          value={momoPhone}
+                          onChange={(e) => setMomoPhone(e.target.value)}
+                        />
+                      )}
+
+                      {detailsError && (
+                        <p className="sandbox-payment-error" role="alert">
+                          {detailsError}
+                        </p>
+                      )}
+
+                      <button type="submit" disabled={paymentStarting}>
+                        {paymentStarting ? "Processing..." : "Continue to pay"}
+                      </button>
+                      <p>
+                        Demo payment form. Do not enter real card details.
+                        These fields are not submitted to the payment gateway.
+                      </p>
+                    </form>
                   )}
 
                   {paymentStartError && (
