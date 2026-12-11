@@ -198,15 +198,19 @@ describe("main vendor sidebar navigation", () => {
     );
 
     const navigation = screen.getByRole("navigation", { name: "Vendor navigation" });
-    expect(navigation.querySelectorAll("a")).toHaveLength(5);
+    expect(navigation.querySelectorAll("a")).toHaveLength(6);
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/vendor/dashboard");
     expect(screen.getByRole("link", { name: "My Businesses" })).toHaveAttribute("href", "/vendor/business-profile");
     expect(screen.getByRole("link", { name: "Customer Messages" })).toHaveAttribute("href", "/vendor/messages");
     expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute("href", "/vendor/notifications");
+    expect(screen.getByRole("link", { name: "Support" })).toHaveAttribute("href", "/vendor/support");
     expect(screen.getByRole("link", { name: "My Profile" })).toHaveAttribute("href", "/vendor/profile");
+    expect(Array.from(navigation.querySelectorAll("a")).map((link) => link.textContent?.trim())).toEqual([
+      "Dashboard", "My Businesses", "Customer Messages", "Notifications", "Support", "My Profile",
+    ]);
     expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute("data-vendor-tour", "notifications");
     expect(screen.getByRole("link", { name: "My Profile" })).toHaveAttribute("data-vendor-tour", "profile");
-    for (const removedItem of ["Sales & Payouts", "Catalog", "Adoption applications", "Merchandise", "Orders & Bookings", "Availability", "Store Profile", "Settings", "Support"]) {
+    for (const removedItem of ["Sales & Payouts", "Catalog", "Adoption applications", "Merchandise", "Orders & Bookings", "Availability", "Store Profile", "Settings"]) {
       expect(screen.queryByRole("link", { name: removedItem })).not.toBeInTheDocument();
     }
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();

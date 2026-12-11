@@ -39,6 +39,7 @@ const implementedVendorPages = new Set([
   "/vendor/orders",
   "/vendor/notifications",
   "/vendor/messages",
+  "/vendor/support",
 ]);
 const navigationGroups = [
   {
@@ -121,6 +122,7 @@ const mainVendorNavigationGroups = [
       { label: "My Businesses", path: "/vendor/business-profile", icon: BriefcaseBusiness },
       { label: "Customer Messages", path: "/vendor/messages", icon: MessageCircle },
       { label: "Notifications", path: "/vendor/notifications", icon: Bell },
+      { label: "Support", path: "/vendor/support", icon: Headset },
       { label: "My Profile", path: "/vendor/profile", icon: UserRound },
     ],
   },
@@ -140,7 +142,7 @@ export default function VendorSidebar({
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const currentPath = providedPath ?? location.pathname;
-  const centralPaths = ["/vendor/dashboard", "/vendor/business-profile", "/vendor/profile", "/vendor/notifications", "/vendor/messages", "/vendor/reviews"];
+  const centralPaths = ["/vendor/dashboard", "/vendor/business-profile", "/vendor/profile", "/vendor/notifications", "/vendor/messages", "/vendor/reviews", "/vendor/support"];
   const visibleNavigationGroups = mainVendorDashboard || centralPaths.includes(location.pathname)
     ? mainVendorNavigationGroups
     : navigationGroups;
