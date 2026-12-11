@@ -248,13 +248,28 @@ describe("PaymentDetailsPage", () => {
   });
 
   it("shows an error and a way back for an invalid provider", async () => {
-    renderDetails("/customer/payment/details/42?provider=card");
+    renderDetails("/customer/payment/details/42?provider=bitcoin");
 
     expect(screen.getByRole("alert")).toHaveTextContent(/valid order and payment method/i);
     expect(screen.queryByLabelText("Mobile money number")).not.toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: /Back to Payment Options/i }),
     ).toHaveAttribute("href", "/customer/payment?order_id=42");
+  });
+
+  it("shows credit card form when provider is card", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "card", label: "Card", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    renderDetails("/customer/payment/details/42?provider=card");
+
+    expect(await screen.findByLabelText("Name on card")).toBeInTheDocument();
+    expect(screen.getByLabelText("Card number")).toBeInTheDocument();
+    expect(screen.getByLabelText("Expiry date")).toBeInTheDocument();
+    expect(screen.getByLabelText("Security code")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue to pay" })).toBeDisabled();
   });
 
   it("shows an error when the selected method is unavailable", async () => {
