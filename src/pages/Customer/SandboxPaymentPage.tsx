@@ -1,4 +1,4 @@
-import SkeletonRows from "../../components/common/SkeletonRows";
+﻿import SkeletonRows from "../../components/common/SkeletonRows";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -23,12 +23,12 @@ import {
   getPaymentMethods,
   getPaymentStatus,
   simulateSandboxPayment,
-  startPayment,
   PaymentApiError,
   type Payment,
   type PaymentMethod,
   type PaymentMethodsResponse,
 } from "../../services/payments/paymentApi";
+import { startPaymentAndRedirect } from "../../services/payments/paymentStart";
 import "./SandboxPaymentPage.css";
 
 const PAYMENT_STATUS_INTERVAL_MS = 5000;
@@ -121,7 +121,6 @@ export default function SandboxPaymentPage() {
   const [cardNumber, setCardNumber] = useState("");
   const [cardExpiry, setCardExpiry] = useState("");
   const [cardCvv, setCardCvv] = useState("");
-  const [momoPhone, setMomoPhone] = useState("");
   const [detailsError, setDetailsError] = useState("");
   const paymentStartingRef = useRef(false);
   const simulationInProgressRef = useRef(false);
@@ -138,6 +137,7 @@ export default function SandboxPaymentPage() {
         setMethodsLoading(false);
         return;
       }
+
       try {
         const result = await getPaymentMethods();
         if (active) setPaymentMethods(result);
@@ -243,19 +243,18 @@ export default function SandboxPaymentPage() {
 
   function handleMethodChoose(method: PaymentMethod) {
     if (!method.available || paymentStarting) return;
+    if (method.code === "airtel_money" || method.code === "mtn_momo") {
+      navigate(
+        `/customer/payment/details/${orderId}?provider=${method.code}`,
+      );
+      return;
+    }
     setSelectedMethod(method);
     setDetailsError("");
     setPaymentStartError("");
   }
 
-  function validateDetails(method: PaymentMethod) {
-    if (method.code !== "card") {
-      const cleaned = momoPhone.replace(/\s/g, "");
-      return /^(\+256|0)7\d{8}$/.test(cleaned)
-        ? ""
-        : "Enter a valid mobile money number, e.g. 0771 234 567.";
-    }
-
+  function validateCardDetails() {
     if (!cardName.trim()) return "Enter the name on the card.";
 
     const digits = cardNumber.replace(/\s/g, "");
@@ -280,17 +279,16 @@ export default function SandboxPaymentPage() {
     return "";
   }
 
-  function handleDetailsSubmit() {
-    if (!selectedMethod) return;
+  function handleCardSubmit() {
+    if (!selectedMethod || selectedMethod.code !== "card") return;
 
-    const message = validateDetails(selectedMethod);
+    const message = validateCardDetails();
     if (message) {
       setDetailsError(message);
       return;
     }
 
     setDetailsError("");
-    // Demo details are not submitted to or stored by the backend.
     void handlePaymentStart(selectedMethod);
   }
 
@@ -308,35 +306,9 @@ export default function SandboxPaymentPage() {
     setPaymentStartError("");
 
     try {
-      const result = await startPayment(orderId, method.code);
-      if (result.order !== orderId) {
-        throw new Error(
-          "The payment returned by the backend does not match this order.",
-        );
-      }
-      if (!result.payment_url.trim()) {
-        throw new Error("The backend did not return a payment URL.");
-      }
-
-      let paymentUrl: URL;
-      try {
-        paymentUrl = new URL(result.payment_url, window.location.origin);
-      } catch {
-        throw new Error("The backend returned an invalid payment URL.");
-      }
-      if (paymentUrl.protocol !== "http:" && paymentUrl.protocol !== "https:") {
-        throw new Error("The backend returned an unsupported payment URL.");
-      }
-
-      if (!result.gateway_reference.trim()) {
-        throw new Error("The backend did not return a payment reference.");
-      }
-
-      if (paymentUrl.origin === window.location.origin) {
-        navigate(`${paymentUrl.pathname}${paymentUrl.search}${paymentUrl.hash}`);
-      } else {
-        window.location.assign(paymentUrl.toString());
-      }
+      await startPaymentAndRedirect(orderId, method.code, (path) =>
+        navigate(path),
+      );
     } catch (paymentLoadError) {
       if (paymentLoadError instanceof PaymentApiError) {
         setPaymentStartError(
@@ -418,6 +390,13 @@ export default function SandboxPaymentPage() {
   const isPending =
     currentPayment?.status === "PENDING" &&
     currentPayment.order_status === "PENDING_PAYMENT";
+
+  const cardValid = Boolean(
+    cardName.trim() &&
+      cardNumber.replace(/\s/g, "").length >= 13 &&
+      cardExpiry &&
+      cardCvv,
+  );
 
   return (
     <div className="sandbox-payment-layout">
@@ -511,86 +490,103 @@ export default function SandboxPaymentPage() {
                     </p>
                   )}
 
-                  {selectedMethod && (
+                  {selectedMethod?.code === "card" && (
                     <form
                       className="sandbox-payment-details-form"
                       noValidate
+                      autoComplete="off"
                       onSubmit={(event) => {
                         event.preventDefault();
-                        handleDetailsSubmit();
+                        handleCardSubmit();
                       }}
-                      style={{ display: "grid", gap: "0.85rem", marginTop: "1.25rem" }}
                     >
-                      <h3>
-                        {selectedMethod.code === "card"
-                          ? "Card details"
-                          : `${selectedMethod.label} number`}
-                      </h3>
+                      <div className="sandbox-payment-provider-banner">
+                        <span
+                          className="sandbox-payment-provider-icon"
+                          aria-hidden="true"
+                        >
+                          <CreditCard size={24} />
+                        </span>
+                        <div>
+                          <h3>Card details</h3>
+                          <p>Enter your card details below.</p>
+                        </div>
+                      </div>
 
-                      {selectedMethod.code === "card" ? (
-                        <>
-                          <input
-                            type="text"
-                            aria-label="Name on card"
-                            placeholder="Name on card"
-                            autoComplete="cc-name"
-                            maxLength={100}
-                            value={cardName}
-                            onChange={(e) => setCardName(e.target.value)}
-                          />
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            aria-label="Card number"
-                            placeholder="1234 5678 9012 3456"
-                            autoComplete="cc-number"
-                            value={cardNumber}
-                            onChange={(e) =>
-                              setCardNumber(
-                                e.target.value
-                                  .replace(/\D/g, "")
-                                  .slice(0, 19)
-                                  .replace(/(.{4})/g, "$1 ")
-                                  .trim(),
-                              )
-                            }
-                          />
-                          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.85rem" }}>
+                      <div className="sandbox-payment-field">
+                        <label htmlFor="sandbox-payment-card-name">
+                              Name on card
+                            </label>
                             <input
+                              id="sandbox-payment-card-name"
+                              className="sandbox-payment-text-input"
                               type="text"
-                              inputMode="numeric"
-                              aria-label="Expiry date"
-                              placeholder="MM/YY"
-                              autoComplete="cc-exp"
-                              value={cardExpiry}
-                              onChange={(e) => {
-                                const d = e.target.value.replace(/\D/g, "").slice(0, 4);
-                                setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
-                              }}
-                            />
-                            <input
-                              type="password"
-                              inputMode="numeric"
-                              aria-label="Security code"
-                              placeholder="CVV"
-                              maxLength={4}
-                              autoComplete="cc-csc"
-                              value={cardCvv}
-                              onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ""))}
+                              placeholder="Name on card"
+                              autoComplete="cc-name"
+                              maxLength={100}
+                              value={cardName}
+                              onChange={(e) => setCardName(e.target.value)}
                             />
                           </div>
-                        </>
-                      ) : (
-                        <input
-                          type="tel"
-                          aria-label="Mobile money number"
-                          placeholder="07XX XXX XXX"
-                          autoComplete="tel"
-                          maxLength={16}
-                          value={momoPhone}
-                          onChange={(e) => setMomoPhone(e.target.value)}
-                        />
-                      )}
+                          <div className="sandbox-payment-field">
+                            <label htmlFor="sandbox-payment-card-number">
+                              Card number
+                            </label>
+                            <input
+                              id="sandbox-payment-card-number"
+                              className="sandbox-payment-text-input"
+                              type="text"
+                              inputMode="numeric"
+                              placeholder="1234 5678 9012 3456"
+                              autoComplete="cc-number"
+                              value={cardNumber}
+                              onChange={(e) =>
+                                setCardNumber(
+                                  e.target.value
+                                    .replace(/\D/g, "")
+                                    .slice(0, 19)
+                                    .replace(/(.{4})/g, "$1 ")
+                                    .trim(),
+                                )
+                              }
+                            />
+                          </div>
+                          <div className="sandbox-payment-card-row">
+                            <div className="sandbox-payment-field">
+                              <label htmlFor="sandbox-payment-card-expiry">
+                                Expiry date
+                              </label>
+                              <input
+                                id="sandbox-payment-card-expiry"
+                                className="sandbox-payment-text-input"
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="MM/YY"
+                                autoComplete="cc-exp"
+                                value={cardExpiry}
+                                onChange={(e) => {
+                                  const d = e.target.value.replace(/\D/g, "").slice(0, 4);
+                                  setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                                }}
+                              />
+                            </div>
+                            <div className="sandbox-payment-field">
+                              <label htmlFor="sandbox-payment-card-cvv">
+                                Security code
+                              </label>
+                              <input
+                                id="sandbox-payment-card-cvv"
+                                className="sandbox-payment-text-input"
+                                type="password"
+                                inputMode="numeric"
+                                placeholder="CVV"
+                                maxLength={4}
+                                autoComplete="cc-csc"
+                                value={cardCvv}
+                                onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ""))}
+                              />
+                            </div>
+                      </div>
 
                       {detailsError && (
                         <p className="sandbox-payment-error" role="alert">
@@ -598,10 +594,14 @@ export default function SandboxPaymentPage() {
                         </p>
                       )}
 
-                      <button type="submit" disabled={paymentStarting}>
+                      <button
+                        type="submit"
+                        className="sandbox-payment-primary-button"
+                        disabled={paymentStarting || !cardValid}
+                      >
                         {paymentStarting ? "Processing..." : "Continue to pay"}
                       </button>
-                      <p>
+                      <p className="sandbox-payment-demo-note">
                         Demo payment form. Do not enter real card details.
                         These fields are not submitted to the payment gateway.
                       </p>

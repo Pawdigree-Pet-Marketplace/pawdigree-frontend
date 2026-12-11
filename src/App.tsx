@@ -17,6 +17,7 @@ const CustomerOrderHistoryPage = lazy(() => import("./pages/Customer/CustomerOrd
 const CustomerCheckoutPage = lazy(() => import("./pages/Customer/CustomerCheckoutPage"));
 const CustomerOrderConfirmationPage = lazy(() => import("./pages/Customer/CustomerOrderConfirmationPage"));
 const SandboxPaymentPage = lazy(() => import("./pages/Customer/SandboxPaymentPage"));
+const PaymentDetailsPage = lazy(() => import("./pages/Customer/PaymentDetailsPage"));
 const CustomerReceiptPage = lazy(() => import("./pages/Customer/CustomerReceiptPage"));
 const CustomerDeliveryTrackingPage = lazy(() => import("./pages/Customer/CustomerDeliveryTrackingPage"));
 const CustomerOrderDetailsPage = lazy(() => import("./pages/Customer/CustomerOrderDetailsPage"));
@@ -214,6 +215,14 @@ function App() {
         element={
           <ProtectedRoute role="CUSTOMER">
             <SandboxPaymentPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/customer/payment/details/:orderId"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <PaymentDetailsPage />
           </ProtectedRoute>
         }
       />

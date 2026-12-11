@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,12 +6,17 @@ import { useCart } from "../../context/CartContext";
 import {
   getPaymentMethods,
   getPaymentStatus,
+  getSavedPaymentPreferences,
+  savePaymentPreference,
+  updateSavedPaymentPreference,
+  deleteSavedPaymentPreference,
   simulateSandboxPayment,
   startPayment,
   PaymentApiError,
   type Payment,
 } from "../../services/payments/paymentApi";
 import SandboxPaymentPage from "./SandboxPaymentPage";
+import PaymentDetailsPage from "./PaymentDetailsPage";
 
 vi.mock("../../context/CartContext", () => ({
   useCart: vi.fn(),
@@ -20,6 +25,10 @@ vi.mock("../../context/CartContext", () => ({
 vi.mock("../../services/payments/paymentApi", () => ({
   getPaymentMethods: vi.fn(),
   getPaymentStatus: vi.fn(),
+  getSavedPaymentPreferences: vi.fn(),
+  savePaymentPreference: vi.fn(),
+  updateSavedPaymentPreference: vi.fn(),
+  deleteSavedPaymentPreference: vi.fn(),
   simulateSandboxPayment: vi.fn(),
   startPayment: vi.fn(),
   PaymentApiError: class extends Error {
@@ -63,6 +72,10 @@ function renderPayment(path = "/sandbox-pay?reference=PAW-42-ref&order_id=42") {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/customer/payment" element={<SandboxPaymentPage />} />
+        <Route
+          path="/customer/payment/details/:orderId"
+          element={<PaymentDetailsPage />}
+        />
         <Route path="/sandbox-pay" element={<SandboxPaymentPage />} />
         <Route
           path="/payment/result/:orderId"
@@ -109,6 +122,22 @@ beforeEach(() => {
   });
   vi.mocked(getPaymentStatus).mockResolvedValue(pendingPayment);
   vi.mocked(simulateSandboxPayment).mockResolvedValue(pendingPayment);
+  vi.mocked(getSavedPaymentPreferences).mockResolvedValue([]);
+  vi.mocked(savePaymentPreference).mockResolvedValue({
+    id: 1,
+    provider: "airtel_money",
+    phone_number: "0701234567",
+    created_at: "2026-12-11T00:00:00Z",
+    updated_at: "2026-12-11T00:00:00Z",
+  });
+  vi.mocked(updateSavedPaymentPreference).mockResolvedValue({
+    id: 1,
+    provider: "mtn_momo",
+    phone_number: "0771234567",
+    created_at: "2026-12-11T00:00:00Z",
+    updated_at: "2026-12-11T00:00:00Z",
+  });
+  vi.mocked(deleteSavedPaymentPreference).mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -195,14 +224,36 @@ describe("SandboxPaymentPage", () => {
         target: { value: "123" },
       });
     } else {
+      // Use a provider-matching number: 070 for Airtel, 077 for MTN.
+      const phone = code === "airtel_money" ? "0701234567" : "0771234567";
       fireEvent.change(screen.getByLabelText("Mobile money number"), {
-        target: { value: "0771234567" },
+        target: { value: phone },
       });
     }
 
     fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
 
-    expect(startPayment).toHaveBeenCalledWith(42, code);
+    if (code === "card") {
+      expect(startPayment).toHaveBeenCalledWith(42, code);
+    } else {
+      // Mobile money goes through the PIN screen first; startPayment is not
+      // called until the customer authorizes with a non-empty PIN.
+      expect(startPayment).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("heading", { name: /Authorize/i }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Mobile money PIN")).toBeInTheDocument();
+
+      fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+        target: { value: "1234" },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Authorize Payment" }),
+      );
+
+      expect(startPayment).toHaveBeenCalledWith(42, code);
+    }
+
     expect(await screen.findByRole("heading", { name: "Payment Status" }))
       .toBeInTheDocument();
     expect(getPaymentStatus).toHaveBeenCalledWith(42);
@@ -218,6 +269,262 @@ describe("SandboxPaymentPage", () => {
       "success",
     );
     expect(await screen.findByText("Verified Receipt")).toBeInTheDocument();
+  });
+
+  it("shows the PIN authorization step for Airtel Money", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(await screen.findByRole("heading", { name: /Authorize Airtel Money/i })).toBeInTheDocument();
+    expect(screen.getByText("Provider: Airtel Money")).toBeInTheDocument();
+    expect(screen.getByText("Phone: 0701234567")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mobile money PIN")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeDisabled();
+    expect(screen.getByText(/Sandbox\/demo authorization only/i)).toBeInTheDocument();
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("shows the PIN authorization step for MTN Mobile Money", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(await screen.findByRole("heading", { name: /Authorize MTN Mobile Money/i })).toBeInTheDocument();
+    expect(screen.getByText("Provider: MTN Mobile Money")).toBeInTheDocument();
+    expect(screen.getByText("Phone: 0771234567")).toBeInTheDocument();
+    expect(screen.getByLabelText("Mobile money PIN")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeDisabled();
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("shows only the phone number step initially and not the PIN step", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+
+    const phoneInput = screen.getByLabelText("Mobile money number");
+    expect(phoneInput).toBeInTheDocument();
+    expect(phoneInput).toHaveAttribute("autocomplete", "off");
+    expect(
+      screen.getByLabelText(/Save my payment details for future purchases/i),
+    ).not.toBeChecked();
+    expect(screen.getByRole("button", { name: "Continue to pay" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile money PIN")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Authorize Payment" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides the phone step after a valid number and shows only the PIN step", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(await screen.findByLabelText("Mobile money PIN")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile money number")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Continue to pay" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/Save my payment details for future purchases/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Provider: MTN Mobile Money")).toBeInTheDocument();
+    expect(screen.getByText("Phone: 0771234567")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("does not advance to the PIN step when the phone number is invalid for the provider", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+
+    expect(screen.getByLabelText("Mobile money number")).toBeInTheDocument();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Airtel/i);
+    expect(
+      screen.getByRole("button", { name: "Continue to pay" }),
+    ).toBeDisabled();
+    expect(screen.queryByLabelText("Mobile money PIN")).not.toBeInTheDocument();
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("returns to the phone number step with the number preserved when Back is clicked", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+    expect(await screen.findByLabelText("Mobile money PIN")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(screen.getByLabelText("Mobile money number")).toHaveValue("0701234567");
+    expect(screen.queryByLabelText("Mobile money PIN")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Continue to pay" }),
+    ).toBeEnabled();
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("does not proceed with an empty PIN and does not call startPayment", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    // With an empty PIN, the Authorize button is disabled and startPayment is not called.
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeDisabled();
+    expect(startPayment).not.toHaveBeenCalled();
+
+    // Entering a valid 4-digit Airtel PIN enables the button.
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "1234" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeEnabled();
+  });
+
+  it("does not include the PIN in any backend request", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "airtel_money",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "1234" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Authorize Payment" }));
+
+    expect(startPayment).toHaveBeenCalledWith(42, "airtel_money");
+    const callArgs = vi.mocked(startPayment).mock.calls[0];
+    expect(callArgs).toEqual([42, "airtel_money"]);
+    expect(JSON.stringify(callArgs)).not.toContain("1234");
+  });
+
+  it("does not show the PIN step for Credit Card", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "card", label: "Card", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /^Credit Card/ }));
+    fireEvent.change(screen.getByLabelText("Name on card"), {
+      target: { value: "Test Customer" },
+    });
+    fireEvent.change(screen.getByLabelText("Card number"), {
+      target: { value: "4242424242424242" },
+    });
+    fireEvent.change(screen.getByLabelText("Expiry date"), {
+      target: { value: "12/29" },
+    });
+    fireEvent.change(screen.getByLabelText("Security code"), {
+      target: { value: "123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(screen.queryByRole("heading", { name: /Authorize/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile money PIN")).not.toBeInTheDocument();
+    expect(startPayment).toHaveBeenCalledWith(42, "card");
+  });
+
+  it("clears the PIN from state after authorization", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "mtn_momo",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "9999" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Authorize Payment" }));
+
+    expect(startPayment).toHaveBeenCalledWith(42, "mtn_momo");
+    // After authorization, navigation to the sandbox page replaces the PIN screen.
+    expect(await screen.findByRole("heading", { name: "Payment Status" })).toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile money PIN")).not.toBeInTheDocument();
   });
 
   it("prevents duplicate method requests while payment start is pending", async () => {
@@ -240,17 +547,26 @@ describe("SandboxPaymentPage", () => {
       await screen.findByRole("button", { name: /Airtel Money/i }),
     );
     fireEvent.change(screen.getByLabelText("Mobile money number"), {
-      target: { value: "0771234567" },
+      target: { value: "0701234567" },
     });
 
     const continueButton = screen.getByRole("button", {
       name: "Continue to pay",
     });
     fireEvent.click(continueButton);
-    fireEvent.click(continueButton);
+
+    // Mobile money goes through the PIN screen first.
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "1234" },
+    });
+    const authorizeButton = screen.getByRole("button", {
+      name: "Authorize Payment",
+    });
+    fireEvent.click(authorizeButton);
+    fireEvent.click(authorizeButton);
 
     expect(startPayment).toHaveBeenCalledOnce();
-    expect(continueButton).toBeDisabled();
+    expect(authorizeButton).toBeDisabled();
     resolvePayment({
       ...pendingPayment,
       method: "airtel_money",
@@ -262,7 +578,7 @@ describe("SandboxPaymentPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the backend unavailable detail and keeps the options page", async () => {
+  it("shows the backend unavailable detail and keeps the payment details page", async () => {
     vi.mocked(getPaymentMethods).mockResolvedValue({
       methods: [
         { code: "airtel_money", label: "Airtel Money", available: true },
@@ -283,15 +599,22 @@ describe("SandboxPaymentPage", () => {
       await screen.findByRole("button", { name: /Airtel Money/ }),
     );
     fireEvent.change(screen.getByLabelText("Mobile money number"), {
-      target: { value: "0771234567" },
+      target: { value: "0701234567" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "1234" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Authorize Payment" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "HTTP 503, payment_method_unavailable): Airtel Money is currently unavailable. It will be available soon.",
     );
-    expect(screen.getByRole("button", { name: /Airtel Money/ }))
-      .toBeEnabled();
+    expect(screen.getByLabelText("Mobile money PIN")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Back" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("Mobile money number")).toBeInTheDocument();
     expect(screen.queryByText("Verified Receipt")).not.toBeInTheDocument();
   });
 
@@ -459,5 +782,580 @@ describe("SandboxPaymentPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "does not match this order",
     );
+  });
+
+  it("rejects an MTN number under Airtel Money", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Continue to pay" }),
+    ).toBeDisabled();
+    expect(
+      await screen.findByRole("alert"),
+    ).toHaveTextContent(/Airtel Money/);
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("rejects an Airtel number under MTN Mobile Money", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Continue to pay" }),
+    ).toBeDisabled();
+    expect(
+      await screen.findByRole("alert"),
+    ).toHaveTextContent(/MTN Mobile Money/);
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("rejects an invalid Uganda phone-number length", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "07712345" },
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Continue to pay" }),
+    ).toBeDisabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Ugandan mobile number/);
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("accepts a valid Airtel PIN of exactly four digits", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "airtel_money",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "1234" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeEnabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Authorize Payment" }));
+    expect(startPayment).toHaveBeenCalledWith(42, "airtel_money");
+  });
+
+  it("rejects an Airtel PIN with fewer than four digits", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "123" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeDisabled();
+    expect(
+      await screen.findByRole("alert"),
+    ).toHaveTextContent(/Airtel Money PIN must be exactly 4 digits/);
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("rejects an Airtel PIN with more than four digits", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "12345" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeDisabled();
+    expect(
+      await screen.findByRole("alert"),
+    ).toHaveTextContent(/Airtel Money PIN must be exactly 4 digits/);
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("accepts an MTN PIN of four digits", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "mtn_momo",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "1234" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize Payment" }));
+    expect(startPayment).toHaveBeenCalledWith(42, "mtn_momo");
+  });
+
+  it("accepts an MTN PIN of five digits", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "mtn_momo",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "12345" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Authorize Payment" }));
+    expect(startPayment).toHaveBeenCalledWith(42, "mtn_momo");
+  });
+
+  it("rejects an MTN PIN with invalid length", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "123" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeDisabled();
+    expect(
+      await screen.findByRole("alert"),
+    ).toHaveTextContent(/MTN Mobile Money PIN must be 4 or 5 digits/);
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("rejects a non-numeric PIN", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "airtel_money", label: "Airtel Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /Airtel Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "abcd" },
+    });
+    expect(screen.getByRole("button", { name: "Authorize Payment" })).toBeDisabled();
+    expect(await screen.findByRole("alert")).toHaveTextContent(/numeric PIN only/);
+    expect(startPayment).not.toHaveBeenCalled();
+  });
+
+  it("does not include the PIN in any backend request", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "mtn_momo", label: "MTN Mobile Money", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "mtn_momo",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /MTN Mobile Money/i }));
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0771234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    fireEvent.change(screen.getByLabelText("Mobile money PIN"), {
+      target: { value: "99999" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Authorize Payment" }));
+
+    expect(startPayment).toHaveBeenCalledWith(42, "mtn_momo");
+    const callArgs = vi.mocked(startPayment).mock.calls[0];
+    expect(callArgs).toEqual([42, "mtn_momo"]);
+    expect(JSON.stringify(callArgs)).not.toContain("99999");
+  });
+
+  it("keeps card payment unchanged and never shows the PIN step", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [{ code: "card", label: "Card", available: true }],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "card",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(await screen.findByRole("button", { name: /^Credit Card/ }));
+    fireEvent.change(screen.getByLabelText("Name on card"), {
+      target: { value: "Test Customer" },
+    });
+    fireEvent.change(screen.getByLabelText("Card number"), {
+      target: { value: "4242424242424242" },
+    });
+    fireEvent.change(screen.getByLabelText("Expiry date"), {
+      target: { value: "12/29" },
+    });
+    fireEvent.change(screen.getByLabelText("Security code"), {
+      target: { value: "123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(screen.queryByRole("heading", { name: /Authorize/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Mobile money PIN")).not.toBeInTheDocument();
+    expect(startPayment).toHaveBeenCalledWith(42, "card");
+  });
+
+  it("prefills saved provider and phone on a future purchase", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(getSavedPaymentPreferences).mockResolvedValue([
+      {
+        id: 5,
+        provider: "mtn_momo",
+        phone_number: "0771234567",
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+      },
+    ]);
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /MTN Mobile Money/i }),
+    );
+
+    const phoneInput = await screen.findByLabelText("Mobile money number");
+    await waitFor(() => expect(phoneInput).toHaveValue("0771234567"));
+  });
+
+  it("saves payment details when the customer opts in", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(
+      screen.getByLabelText(/Save my payment details for future purchases/i),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(savePaymentPreference).toHaveBeenCalledWith(
+      "airtel_money",
+      "0701234567",
+    );
+  });
+
+  it("does not save when the customer opts out", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    // Do not check the save checkbox.
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(savePaymentPreference).not.toHaveBeenCalled();
+    expect(updateSavedPaymentPreference).not.toHaveBeenCalled();
+  });
+
+  it("updates saved details when opted in with an existing preference", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(getSavedPaymentPreferences).mockResolvedValue([
+      {
+        id: 7,
+        provider: "airtel_money",
+        phone_number: "0701234567",
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+      },
+    ]);
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/i }),
+    );
+    expect(
+      await screen.findByLabelText("Mobile money number"),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0741234567" },
+    });
+    fireEvent.click(
+      screen.getByLabelText(/Save my payment details for future purchases/i),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(updateSavedPaymentPreference).toHaveBeenCalledWith(
+      7,
+      "airtel_money",
+      "0741234567",
+    );
+    expect(savePaymentPreference).not.toHaveBeenCalled();
+  });
+
+  it("does not update saved details when the customer changes details without opting in", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(getSavedPaymentPreferences).mockResolvedValue([
+      {
+        id: 8,
+        provider: "airtel_money",
+        phone_number: "0701234567",
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+      },
+    ]);
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/i }),
+    );
+    expect(
+      await screen.findByLabelText("Mobile money number"),
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0741234567" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    expect(updateSavedPaymentPreference).not.toHaveBeenCalled();
+    expect(savePaymentPreference).not.toHaveBeenCalled();
+  });
+
+  it("removes saved payment details when requested", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(getSavedPaymentPreferences).mockResolvedValue([
+      {
+        id: 9,
+        provider: "airtel_money",
+        phone_number: "0701234567",
+        created_at: "2026-12-11T00:00:00Z",
+        updated_at: "2026-12-11T00:00:00Z",
+      },
+    ]);
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/i }),
+    );
+    expect(
+      await screen.findByLabelText("Mobile money number"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Remove saved payment details/i }),
+    );
+
+    expect(deleteSavedPaymentPreference).toHaveBeenCalledWith(9);
+  });
+
+  it("never sends the PIN in the saved preference request", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+    vi.mocked(startPayment).mockResolvedValue({
+      ...pendingPayment,
+      method: "airtel_money",
+      payment_url: `${window.location.origin}/sandbox-pay?reference=${pendingPayment.gateway_reference}&order_id=42`,
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Airtel Money/i }),
+    );
+    fireEvent.change(screen.getByLabelText("Mobile money number"), {
+      target: { value: "0701234567" },
+    });
+    fireEvent.click(
+      screen.getByLabelText(/Save my payment details for future purchases/i),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Continue to pay" }));
+
+    // Save happens with details only, before PIN authorization.
+    expect(savePaymentPreference).toHaveBeenCalledWith(
+      "airtel_money",
+      "0701234567",
+    );
+    expect(savePaymentPreference).not.toHaveBeenCalledWith(
+      expect.objectContaining({ pin: expect.anything() }),
+    );
+
+    // PIN is still required and never included in startPayment.
+    fireEvent.change(await screen.findByLabelText("Mobile money PIN"), {
+      target: { value: "1234" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Authorize Payment" }),
+    );
+
+    expect(startPayment).toHaveBeenCalledWith(42, "airtel_money");
+    const startArgs = vi.mocked(startPayment).mock.calls[0];
+    expect(JSON.stringify(startArgs)).not.toContain("1234");
+  });
+
+  it("does not show the save checkbox for card payments", async () => {
+    vi.mocked(getPaymentMethods).mockResolvedValue({
+      methods: [
+        { code: "airtel_money", label: "Airtel Money", available: true },
+        { code: "mtn_momo", label: "MTN Mobile Money", available: true },
+        { code: "card", label: "Card", available: true },
+      ],
+      powered_by: "Pesapal",
+      currency: "UGX",
+    });
+
+    renderPayment("/customer/payment?order_id=42");
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Credit Card/ }),
+    );
+
+    expect(screen.getByLabelText("Name on card")).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(/Save my payment details for future purchases/i),
+    ).not.toBeInTheDocument();
   });
 });
