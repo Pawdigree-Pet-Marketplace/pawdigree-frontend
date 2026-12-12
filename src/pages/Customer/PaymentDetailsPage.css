@@ -479,3 +479,9 @@
     transition: none;
   }
 }
+
+.payment-details-provider-logo {
+  max-height: 32px;
+  max-width: 120px;
+  object-fit: contain;
+}
