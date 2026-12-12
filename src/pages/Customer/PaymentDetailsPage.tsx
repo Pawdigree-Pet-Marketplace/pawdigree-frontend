@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, PawPrint } from "lucide-react";
+import { ArrowLeft, CreditCard, PawPrint } from "lucide-react";
 
 import CustomerDashboardNav from "../../components/navigation/CustomerDashboardNav/CustomerDashboardNav";
 import {
@@ -15,11 +15,12 @@ import {
 import { startPaymentAndRedirect } from "../../services/payments/paymentStart";
 import { validatePhoneForProvider } from "../../utils/paymentPhone";
 import "./PaymentDetailsPage.css";
+import "./SandboxPaymentPage.css";
 
-type MobileMoneyProvider = "airtel_money" | "mtn_momo";
+type PaymentProvider = "airtel_money" | "mtn_momo" | "card";
 
 const providerDetails: Record<
-  MobileMoneyProvider,
+  PaymentProvider,
   { label: string; brandClass: string; brandText: string }
 > = {
   airtel_money: {
@@ -32,6 +33,11 @@ const providerDetails: Record<
     brandClass: "payment-details-brand--mtn",
     brandText: "MTN",
   },
+  card: {
+    label: "Credit Card",
+    brandClass: "",
+    brandText: "Card",
+  },
 };
 
 export default function PaymentDetailsPage() {
@@ -40,8 +46,10 @@ export default function PaymentDetailsPage() {
   const [searchParams] = useSearchParams();
   const providerParam = searchParams.get("provider") ?? "";
   const provider =
-    providerParam === "airtel_money" || providerParam === "mtn_momo"
-      ? (providerParam as MobileMoneyProvider)
+    providerParam === "airtel_money" ||
+    providerParam === "mtn_momo" ||
+    providerParam === "card"
+      ? (providerParam as PaymentProvider)
       : null;
   const orderIdValue = routeOrderId ?? searchParams.get("order_id") ?? "";
   const orderId = Number(orderIdValue);
@@ -65,7 +73,17 @@ export default function PaymentDetailsPage() {
   const [savedPreferences, setSavedPreferences] =
     useState<SavedPaymentPreference[]>([]);
   const [saveDetails, setSaveDetails] = useState(false);
+
+  // Card state
+  const [cardName, setCardName] = useState("");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
+  const [detailsError, setDetailsError] = useState("");
+  const [paymentStarting, setPaymentStarting] = useState(false);
+
   const authorizingRef = useRef(false);
+  const paymentStartingRef = useRef(false);
   const phoneDirtyRef = useRef(false);
 
   useEffect(() => {
@@ -102,16 +120,18 @@ export default function PaymentDetailsPage() {
         }
       }
 
-      try {
-        const saved = await getSavedPaymentPreferences();
-        if (!active) return;
-        setSavedPreferences(saved);
-        const matching = saved.find((p) => p.provider === currentProvider);
-        if (matching && !phoneDirtyRef.current) {
-          setPhone(matching.phone_number);
+      if (currentProvider !== "card") {
+        try {
+          const saved = await getSavedPaymentPreferences();
+          if (!active) return;
+          setSavedPreferences(saved);
+          const matching = saved.find((p) => p.provider === currentProvider);
+          if (matching && !phoneDirtyRef.current) {
+            setPhone(matching.phone_number);
+          }
+        } catch {
+          if (active) setSavedPreferences([]);
         }
-      } catch {
-        if (active) setSavedPreferences([]);
       }
     }
 
@@ -121,7 +141,7 @@ export default function PaymentDetailsPage() {
     };
   }, [provider, validOrderId]);
 
-  const phoneValid = provider
+  const phoneValid = provider && provider !== "card"
     ? validatePhoneForProvider(phone, provider).valid
     : false;
 
@@ -132,9 +152,70 @@ export default function PaymentDetailsPage() {
     return pin.length >= 4 && pin.length <= 5;
   })();
 
+  function validateCardDetails() {
+    if (!cardName.trim()) return "Enter the name on the card.";
+
+    const digits = cardNumber.replace(/\s/g, "");
+    if (digits.length < 13 || digits.length > 19) {
+      return "Enter a valid card number.";
+    }
+
+    const match = /^(0[1-9]|1[0-2])\/(\d{2})$/.exec(cardExpiry);
+    if (!match) return "Enter the expiry date as MM/YY.";
+
+    const firstOfNextMonth = new Date(
+      2000 + Number(match[2]),
+      Number(match[1]),
+      1,
+    );
+    if (firstOfNextMonth <= new Date()) return "This card has expired.";
+
+    if (!/^\d{3,4}$/.test(cardCvv)) {
+      return "Enter the 3 or 4 digit security code.";
+    }
+
+    return "";
+  }
+
+  async function handleCardSubmit() {
+    if (provider !== "card" || paymentStartingRef.current) return;
+
+    const message = validateCardDetails();
+    if (message) {
+      setDetailsError(message);
+      return;
+    }
+
+    setDetailsError("");
+    setStartError("");
+    paymentStartingRef.current = true;
+    setPaymentStarting(true);
+
+    try {
+      await startPaymentAndRedirect(orderId, "card", (path) =>
+        navigate(path),
+      );
+    } catch (paymentLoadError) {
+      if (paymentLoadError instanceof PaymentApiError) {
+        setStartError(
+          `Payment request failed (HTTP ${paymentLoadError.status}${paymentLoadError.code ? `, ${paymentLoadError.code}` : ""}): ${paymentLoadError.message}`,
+        );
+      } else {
+        setStartError(
+          paymentLoadError instanceof Error
+            ? paymentLoadError.message
+            : "Unable to start this payment.",
+        );
+      }
+    } finally {
+      paymentStartingRef.current = false;
+      setPaymentStarting(false);
+    }
+  }
+
   async function handlePhoneSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!provider || savingPreference) return;
+    if (!provider || provider === "card" || savingPreference) return;
 
     const result = validatePhoneForProvider(phone, provider);
     if (!result.valid || !result.normalized) {
@@ -173,7 +254,7 @@ export default function PaymentDetailsPage() {
   }
 
   async function handleAuthorize() {
-    if (!provider || authorizingRef.current) return;
+    if (!provider || provider === "card" || authorizingRef.current) return;
 
     const pin = pinCode.trim();
     if (!/^\d+$/.test(pin)) {
@@ -228,6 +309,13 @@ export default function PaymentDetailsPage() {
   const invalidLink = !provider || !validOrderId;
   const details = provider ? providerDetails[provider] : null;
 
+  const cardValid = Boolean(
+    cardName.trim() &&
+      cardNumber.replace(/\s/g, "").length >= 13 &&
+      cardExpiry &&
+      cardCvv,
+  );
+
   return (
     <div className="payment-details-layout">
       <CustomerDashboardNav />
@@ -236,7 +324,11 @@ export default function PaymentDetailsPage() {
           <div>
             <p className="payment-details-eyebrow">PAWDIGREE PET STORE</p>
             <h1>Payment Details</h1>
-            <p>Enter your mobile money details to continue.</p>
+            <p>
+              {provider === "card"
+                ? "Enter your credit card details to complete payment."
+                : "Enter your mobile money details to continue."}
+            </p>
           </div>
           <PawPrint aria-hidden="true" />
         </header>
@@ -283,27 +375,160 @@ export default function PaymentDetailsPage() {
           {!invalidLink && !loadError && provider && details && (
             <>
               <div
-                className={`payment-details-provider-banner payment-details-provider-banner--${provider === "airtel_money" ? "airtel" : "mtn"}`}
+                className={`payment-details-provider-banner ${
+                  provider === "airtel_money"
+                    ? "payment-details-provider-banner--airtel"
+                    : provider === "mtn_momo"
+                    ? "payment-details-provider-banner--mtn"
+                    : ""
+                }`}
               >
-                <span
-                  className={`payment-details-brand ${details.brandClass}`}
-                  aria-hidden="true"
-                >
-                  {details.brandText}
-                </span>
+                {provider === "card" ? (
+                  <span className="sandbox-payment-provider-icon" aria-hidden="true">
+                    <CreditCard size={24} />
+                  </span>
+                ) : (
+                  <span
+                    className={`payment-details-brand ${details.brandClass}`}
+                    aria-hidden="true"
+                  >
+                    {details.brandText}
+                  </span>
+                )}
                 <div>
                   <h2>
-                    {step === "phone"
+                    {provider === "card"
+                      ? "Card details"
+                      : step === "phone"
                       ? `${providerLabel} number`
                       : `Authorize ${providerLabel}`}
                   </h2>
                   <p>
-                    Provider: {providerLabel}
+                    {provider === "card"
+                      ? "Enter your card details below."
+                      : `Provider: ${providerLabel}`}
                   </p>
                 </div>
               </div>
 
-              {step === "phone" ? (
+              {provider === "card" ? (
+                <form
+                  className="sandbox-payment-details-form"
+                  noValidate
+                  autoComplete="off"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void handleCardSubmit();
+                  }}
+                >
+                  <div className="sandbox-payment-field">
+                    <label htmlFor="sandbox-payment-card-name">
+                      Name on card
+                    </label>
+                    <input
+                      id="sandbox-payment-card-name"
+                      className="sandbox-payment-text-input"
+                      type="text"
+                      placeholder="Name on card"
+                      autoComplete="cc-name"
+                      maxLength={100}
+                      value={cardName}
+                      onChange={(e) => setCardName(e.target.value)}
+                    />
+                  </div>
+                  <div className="sandbox-payment-field">
+                    <label htmlFor="sandbox-payment-card-number">
+                      Card number
+                    </label>
+                    <input
+                      id="sandbox-payment-card-number"
+                      className="sandbox-payment-text-input"
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="1234 5678 9012 3456"
+                      autoComplete="cc-number"
+                      value={cardNumber}
+                      onChange={(e) =>
+                        setCardNumber(
+                          e.target.value
+                            .replace(/\D/g, "")
+                            .slice(0, 19)
+                            .replace(/(.{4})/g, "$1 ")
+                            .trim(),
+                        )
+                      }
+                    />
+                  </div>
+                  <div className="sandbox-payment-card-row">
+                    <div className="sandbox-payment-field">
+                      <label htmlFor="sandbox-payment-card-expiry">
+                        Expiry date
+                      </label>
+                      <input
+                        id="sandbox-payment-card-expiry"
+                        className="sandbox-payment-text-input"
+                        type="text"
+                        inputMode="numeric"
+                        placeholder="MM/YY"
+                        autoComplete="cc-exp"
+                        value={cardExpiry}
+                        onChange={(e) => {
+                          const d = e.target.value.replace(/\D/g, "").slice(0, 4);
+                          setCardExpiry(d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d);
+                        }}
+                      />
+                    </div>
+                    <div className="sandbox-payment-field">
+                      <label htmlFor="sandbox-payment-card-cvv">
+                        Security code
+                      </label>
+                      <input
+                        id="sandbox-payment-card-cvv"
+                        className="sandbox-payment-text-input"
+                        type="password"
+                        inputMode="numeric"
+                        placeholder="CVV"
+                        maxLength={4}
+                        autoComplete="cc-csc"
+                        value={cardCvv}
+                        onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, ""))}
+                      />
+                    </div>
+                  </div>
+
+                  {detailsError && (
+                    <p className="sandbox-payment-error" role="alert">
+                      {detailsError}
+                    </p>
+                  )}
+                  {startError && (
+                    <p className="sandbox-payment-error" role="alert">
+                      {startError}
+                    </p>
+                  )}
+
+                  <div className="payment-details-action-row">
+                    <Link
+                      className="payment-details-secondary-button"
+                      to={`/customer/payment?order_id=${orderId}`}
+                    >
+                      <ArrowLeft size={16} aria-hidden="true" />
+                      Back to Payment Options
+                    </Link>
+                    <button
+                      type="submit"
+                      className="sandbox-payment-primary-button"
+                      disabled={paymentStarting || !cardValid}
+                    >
+                      {paymentStarting ? "Processing..." : "Continue to pay"}
+                    </button>
+                  </div>
+                  <p className="sandbox-payment-demo-note">
+                    Demo payment form. Do not enter real card details. These fields
+                    are not submitted to the payment gateway.
+                  </p>
+                </form>
+              ) : step === "phone" ? (
                 <form
                   className="payment-details-form"
                   noValidate
