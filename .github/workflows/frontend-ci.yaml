@@ -33,7 +33,7 @@ jobs:
       - name: Run Tests
         env:
           VITE_API_BASE_URL: "https://pawdigree-bckd.onrender.com"
-        run: npm test -- --run
+        run: npm test -- --run --maxWorkers=1
 
       - name: Build project
         run: npm run build
