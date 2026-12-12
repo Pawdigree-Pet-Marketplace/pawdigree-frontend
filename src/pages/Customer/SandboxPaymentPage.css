@@ -1394,3 +1394,10 @@
     transition: none;
   }
 }
+
+.sandbox-payment-method-logo {
+  max-height: 36px;
+  max-width: 100%;
+  object-fit: contain;
+  min-height: 28px;
+}

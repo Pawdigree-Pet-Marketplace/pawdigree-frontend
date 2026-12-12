@@ -27,6 +27,8 @@ import {
   type PaymentMethod,
   type PaymentMethodsResponse,
 } from "../../services/payments/paymentApi";
+import airtelMoneyLogo from "../../assets/images/airtel-money-uganda-logo-png.png";
+import mtnMomoLogo from "../../assets/images/momo_mtnb.png";
 import "./SandboxPaymentPage.css";
 
 const PAYMENT_STATUS_INTERVAL_MS = 5000;
@@ -358,9 +360,9 @@ export default function SandboxPaymentPage() {
                           {method.code === "card" ? (
                             <CreditCard size={28} />
                           ) : method.code === "airtel_money" ? (
-                            <span className="sandbox-payment-brand sandbox-payment-brand--airtel">airtel</span>
+                            <img src={airtelMoneyLogo} alt="Airtel Money" className="sandbox-payment-method-logo" />
                           ) : method.code === "mtn_momo" ? (
-                            <span className="sandbox-payment-brand sandbox-payment-brand--mtn">MTN</span>
+                            <img src={mtnMomoLogo} alt="MTN MoMo" className="sandbox-payment-method-logo" />
                           ) : (
                             <Smartphone size={28} />
                           )}

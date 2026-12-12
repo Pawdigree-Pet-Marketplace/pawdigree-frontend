@@ -14,6 +14,8 @@ import {
 } from "../../services/payments/paymentApi";
 import { startPaymentAndRedirect } from "../../services/payments/paymentStart";
 import { validatePhoneForProvider } from "../../utils/paymentPhone";
+import airtelMoneyLogo from "../../assets/images/airtel-money-uganda-logo-png.png";
+import mtnMomoLogo from "../../assets/images/momo_mtnb.png";
 import "./PaymentDetailsPage.css";
 import "./SandboxPaymentPage.css";
 
@@ -388,12 +390,14 @@ export default function PaymentDetailsPage() {
                     <CreditCard size={24} />
                   </span>
                 ) : (
-                  <span
-                    className={`payment-details-brand ${details.brandClass}`}
-                    aria-hidden="true"
-                  >
-                    {details.brandText}
-                  </span>
+                    <>
+                      {provider === "airtel_money" && (
+                        <img src={airtelMoneyLogo} alt="Airtel Money" className="payment-details-provider-logo" />
+                      )}
+                      {provider === "mtn_momo" && (
+                        <img src={mtnMomoLogo} alt="MTN MoMo" className="payment-details-provider-logo" />
+                      )}
+                    </>
                 )}
                 <div>
                   <h2>
