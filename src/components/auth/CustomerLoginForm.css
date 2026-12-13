@@ -34,9 +34,14 @@
 /* Error messages */
 
 .customer-login-form .login-error {
-  margin-bottom: 12px;
+  margin: 0 0 12px;
   padding: 9px 11px;
+  color: #c93636;
+  background: #fdecea;
+  border: 1px solid #f5c6cb;
+  border-radius: 8px;
   font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .customer-login-form .field-error {

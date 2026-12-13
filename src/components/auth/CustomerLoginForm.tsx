@@ -100,9 +100,14 @@ export default function CustomerLoginForm() {
     } catch (err) {
       const message = err instanceof Error ? err.message : "Login failed";
 
+      const isAuthFailure =
+        message.includes("Invalid") ||
+        message.includes("401") ||
+        message.toLowerCase().includes("non_field_errors");
+
       setLoginError(
-        message.includes("Invalid") || message.includes("401")
-          ? "Incorrect email or password"
+        isAuthFailure
+          ? "Incorrect email or password. Please try again."
           : message,
       );
     } finally {
@@ -158,12 +163,6 @@ export default function CustomerLoginForm() {
         Login to continue your Pawdigree journey.
       </p>
 
-      {loginError && (
-        <div className="login-error" role="alert">
-          {loginError}
-        </div>
-      )}
-
       <form onSubmit={handleLogin} noValidate>
         <div className="form-group">
           <label htmlFor="login-email">Email address</label>
@@ -174,7 +173,10 @@ export default function CustomerLoginForm() {
             autoComplete="email"
             placeholder="Enter your email"
             value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
+            onChange={(e) => {
+              setIdentifier(e.target.value);
+              setLoginError("");
+            }}
             onBlur={() =>
               setTouched((previous) => ({
                 ...previous,
@@ -202,8 +204,11 @@ export default function CustomerLoginForm() {
               name="password"
               autoComplete="current-password"
               placeholder="Enter your password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
+               value={password}
+               onChange={(e) => {
+                 setPassword(e.target.value);
+                 setLoginError("");
+               }}
               onBlur={() =>
                 setTouched((previous) => ({
                   ...previous,
@@ -232,6 +237,12 @@ export default function CustomerLoginForm() {
             </p>
           )}
         </div>
+
+        {loginError && (
+          <div className="login-error" role="alert">
+            {loginError}
+          </div>
+        )}
 
         <div className="login-options">
           <Link to="/forgot-password">Forgot password?</Link>
