@@ -88,6 +88,7 @@ describe("VendorDashboardPage", () => {
   it("greets the vendor and loads vendor-wide order, pet sale and booking activity", async () => {
     render();
     expect(await screen.findByRole("heading", { name: "Welcome back, Faith" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /VENDOR WALLET/i })).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByText("2", { selector: "strong" })).toBeInTheDocument());
     expect(screen.getByText("UGX 123.45")).toBeInTheDocument();
     expect(screen.getByText("UGX 120.00")).toBeInTheDocument();

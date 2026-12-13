@@ -49,6 +49,7 @@ const VendorOrdersPage = lazy(() => import("./pages/Vendor/VendorOrdersPage"));
 const VendorDashboardPage = lazy(() => import("./pages/Vendor/VendorDashboardPage"));
 const VendorSupportPage = lazy(() => import("./pages/Vendor/VendorSupportPage"));
 const VendorBusinessDashboardPage = lazy(() => import("./pages/Vendor/VendorBusinessDashboardPage"));
+const VendorWalletPage = lazy(() => import("./pages/Vendor/VendorWalletPage"));
 const VendorLoginPage = lazy(() => import("./pages/Vendor/VendorLoginPage"));
 const VendorAddPetPage = lazy(() => import("./pages/Vendor/VendorAddPetPage"));
 const VendorCataloguePage = lazy(() => import("./pages/Vendor/VendorCataloguePage"));
@@ -440,6 +441,14 @@ function App() {
         }
       />
       <Route
+        path="/vendor/wallet"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorWalletPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/vendor/profile"
         element={
           <ProtectedRoute role="VENDOR">
@@ -565,6 +574,16 @@ function App() {
           <ProtectedRoute role="VENDOR">
             <VendorBusinessRoute>
               <VendorBusinessDashboardPage />
+            </VendorBusinessRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/business/:businessId/wallet"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorBusinessRoute>
+              <VendorWalletPage />
             </VendorBusinessRoute>
           </ProtectedRoute>
         }
