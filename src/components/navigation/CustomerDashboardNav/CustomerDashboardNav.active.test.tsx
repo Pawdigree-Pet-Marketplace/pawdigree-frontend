@@ -17,6 +17,8 @@ describe("CustomerDashboardNav active item", () => {
     ["/services/5", "Pet Services"],
     ["/merchandise/3", "Pet Store"],
     ["/customer/bookings", "My Bookings"],
+    ["/customer/support", "Support"],
+    ["/customer/support/req-1", "Support"],
   ])("marks the right item on %s", (path, label) => {
     render(
       <MemoryRouter initialEntries={[path]}>

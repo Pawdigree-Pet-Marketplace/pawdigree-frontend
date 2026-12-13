@@ -14,6 +14,7 @@ import {
   X,
   LogOut,
   Bell,
+  LifeBuoy,
 } from "lucide-react";
 import logo from "../../../assets/logos/lightmode-logo.svg";
 import { customerAuthenticatedFetch } from "../../../services/customerAuthenticatedFetch";
@@ -37,6 +38,7 @@ const navigationItems = [
   { label: "My Bookings", href: "/customer/bookings", Icon: CalendarDays },
   { label: "Pet Services", href: "/services", Icon: Stethoscope },
   { label: "Adoption", href: "/customer/adoption", Icon: HeartHandshake },
+  { label: "Support", href: "/customer/support", Icon: LifeBuoy },
   { label: "Favourites", href: "/customer/favourites", Icon: Heart },
 ];
 
@@ -95,6 +97,8 @@ export default function CustomerDashboardNav() {
         );
       case "Notifications":
         return under("/customer/notifications");
+      case "Support":
+        return under("/customer/support");
       case "Favourites":
         return (
           pathname === "/customer/favourites" || pathname === "/favourites"
