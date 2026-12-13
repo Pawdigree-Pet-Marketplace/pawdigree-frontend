@@ -55,8 +55,8 @@ describe("VendorBusinessDashboardPage", () => {
   it("shows supported pet sales without inventing adoption application statistics", async () => {
     renderBusinessDashboard("PET_SALE_ADOPTION");
     expect(await screen.findByText("Pet Sales")).toBeInTheDocument();
-    expect(screen.getByText("UGX 120.00")).toBeInTheDocument();
-    expect(screen.getByText("UGX 100.00")).toBeInTheDocument();
+    expect(await screen.findByText("UGX 120.00")).toBeInTheDocument();
+    expect(await screen.findByText("UGX 100.00")).toBeInTheDocument();
     expect(screen.queryByText("Adoption Applications")).not.toBeInTheDocument();
     expect(screen.queryByText("Orders")).not.toBeInTheDocument();
     expect(screen.queryByText("Pending Bookings")).not.toBeInTheDocument();
