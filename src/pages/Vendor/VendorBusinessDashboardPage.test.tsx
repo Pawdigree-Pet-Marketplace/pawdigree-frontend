@@ -48,6 +48,7 @@ describe("VendorBusinessDashboardPage", () => {
     expect(screen.getByText("UGX 120.00")).toBeInTheDocument();
     expect(screen.getByText("2", { selector: "strong" })).toBeInTheDocument();
     expect(fetchVendorDashboardStats).toHaveBeenCalledWith("0a1743ac-71e5-4125-a0e6-fbe42a4cb45c");
+    expect(screen.queryByRole("heading", { name: /BUSINESS WALLET/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Pending Bookings")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "RECENT ORDERS" })).toBeInTheDocument();
   });
