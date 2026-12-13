@@ -22,6 +22,8 @@ const CustomerReceiptPage = lazy(() => import("./pages/Customer/CustomerReceiptP
 const CustomerDeliveryTrackingPage = lazy(() => import("./pages/Customer/CustomerDeliveryTrackingPage"));
 const CustomerOrderDetailsPage = lazy(() => import("./pages/Customer/CustomerOrderDetailsPage"));
 const MyBookingsPage = lazy(() => import("./pages/Customer/MyBookingsPage"));
+const CustomerSupportPage = lazy(() => import("./pages/Customer/CustomerSupportPage"));
+const CustomerSupportRequestDetailsPage = lazy(() => import("./pages/Customer/CustomerSupportRequestDetailsPage"));
 import LandingPage from "./pages/Customer/CustomerLandingPage";
 const CustomerLoginPage = lazy(() => import("./pages/Customer/CustomerLoginPage"));
 const CustomerPetCataloguePage = lazy(() => import("./pages/Customer/CustomerPetCataloguePage"));
@@ -311,6 +313,19 @@ function App() {
         }
        >
         <Route index element={<MyBookingsPage />} />
+      </Route>
+
+      {/* Customer support requests, inside the customer dashboard shell */}
+      <Route
+        path="/customer/support"
+        element={
+            <ProtectedRoute role="CUSTOMER">
+              <CustomerShell />
+           </ProtectedRoute>
+        }
+       >
+        <Route index element={<CustomerSupportPage />} />
+        <Route path=":requestId" element={<CustomerSupportRequestDetailsPage />} />
       </Route>
 
       <Route
