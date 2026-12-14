@@ -69,3 +69,30 @@ export function validateWeeklyHours(
 
   return "";
 }
+/**
+ * Sorts business-hour entries Monday through Sunday without changing their values.
+ * Unrecognised keys are preserved after the recognised weekdays.
+ */
+export function sortWeekdayEntries<T>(
+  entries: [string, T][],
+): [string, T][] {
+  const weekdayOrder = new Map(
+    WEEKDAY_LABELS.map((day, index) => [day.toLowerCase(), index]),
+  );
+
+  return entries
+    .map((entry, originalIndex) => ({ entry, originalIndex }))
+    .sort((a, b) => {
+      const dayA = weekdayOrder.get(a.entry[0].trim().toLowerCase());
+      const dayB = weekdayOrder.get(b.entry[0].trim().toLowerCase());
+
+      if (dayA === undefined && dayB === undefined) {
+        return a.originalIndex - b.originalIndex;
+      }
+      if (dayA === undefined) return 1;
+      if (dayB === undefined) return -1;
+
+      return dayA - dayB;
+    })
+    .map(({ entry }) => entry);
+}

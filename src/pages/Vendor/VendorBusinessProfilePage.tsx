@@ -1,3 +1,4 @@
+import { sortWeekdayEntries } from "../../utils/weeklyHours";
 import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -69,30 +70,32 @@ function formatDate(d: string) {
 
 function formatHours(hours: unknown): { day: string; time: string }[] {
   if (!hours) return [];
+
   if (typeof hours === "object" && !Array.isArray(hours)) {
-    return Object.entries(hours as Record<string, unknown>).map(
-      ([day, val]) => {
-        let time = "";
-        if (!val) time = "Closed";
-        else if (typeof val === "string") time = val;
-        else if (typeof val === "object") {
-          const v = val as Record<string, unknown>;
-          if (v.is_open === false || v.is_closed || v.closed || v.isClosed)
-            time = "Closed";
-          else if (v.open && v.close)
-            time = `${String(v.open)} - ${String(v.close)}`;
-          else if (v.start && v.end)
-            time = `${String(v.start)} - ${String(v.end)}`;
-          else if (v.from && v.to) time = `${String(v.from)} - ${String(v.to)}`;
-          else if (v.time) time = String(v.time);
-          else time = Object.values(v).join(" - ");
-        }
-        return { day, time };
-      },
-    );
+    return sortWeekdayEntries(
+      Object.entries(hours as Record<string, unknown>),
+    ).map(([day, val]) => {
+      let time = "";
+      if (!val) time = "Closed";
+      else if (typeof val === "string") time = val;
+      else if (typeof val === "object") {
+        const v = val as Record<string, unknown>;
+        if (v.is_open === false || v.is_closed || v.closed || v.isClosed)
+          time = "Closed";
+        else if (v.open && v.close)
+          time = `${String(v.open)} - ${String(v.close)}`;
+        else if (v.start && v.end)
+          time = `${String(v.start)} - ${String(v.end)}`;
+        else if (v.from && v.to) time = `${String(v.from)} - ${String(v.to)}`;
+        else if (v.time) time = String(v.time);
+        else time = Object.values(v).join(" - ");
+      }
+      return { day, time };
+    });
   }
+
   if (typeof hours === "string" && hours.includes(":")) {
-    return hours
+    const entries = hours
       .split(",")
       .map((s) => {
         const parts = s.trim().split(":");
@@ -102,7 +105,12 @@ function formatHours(hours: unknown): { day: string; time: string }[] {
         };
       })
       .filter((h) => h.day);
+
+    return sortWeekdayEntries(
+      entries.map(({ day, time }) => [day, time] as [string, string]),
+    ).map(([day, time]) => ({ day, time }));
   }
+
   return [];
 }
 
