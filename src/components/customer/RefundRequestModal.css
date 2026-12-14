@@ -1,0 +1,215 @@
+/* Shared Refund Request modal — used by Order Details and Orders History.
+   Pawdigree tokens: teal #216c68 (hover #185653), border #e7e5de, ink #2c302f. */
+
+.refund-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(25, 35, 32, 0.48);
+}
+
+.refund-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow-y: auto;
+  border: 1px solid #e7e5de;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 18px 44px rgb(44 48 47 / 22%);
+  font-family: "Nunito", sans-serif;
+  color: #2c302f;
+}
+
+.refund-modal h2 {
+  margin: 0 44px 6px 0;
+  color: #2c302f;
+  font-family: "Fredoka", sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.refund-modal-subtitle {
+  margin: 0 0 20px;
+  color: #747c78;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.refund-modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: #555e5b;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.refund-modal-close:hover {
+  background: #faf9f5;
+  color: #2c302f;
+}
+
+.refund-modal-close:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+}
+
+/* Form fields: label text above a full-width control */
+
+.refund-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.refund-modal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #2c302f;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.refund-modal-field select,
+.refund-modal-field input,
+.refund-modal-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d9d4c7;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #2c302f;
+  font-family: "Nunito", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.refund-modal-field textarea {
+  min-height: 118px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.refund-modal-field select:focus,
+.refund-modal-field input:focus,
+.refund-modal-field textarea:focus {
+  border-color: #216c68;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(33 108 104 / 22%);
+}
+
+.refund-modal-counter {
+  align-self: flex-end;
+  color: #8a918e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.refund-modal-helper {
+  color: #8a918e;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.refund-modal-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #f2c5bd;
+  border-radius: 9px;
+  background: #fff1ee;
+  color: #a94335;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Actions */
+
+.refund-modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.refund-modal-actions button {
+  flex: 1;
+  padding: 11px 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-family: "Nunito", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.refund-modal-actions button[type="submit"] {
+  background: #216c68;
+  color: #ffffff;
+}
+
+.refund-modal-actions button[type="submit"]:hover:not(:disabled) {
+  background: #185653;
+}
+
+.refund-modal-actions button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.refund-modal-actions button[type="button"] {
+  border-color: #d9d4c7;
+  background: #ffffff;
+  color: #2c302f;
+}
+
+.refund-modal-actions button[type="button"]:hover {
+  background: #faf9f5;
+}
+
+.refund-modal-actions button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .refund-modal-backdrop {
+    padding: 12px;
+  }
+
+  .refund-modal {
+    max-height: calc(100vh - 24px);
+    padding: 20px;
+  }
+
+  .refund-modal-actions {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .refund-modal-close,
+  .refund-modal-field select,
+  .refund-modal-field input,
+  .refund-modal-field textarea,
+  .refund-modal-actions button {
+    transition: none;
+  }
+}

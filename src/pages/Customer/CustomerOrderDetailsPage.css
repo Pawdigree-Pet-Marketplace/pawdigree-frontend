@@ -1,14 +1,20 @@
 /* =========================================
    CUSTOMER ORDER DETAILS PAGE
-========================================= */
+   Mirrors CustomerOrderHistoryPage / CustomerReceiptPage tokens:
+   teal #216c68, border #e7e5de, inner border #eeeae3, ink #2c302f,
+   muted #747c78, Fredoka headings, Nunito body.
+   ========================================= */
 
-* {
+.customer-order-details-layout,
+.customer-order-details-layout * {
   box-sizing: border-box;
 }
 
 /* =========================================
    MAIN PAGE LAYOUT
-========================================= */
+   Sidebar is supplied by CustomerDashboardNav (260px column).
+   Main must fill ALL remaining width: no narrow max-width cap.
+   ========================================= */
 
 .customer-order-details-layout {
   display: grid;
@@ -16,9 +22,9 @@
   align-items: start;
   gap: clamp(24px, 2vw, 36px);
   width: 100%;
-  max-width: 1920px;
+  max-width: none;
   min-height: 100vh;
-  margin: 0 auto;
+  margin: 0;
   padding: 24px;
 }
 
@@ -26,11 +32,12 @@
   min-width: 0;
   width: 100%;
   font-family: "Nunito", sans-serif;
+  color: #2c302f;
 }
 
 /* =========================================
-   HERO SECTION
-========================================= */
+   PAGE HEADING / HERO
+   ========================================= */
 
 .customer-order-details-heading {
   position: relative;
@@ -38,18 +45,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 190px;
+  min-height: 212px;
   width: 100%;
-  margin: 0 0 22px;
-  padding: 34px 40px;
+  margin: 0 0 24px;
+  padding: 38px 40px;
   border: 1px solid #e7e5de;
   border-radius: 22px;
-  background: linear-gradient(
-    110deg,
-    #f5f3e9 0%,
-    #eef5ef 52%,
-    #fff0e8 100%
-  );
+  background: linear-gradient(110deg, #f5f3e9 0%, #eef5ef 52%, #fff0e8 100%);
   box-shadow: 0 5px 18px rgba(44, 48, 47, 0.035);
 }
 
@@ -59,7 +61,7 @@
 }
 
 .customer-order-details-eyebrow {
-  margin: 0 0 14px;
+  margin: 0 0 15px;
   color: #216c68;
   font-size: 12px;
   font-weight: 800;
@@ -71,7 +73,7 @@
   margin: 0 0 10px;
   color: #2c302f;
   font-family: "Fredoka", sans-serif;
-  font-size: clamp(32px, 4vw, 44px);
+  font-size: clamp(32px, 4vw, 46px);
   font-weight: 600;
 }
 
@@ -93,6 +95,7 @@
   width: 180px;
   height: 100%;
   color: #b9d0c9;
+  pointer-events: none;
 }
 
 .customer-order-details-decoration svg:first-child {
@@ -109,75 +112,40 @@
 }
 
 /* =========================================
-   BACK LINK
-========================================= */
+   BACK NAVIGATION
+   ========================================= */
 
 .customer-order-details-back {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-  margin: 0 0 22px;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 10px 16px;
+  border: 1px solid #e7e5de;
+  border-radius: 10px;
+  background: #ffffff;
   color: #216c68;
   font-size: 14px;
   font-weight: 800;
   text-decoration: none;
+  box-shadow: 0 3px 12px rgba(44, 48, 47, 0.04);
+  transition: background 0.2s ease, color 0.2s ease;
 }
 
 .customer-order-details-back:hover {
-  color: #174f4c;
-  text-decoration: underline;
+  background: #eef5f1;
+  color: #185653;
+}
+
+.customer-order-details-back svg {
+  flex-shrink: 0;
 }
 
 /* =========================================
-   LOADING AND ERROR STATES
-========================================= */
+   LOADING / ERROR STATES
+   ========================================= */
 
-.customer-order-details-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
-  padding: 35px 24px;
-  border: 1px solid #e7e5de;
-  border-radius: 18px;
-  background: #ffffff;
-  color: #747c78;
-  text-align: center;
-  box-shadow: 0 5px 18px rgba(44, 48, 47, 0.04);
-}
-
-.customer-order-details-state > svg {
-  margin-bottom: 12px;
-  color: #216c68;
-}
-
-.customer-order-details-state h2 {
-  margin: 8px 0;
-  color: #2c302f;
-  font-family: "Fredoka", sans-serif;
-}
-
-.customer-order-details-state p {
-  max-width: 520px;
-  line-height: 1.6;
-}
-
-.customer-order-details-error > svg {
-  color: #c45b4d;
-}
-
-/* =========================================
-   DETAILS CONTENT AND CARDS
-========================================= */
-
-.customer-order-details-content {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.customer-order-details-card {
+.customer-order-details-loading {
   width: 100%;
   padding: 24px;
   border: 1px solid #e7e5de;
@@ -186,106 +154,133 @@
   box-shadow: 0 5px 18px rgba(44, 48, 47, 0.04);
 }
 
-/* =========================================
-   ORDER SUMMARY
-========================================= */
+.customer-order-details-loading .skeleton-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
-.customer-order-details-summary-header {
+.customer-order-details-state {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #eeeae3;
+  justify-content: center;
+  min-height: 340px;
+  width: 100%;
+  padding: 40px 24px;
+  border: 1px solid #e7e5de;
+  border-radius: 18px;
+  background: #ffffff;
+  text-align: center;
+  box-shadow: 0 5px 18px rgba(44, 48, 47, 0.04);
 }
 
-.customer-order-details-label {
-  display: block;
-  margin-bottom: 5px;
-  color: #747c78;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-}
-
-.customer-order-details-summary-header h2 {
-  margin: 0;
-  color: #2c302f;
-  font-family: "Fredoka", sans-serif;
-  font-size: 27px;
-}
-
-.customer-order-details-date {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 17px;
-  color: #747c78;
-  font-size: 14px;
-}
-
-.customer-order-details-date svg {
+.customer-order-details-state > svg {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 14px;
   color: #216c68;
 }
 
-/* =========================================
-   STATUS BADGES
-========================================= */
+.customer-order-details-state h2 {
+  margin: 8px 0;
+  color: #2c302f;
+  font-family: "Fredoka", sans-serif;
+  font-size: 25px;
+}
 
-.customer-order-details-status {
+.customer-order-details-state p {
+  max-width: 430px;
+  margin: 5px 0 20px;
+  color: #747c78;
+  line-height: 1.6;
+}
+
+.customer-order-details-error {
+  border-color: #f2c5bd;
+  background: #fff8f6;
+}
+
+/* =========================================
+   SHARED BUTTON LINKS
+   ========================================= */
+
+.customer-order-details-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 7px 13px;
-  border-radius: 20px;
-  background: #edf0ef;
-  color: #555e5b;
-  font-size: 12px;
+  gap: 8px;
+  padding: 11px 18px;
+  border: 1px solid #216c68;
+  border-radius: 10px;
+  background: #216c68;
+  color: #ffffff;
+  font-size: 14px;
   font-weight: 800;
-  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
-.customer-order-details-status.pending-payment {
-  background: #fff3d9;
-  color: #946315;
+.customer-order-details-button:hover {
+  background: #185653;
+  border-color: #185653;
+  color: #ffffff;
 }
 
-.customer-order-details-status.paid {
-  background: #e5f3ed;
-  color: #26744e;
+.customer-order-details-button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
 }
 
-.customer-order-details-status.processing {
-  background: #e6f0fb;
-  color: #28639b;
+.customer-order-details-button svg {
+  flex-shrink: 0;
 }
 
-.customer-order-details-status.shipped {
-  background: #eee9fb;
-  color: #6849a3;
+.customer-order-details-secondary {
+  background: #ffffff;
+  color: #216c68;
 }
 
-.customer-order-details-status.delivered {
-  background: #e1f2e7;
-  color: #267044;
+.customer-order-details-secondary:hover {
+  background: #eef5f1;
+  color: #185653;
 }
 
 /* =========================================
-   SECTION HEADINGS
-========================================= */
+   CONTENT STACK + CARDS
+   ========================================= */
 
-.customer-order-details-section {
+.customer-order-details-content {
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.customer-order-details-card,
+.customer-order-details-section {
+  width: 100%;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #e7e5de;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 5px 18px rgba(44, 48, 47, 0.04);
 }
 
 .customer-order-details-section-heading {
   display: flex;
   align-items: center;
-  gap: 11px;
-  margin-bottom: 17px;
+  gap: 10px;
+  margin: 0 0 18px;
 }
 
 .customer-order-details-section-heading > svg {
@@ -297,18 +292,123 @@
   margin: 0;
   color: #2c302f;
   font-family: "Fredoka", sans-serif;
-  font-size: 22px;
+  font-size: 21px;
+  font-weight: 600;
 }
 
 /* =========================================
-   VENDOR ORDERS
-========================================= */
+   ORDER SUMMARY CARD
+   ========================================= */
+
+.customer-order-details-summary-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.customer-order-details-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #747c78;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.customer-order-details-summary-header h2 {
+  margin: 0;
+  color: #2c302f;
+  font-family: "Fredoka", sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.customer-order-details-date {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  color: #747c78;
+  font-size: 14px;
+}
+
+.customer-order-details-date svg {
+  flex-shrink: 0;
+  color: #216c68;
+}
+
+/* =========================================
+   STATUS BADGES
+   ========================================= */
+
+.customer-order-details-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 13px;
+  border-radius: 20px;
+  background: #edf0ef;
+  color: #555e5b;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.customer-order-details-status.pending-payment,
+.customer-order-details-status.pending {
+  background: #fff3d9;
+  color: #946315;
+}
+
+.customer-order-details-status.paid,
+.customer-order-details-status.completed {
+  background: #e5f3ed;
+  color: #26744e;
+}
+
+.customer-order-details-status.processing,
+.customer-order-details-status.confirmed {
+  background: #e6f0fb;
+  color: #28639b;
+}
+
+.customer-order-details-status.shipped,
+.customer-order-details-status.shipping,
+.customer-order-details-status.out-for-delivery {
+  background: #eee9fb;
+  color: #6849a3;
+}
+
+.customer-order-details-status.delivered {
+  background: #e1f2e7;
+  color: #267044;
+}
+
+.customer-order-details-status.cancelled,
+.customer-order-details-status.expired,
+.customer-order-details-status.failed {
+  background: #fde9e6;
+  color: #a94335;
+}
+
+/* =========================================
+   VENDOR ORDER CARDS
+   ========================================= */
 
 .customer-order-details-vendor {
-  overflow: hidden;
-  border: 1px solid #e7e5de;
-  border-radius: 15px;
-  background: #ffffff;
+  width: 100%;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid #eeeae3;
+  border-radius: 14px;
+  background: #fdfdfb;
+}
+
+.customer-order-details-section .customer-order-details-vendor + .customer-order-details-vendor {
+  margin-top: 16px;
 }
 
 .customer-order-details-vendor-header {
@@ -316,53 +416,113 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 18px 20px;
-  border-bottom: 1px solid #eeeae3;
-  background: #faf9f5;
 }
 
 .customer-order-details-vendor-name {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   min-width: 0;
 }
 
 .customer-order-details-vendor-name > svg {
   flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  border-radius: 10px;
+  background: #edf5f1;
   color: #216c68;
 }
 
 .customer-order-details-vendor-name h3 {
   margin: 0 0 4px;
+  overflow-wrap: anywhere;
   color: #2c302f;
   font-family: "Fredoka", sans-serif;
-  font-size: 18px;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .customer-order-details-vendor-name span {
-  color: #747c78;
+  color: #8a918e;
   font-size: 12px;
+  font-weight: 700;
 }
 
 /* =========================================
-   ORDERED PRODUCTS
-========================================= */
+   REQUEST REFUND (inside vendor order card)
+   ========================================= */
+
+.customer-order-details-refund {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 16px 0 18px;
+  padding-top: 16px;
+  border-top: 1px solid #eeeae3;
+}
+
+.customer-order-details-refund-status {
+  margin: 0;
+  color: #747c78;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.customer-order-details-refund-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border: 1px solid #216c68;
+  border-radius: 9px;
+  background: #216c68;
+  color: #ffffff;
+  font-family: "Nunito", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.customer-order-details-refund-button:hover {
+  background: #185653;
+  border-color: #185653;
+  color: #ffffff;
+}
+
+.customer-order-details-refund-button:active {
+  transform: translateY(1px);
+}
+
+.customer-order-details-refund-button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+}
+
+/* =========================================
+   ITEMS INSIDE A VENDOR ORDER
+   ========================================= */
 
 .customer-order-details-items {
-  padding: 4px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
 }
 
 .customer-order-details-item {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 17px 0;
-  border-bottom: 1px solid #eeeae3;
-}
-
-.customer-order-details-item:last-child {
-  border-bottom: none;
+  gap: 13px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #eeeae3;
+  border-radius: 12px;
+  background: #ffffff;
 }
 
 .customer-order-details-item-icon {
@@ -370,10 +530,10 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
-  background: #eef5ef;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #edf5f1;
   color: #216c68;
 }
 
@@ -386,6 +546,7 @@
 }
 
 .customer-order-details-item-info strong {
+  overflow-wrap: anywhere;
   color: #2c302f;
   font-size: 14px;
 }
@@ -397,80 +558,87 @@
 
 .customer-order-details-item-subtotal {
   flex-shrink: 0;
+  margin-left: auto;
   color: #216c68;
   font-size: 14px;
+  font-weight: 900;
+  white-space: nowrap;
 }
 
 /* =========================================
    PAYMENT SUMMARY
-========================================= */
+   ========================================= */
 
 .customer-order-details-total-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  color: #747c78;
+  gap: 18px;
+  padding: 10px 0;
+  color: #555e5b;
   font-size: 14px;
 }
 
 .customer-order-details-total-row strong {
   color: #2c302f;
+  white-space: nowrap;
 }
 
 .customer-order-details-grand-total {
-  margin-top: 5px;
-  padding-top: 17px;
+  margin-top: 6px;
+  padding-top: 16px;
   border-top: 1px solid #eeeae3;
-  color: #2c302f;
-  font-size: 16px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .customer-order-details-grand-total strong {
   color: #216c68;
   font-size: 20px;
+  font-weight: 900;
 }
 
 .customer-order-details-delivery-note {
   display: flex;
-  align-items: flex-start;
   gap: 12px;
-  margin-top: 17px;
-  padding: 15px;
-  border: 1px solid #f1dfca;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #eeeae3;
   border-radius: 12px;
-  background: #fff8ed;
-}
-
-.customer-order-details-delivery-note svg {
-  flex-shrink: 0;
-  color: #a66c2b;
-}
-
-.customer-order-details-delivery-note p {
-  margin: 0;
-  color: #795b37;
+  background: #faf9f5;
+  color: #747c78;
   font-size: 13px;
   line-height: 1.6;
 }
 
+.customer-order-details-delivery-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #216c68;
+}
+
+.customer-order-details-delivery-note p {
+  margin: 0;
+}
+
 /* =========================================
    DELIVERY INFORMATION
-========================================= */
+   ========================================= */
 
 .customer-order-details-contact-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
 }
 
 .customer-order-details-contact-item {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
+  gap: 11px;
   min-width: 0;
+  padding: 14px;
+  border: 1px solid #eeeae3;
+  border-radius: 12px;
+  background: #fdfdfb;
 }
 
 .customer-order-details-contact-item > svg {
@@ -479,35 +647,26 @@
   color: #216c68;
 }
 
-.customer-order-details-contact-item div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
 .customer-order-details-contact-item span {
-  color: #747c78;
-  font-size: 12px;
-  font-weight: 700;
+  display: block;
+  margin-bottom: 4px;
+  color: #8a918e;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
 }
 
 .customer-order-details-contact-item strong {
   overflow-wrap: anywhere;
   color: #2c302f;
   font-size: 14px;
-  line-height: 1.5;
 }
 
-/* =========================================
-   CUSTOMER NOTES
-========================================= */
+/* Order notes */
 
 .customer-order-details-notes {
   margin: 0;
-  padding: 15px;
-  border-radius: 10px;
-  background: #faf9f5;
   color: #555e5b;
   font-size: 14px;
   line-height: 1.7;
@@ -516,116 +675,120 @@
 }
 
 /* =========================================
-   BUTTONS
-========================================= */
-
-.customer-order-details-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  padding: 12px 20px;
-  border: none;
-  border-radius: 10px;
-  background: #216c68;
-  color: #ffffff;
-  font-size: 14px;
-  font-weight: 800;
-  text-decoration: none;
-  transition: background 0.2s ease;
-}
-
-.customer-order-details-button:hover {
-  background: #185653;
-}
+   BOTTOM NAVIGATION
+   ========================================= */
 
 .customer-order-details-bottom {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 10px;
-  justify-content: flex-start;
-  padding-bottom: 15px;
-}
-
-.customer-order-details-secondary {
-  border: 1px solid #d7ded9;
-  background: #fff;
-  color: #216c68;
-}
-
-.customer-order-details-secondary:hover {
-  border-color: #216c68;
-  background: #f2f7f4;
+  gap: 12px;
+  width: 100%;
 }
 
 /* =========================================
    RESPONSIVE DESIGN
-========================================= */
+   Breakpoints match CustomerDashboardNav (sidebar hides <= 860px).
+   ========================================= */
 
-@media (max-width: 860px) {
+@media (max-width: 1200px) and (min-width: 861px) {
   .customer-order-details-layout {
-    grid-template-columns: 1fr;
-    padding: 20px;
+    grid-template-columns: 230px minmax(0, 1fr);
+    gap: 22px;
+    padding-right: 20px;
+    padding-left: 20px;
   }
 }
 
-@media (max-width: 650px) {
+@media (max-width: 860px) {
   .customer-order-details-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .customer-order-details-main {
+    width: 100%;
+    padding: 20px;
+  }
+
+  .customer-order-details-decoration {
+    right: 4%;
+  }
+}
+
+@media (max-width: 600px) {
+  .customer-order-details-main {
     padding: 14px;
   }
 
   .customer-order-details-heading {
-    min-height: 170px;
-    padding: 27px 22px;
-  }
-
-  .customer-order-details-decoration {
-    right: -55px;
-    opacity: 0.35;
+    min-height: 180px;
+    padding: 25px 22px;
   }
 
   .customer-order-details-heading h1 {
     font-size: 32px;
   }
 
-  .customer-order-details-card {
-    padding: 19px;
+  .customer-order-details-decoration {
+    right: -45px;
+    opacity: 0.45;
+  }
+
+  .customer-order-details-card,
+  .customer-order-details-section {
+    padding: 18px 15px;
   }
 
   .customer-order-details-summary-header,
   .customer-order-details-vendor-header {
-    align-items: flex-start;
     flex-direction: column;
+    align-items: flex-start;
   }
 
-  .customer-order-details-contact-grid {
-    grid-template-columns: 1fr;
-    gap: 17px;
+  .customer-order-details-vendor {
+    padding: 16px 14px;
   }
 
   .customer-order-details-item {
-    gap: 10px;
-  }
-
-  .customer-order-details-item-icon {
-    width: 40px;
-    height: 40px;
+    flex-wrap: wrap;
   }
 
   .customer-order-details-item-subtotal {
-    font-size: 12px;
+    width: 100%;
+    margin-left: 0;
+    padding-left: 55px;
   }
 
-  .customer-order-details-items {
-    padding: 4px 14px;
+  .customer-order-details-contact-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .customer-order-details-vendor-header {
-    padding: 16px;
+  .customer-order-details-bottom {
+    flex-direction: column;
   }
 
-  .customer-order-details-grand-total strong {
-    font-size: 17px;
+  .customer-order-details-button {
+    width: 100%;
+  }
+
+  .customer-order-details-refund {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .customer-order-details-refund-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .customer-order-details-back,
+  .customer-order-details-button,
+  .customer-order-details-refund-button {
+    transition: none;
   }
 }
