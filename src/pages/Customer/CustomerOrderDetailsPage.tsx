@@ -20,6 +20,11 @@ import {
   getCustomerOrderById,
   type CustomerOrder,
 } from "../../services/orders/orderApi";
+import RefundRequestModal from "../../components/customer/RefundRequestModal";
+import {
+  getRefundRequests,
+  type RefundRequest,
+} from "../../services/orders/refundRequestsApi";
 
 import "./CustomerOrderDetailsPage.css";
 
@@ -28,7 +33,9 @@ export default function CustomerOrderDetailsPage() {
 
   const [order, setOrder] = useState<CustomerOrder | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refundRequests, setRefundRequests] = useState<RefundRequest[]>([]);
   const [error, setError] = useState("");
+  const [activeRefundVendorId, setActiveRefundVendorId] = useState<number | null>(null);
 
   // Retrieve the selected order using the ID in the URL.
   useEffect(() => {
@@ -55,6 +62,12 @@ export default function CustomerOrderDetailsPage() {
 
         if (isMounted) {
           setOrder(customerOrder);
+        }
+        try {
+          const requests = await getRefundRequests();
+          if (isMounted) setRefundRequests(requests);
+        } catch {
+          // ignore
         }
       } catch (err) {
         if (isMounted) {
@@ -113,6 +126,15 @@ export default function CustomerOrderDetailsPage() {
 
   const getStatusClass = (status: string) =>
     status.toLowerCase().replaceAll("_", "-");
+
+  useEffect(() => {
+    if (activeRefundVendorId === null) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [activeRefundVendorId]);
 
   return (
     <div className="customer-order-details-layout">
@@ -231,6 +253,30 @@ export default function CustomerOrderDetailsPage() {
                       {formatStatus(vendorOrder.status)}
                     </span>
                   </div>
+
+                  {/* REFUND */}
+                  {(() => {
+                    const request = refundRequests.find((r) => r.vendor_order_id === vendorOrder.id);
+                    const hasPet = vendorOrder.items.some((i) => i.item_type === "pet" || i.pet_id);
+                    const delivered = vendorOrder.status.toUpperCase() === "DELIVERED";
+                    const canRequest = delivered && !hasPet && (!request || request.status === "REJECTED");
+
+                    if (!request && !canRequest) return null;
+
+                    return (
+                      <div className="customer-order-details-refund">
+                        {request && (
+                          <p className="customer-order-details-refund-status">
+                            Refund status: {request.status}
+                            {request.status === "REJECTED" && request.rejection_reason && ` - ${request.rejection_reason}`}
+                          </p>
+                        )}
+                        {canRequest && (
+                          <button type="button" className="customer-order-details-refund-button" onClick={() => setActiveRefundVendorId(vendorOrder.id)}>Request Refund</button>
+                        )}
+                      </div>
+                    );
+                  })()}
 
                   <div className="customer-order-details-items">
                     {vendorOrder.items.map((item) => (
@@ -382,6 +428,14 @@ export default function CustomerOrderDetailsPage() {
             </div>
           </div>
         )}
+      {activeRefundVendorId !== null && order && (
+        <RefundRequestModal
+          vendorOrderId={activeRefundVendorId as number}
+          businessName={order.vendor_orders.find((v) => v.id === activeRefundVendorId)?.business_name || ""}
+          onClose={() => setActiveRefundVendorId(null)}
+          onSuccess={(req) => setRefundRequests((prev) => [...prev.filter((r) => r.id !== req.id), req])}
+        />
+      )}
       </main>
     </div>
   );

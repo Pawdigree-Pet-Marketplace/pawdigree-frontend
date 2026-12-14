@@ -15,6 +15,11 @@ import {
   getCustomerOrders,
   type CustomerOrder,
 } from "../../services/orders/orderApi";
+import {
+  getRefundRequests,
+  type RefundRequest,
+} from "../../services/orders/refundRequestsApi";
+import RefundRequestModal from "../../components/customer/RefundRequestModal";
 
 import "./CustomerOrderHistoryPage.css";
 
@@ -22,6 +27,8 @@ export default function CustomerOrderHistoryPage() {
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refundRequests, setRefundRequests] = useState<RefundRequest[]>([]);
+  const [activeRefundVendorId, setActiveRefundVendorId] = useState<number | null>(null);
 
   // Retrieve the customer's orders when the page loads.
   useEffect(() => {
@@ -36,6 +43,12 @@ export default function CustomerOrderHistoryPage() {
 
         if (isMounted) {
           setOrders(customerOrders);
+        }
+        try {
+          const requests = await getRefundRequests();
+          if (isMounted) setRefundRequests(requests);
+        } catch {
+          // ignore
         }
       } catch (err) {
         if (isMounted) {
@@ -201,6 +214,9 @@ export default function CustomerOrderHistoryPage() {
                         <div>
                           <h3>{vendorOrder.business_name}</h3>
                           <span>Vendor order #{vendorOrder.id}</span>
+                        {refundRequests.find((r) => r.vendor_order_id === vendorOrder.id) && (
+                          <span> · Refund: {refundRequests.find((r) => r.vendor_order_id === vendorOrder.id)?.status}</span>
+                        )}
                         </div>
 
                         <span
@@ -208,6 +224,15 @@ export default function CustomerOrderHistoryPage() {
                         >
                           {formatStatus(vendorOrder.status)}
                         </span>
+                        {(() => {
+                          const request = refundRequests.find((r) => r.vendor_order_id === vendorOrder.id);
+                          const hasPet = vendorOrder.items.some((i) => i.item_type === "pet" || i.pet_id);
+                          const delivered = vendorOrder.status.toUpperCase() === "DELIVERED";
+                          const canRequest = delivered && !hasPet && (!request || request.status === "REJECTED");
+                          return canRequest ? (
+                            <button type="button" className="customer-order-refund-button" onClick={() => setActiveRefundVendorId(vendorOrder.id)}>Request Refund</button>
+                          ) : null;
+                        })()}
                       </div>
 
                       {/* PURCHASED PRODUCTS */}
@@ -263,6 +288,14 @@ export default function CustomerOrderHistoryPage() {
           </section>
         )}
       </main>
+      {activeRefundVendorId !== null && (
+        <RefundRequestModal
+          vendorOrderId={activeRefundVendorId}
+          businessName={orders.flatMap((o) => o.vendor_orders).find((v) => v.id === activeRefundVendorId)?.business_name ?? ""}
+          onClose={() => setActiveRefundVendorId(null)}
+          onSuccess={(req) => setRefundRequests((prev) => [...prev.filter((r) => r.id !== req.id), req])}
+        />
+      )}
     </div>
   );
 }
