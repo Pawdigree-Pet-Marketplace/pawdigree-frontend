@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as testingRender, screen, waitFor, within } from "@testing-library/react";
 import VendorOrdersPage from "./VendorOrdersPage";
-import { fetchVendorOrders } from "../../services/vendorOrdersApi";
+import { fetchVendorOrders, updateVendorOrderStatus } from "../../services/vendorOrdersApi";
 import { fetchVendorBookings, updateVendorBookingStatus } from "../../services/bookings/vendorBookingApi";
+import { FeedbackProvider } from "../../components/feedback";
 
 const state = vi.hoisted(() => ({ activeBusiness: null as null | { id: string; name: string; business_type: string }, businesses: [] as { id: string; name: string; business_type: string }[] }));
 
@@ -44,6 +45,10 @@ const booking = {
   decision_reason: null,
   created_at: "2026-11-25T09:00:00Z",
 };
+
+function render(ui: React.ReactElement) {
+  return testingRender(<FeedbackProvider>{ui}</FeedbackProvider>);
+}
 
 afterEach(() => {
   cleanup();
@@ -99,5 +104,107 @@ describe("vendor business order and booking views", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent(/booking API does not include a business or service ID/i);
     expect(fetchVendorBookings).not.toHaveBeenCalled();
+  });
+
+  it("requires confirmation to cancel an order and skips the API when cancelled", async () => {
+    state.activeBusiness = { id: "store-1", name: "Jolly Treats", business_type: "PRODUCT_SELLER" };
+    state.businesses = [state.activeBusiness];
+    vi.mocked(fetchVendorOrders).mockResolvedValue([order(1, "Jolly Treats", "product")]);
+    render(<VendorOrdersPage />);
+
+    await screen.findByText("Order #101");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Cancel this order?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(updateVendorOrderStatus).not.toHaveBeenCalled();
+  });
+
+  it("updates a routine order status directly without confirmation", async () => {
+    state.activeBusiness = { id: "store-1", name: "Jolly Treats", business_type: "PRODUCT_SELLER" };
+    state.businesses = [state.activeBusiness];
+    vi.mocked(fetchVendorOrders).mockResolvedValue([order(1, "Jolly Treats", "product")]);
+    vi.mocked(updateVendorOrderStatus).mockResolvedValue({ ...order(1, "Jolly Treats", "product"), status: "PROCESSING" });
+    render(<VendorOrdersPage />);
+
+    await screen.findByText("Order #101");
+    fireEvent.click(screen.getByRole("button", { name: "Start processing" }));
+    await waitFor(() => expect(updateVendorOrderStatus).toHaveBeenCalledWith(1, "PROCESSING"));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(await screen.findByRole("status", { name: "Order updated" }))
+      .toHaveTextContent("Order #101 is now processing.");
+  });
+
+  it("keeps order update failures on the page and does not show a success toast", async () => {
+    state.activeBusiness = { id: "store-1", name: "Jolly Treats", business_type: "PRODUCT_SELLER" };
+    state.businesses = [state.activeBusiness];
+    vi.mocked(fetchVendorOrders).mockResolvedValue([order(1, "Jolly Treats", "product")]);
+    vi.mocked(updateVendorOrderStatus).mockRejectedValueOnce(new Error("Order update failed."));
+    render(<VendorOrdersPage />);
+
+    await screen.findByText("Order #101");
+    fireEvent.click(screen.getByRole("button", { name: "Start processing" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Order update failed.");
+    expect(screen.queryByRole("status", { name: "Order updated" })).not.toBeInTheDocument();
+  });
+
+  it("updates an order after destructive cancellation is confirmed", async () => {
+    state.activeBusiness = { id: "store-1", name: "Jolly Treats", business_type: "PRODUCT_SELLER" };
+    state.businesses = [state.activeBusiness];
+    vi.mocked(fetchVendorOrders).mockResolvedValue([order(1, "Jolly Treats", "product")]);
+    vi.mocked(updateVendorOrderStatus).mockResolvedValue({ ...order(1, "Jolly Treats", "product"), status: "CANCELLED" });
+    render(<VendorOrdersPage />);
+
+    await screen.findByText("Order #101");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel order" }));
+    fireEvent.click(within(screen.getByRole("alertdialog", { name: "Cancel this order?" })).getByRole("button", { name: "Cancel order" }));
+    await waitFor(() => expect(updateVendorOrderStatus).toHaveBeenCalledWith(1, "CANCELLED"));
+    expect(await screen.findByRole("status", { name: "Order updated" }))
+      .toHaveTextContent("Order #101 is now cancelled.");
+  });
+
+  it("validates a non-empty booking decline reason and sends the trimmed reason", async () => {
+    state.activeBusiness = { id: "service-1", name: "Paws Clinic", business_type: "SERVICE_PROVIDER" };
+    state.businesses = [state.activeBusiness];
+    vi.mocked(fetchVendorBookings).mockResolvedValue([booking]);
+    vi.mocked(updateVendorBookingStatus).mockResolvedValue({ ...booking, status: "declined", decision_reason: "Schedule conflict" });
+    render(<VendorOrdersPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Decline booking" }));
+    const dialog = screen.getByRole("dialog", { name: "Decline this booking?" });
+    const reason = within(dialog).getByRole("textbox", { name: "Reason for declining" });
+    fireEvent.change(reason, { target: { value: "   " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Decline booking" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Enter a reason");
+    expect(updateVendorBookingStatus).not.toHaveBeenCalled();
+
+    fireEvent.change(reason, { target: { value: "  Schedule conflict  " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Decline booking" }));
+    await waitFor(() => expect(updateVendorBookingStatus).toHaveBeenCalledWith(77, "declined", "Schedule conflict"));
+    expect(await screen.findByText("Booking #77 declined.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Decline this booking?" })).not.toBeInTheDocument();
+  });
+
+  it("prevents duplicate booking declines and keeps the modal open on API errors", async () => {
+    state.activeBusiness = { id: "service-1", name: "Paws Clinic", business_type: "SERVICE_PROVIDER" };
+    state.businesses = [state.activeBusiness];
+    vi.mocked(fetchVendorBookings).mockResolvedValue([booking]);
+    let rejectDecline!: (error: Error) => void;
+    vi.mocked(updateVendorBookingStatus).mockReturnValue(new Promise((_, reject) => { rejectDecline = reject; }));
+    render(<VendorOrdersPage />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Decline booking" }));
+    const dialog = screen.getByRole("dialog", { name: "Decline this booking?" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Reason for declining" }), { target: { value: "Schedule conflict" } });
+    const declineButton = within(dialog).getByRole("button", { name: "Decline booking" });
+    fireEvent.click(declineButton);
+    expect(await within(dialog).findByRole("status")).toHaveTextContent("Please wait");
+    expect(declineButton).toBeDisabled();
+    fireEvent.click(declineButton);
+    expect(updateVendorBookingStatus).toHaveBeenCalledTimes(1);
+    rejectDecline(new Error("Booking update failed."));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Booking update failed.");
+    expect(screen.getByRole("dialog", { name: "Decline this booking?" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Decline booking" })).toBeEnabled();
   });
 });

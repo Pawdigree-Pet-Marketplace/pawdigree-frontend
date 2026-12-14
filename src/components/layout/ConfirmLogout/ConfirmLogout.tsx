@@ -1,93 +1,68 @@
-
-import { LogOut } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { useFeedback } from "../../feedback";
 import { apiRequest } from "../../../services/api";
 import { clearAuthSession, getSessionToken } from "../../../services/auth/authStorage";
-import "./ConfirmLogout.css";
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
+  redirectTo?: string;
 };
 
-export const ConfirmLogout = ({ isOpen, onClose }: Props) => {
+export const ConfirmLogout = ({ isOpen, onClose, redirectTo = "/" }: Props) => {
   const navigate = useNavigate();
-  if (!isOpen) return null;
+  const feedback = useFeedback();
+  const requestOpen = useRef(false);
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     const accessToken = getSessionToken();
-
-    const refreshToken =
-      localStorage.getItem("refresh") ||
-      sessionStorage.getItem("refresh");
+    const refreshToken = localStorage.getItem("refresh") || sessionStorage.getItem("refresh");
 
     try {
       if (accessToken && refreshToken) {
         await apiRequest("/auth/logout/", {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
+          headers: { Authorization: `Bearer ${accessToken}` },
           body: JSON.stringify({ refresh: refreshToken }),
         });
       }
     } catch (error) {
+      // Preserve the existing behavior: a server logout failure does not block local logout.
       console.error("Server logout failed:", error);
     } finally {
       clearAuthSession();
-      const userKeys = [
-        "user_email",
-        "user_name",
-        "user_picture",
-        "username",
-        "first_name",
-      ];
-
-      userKeys.forEach((key) => {
+      ["user_email", "user_name", "user_picture", "username", "first_name"].forEach((key) => {
         localStorage.removeItem(key);
         sessionStorage.removeItem(key);
       });
-
       onClose();
-      navigate("/", { replace: true });
+      navigate(redirectTo, { replace: true });
     }
-  };
+  }, [navigate, onClose, redirectTo]);
 
-  return (
-    <div
-      className="confirm-logout-overlay"
-      onClick={onClose}
-    >
-      <div
-        className="confirm-logout-modal"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="confirm-logout-icon">
-          <LogOut size={24} />
-        </div>
+  useEffect(() => {
+    if (!isOpen) {
+      requestOpen.current = false;
+      return;
+    }
+    if (requestOpen.current) return;
+    requestOpen.current = true;
 
-        <h3 className="confirm-logout-title">Log out?</h3>
+    void feedback.confirm({
+      title: "Log out?",
+      description: "You’ll need to sign in again to access your account.",
+      confirmLabel: "Log out",
+      cancelLabel: "Cancel",
+      destructive: false,
+      onConfirm: handleLogout,
+    }).then((confirmed) => {
+      if (!confirmed) {
+        requestOpen.current = false;
+        onClose();
+      }
+    });
+  }, [feedback, handleLogout, isOpen, onClose]);
 
-        <p className="confirm-logout-text">
-          You’ll need to sign in again to access your account.
-        </p>
-
-        <div className="confirm-logout-actions">
-          <button
-            className="confirm-logout-btn cancel"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-
-          <button
-            className="confirm-logout-btn confirm"
-            onClick={handleLogout}
-          >
-            Log Out
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+  return null;
 };

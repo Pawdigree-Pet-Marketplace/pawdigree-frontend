@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { vendorBusinessPath } from "../../services/vendorBusinessRoutes";
-import { useVendorBusiness } from "../../services/vendorBusinessStore";
+import { mapVendorBusinesses, useVendorBusiness } from "../../services/vendorBusinessStore";
 import VendorBusinessUpdateForm, {
   type Business,
 } from "../../components/VendorBusinessUpdateForm/VendorBusinessUpdateForm";
@@ -33,8 +33,6 @@ interface Verification {
 }
 
 type CatTab = "all" | "pets" | "products" | "services";
-type BusinessListResponse = Business[] | { results?: Business[] };
-
 type PageState = {
   status: "loading" | "ready" | "error";
   businesses: Business[];
@@ -155,8 +153,8 @@ export default function VendorBusinessProfilePage() {
           `${API_BASE_URL}/api/businesses/`,
         );
         if (!response.ok) throw new Error("Could not load your businesses.");
-        const data = (await response.json()) as BusinessListResponse;
-        const businesses = Array.isArray(data) ? data : (data.results ?? []);
+        const data: unknown = await response.json();
+        const businesses = mapVendorBusinesses(data) as Business[];
         if (!cancelled) {
           setState({ status: "ready", businesses });
           setSelectedBusinessId(
@@ -279,17 +277,14 @@ export default function VendorBusinessProfilePage() {
                         key={id}
                       >
                         <div>
-                          <h3>
-                            {business.name ||
-                              business.business_name ||
-                              "Business"}
-                          </h3>
+                          <h3>{business.name?.trim() || "Business name unavailable"}</h3>
                           <p>
                             {business.city_district ||
                               business.location_district ||
                               business.city ||
                               "Location not set"}
                           </p>
+                          <p>{cap(business.business_type || "Business type not set")}</p>
                           <span
                             className={`bp-business-status bp-business-status--${(business.verification_status || "draft").toLowerCase()}`}
                           >
@@ -297,6 +292,10 @@ export default function VendorBusinessProfilePage() {
                           </span>
                         </div>
                         <div className="bp-business-actions">
+                          {business.verification_status?.toLowerCase() === "draft" && <>
+                            <button type="button" className="bp-business-select" onClick={() => navigate(`/vendor/business/${encodeURIComponent(id)}/draft-preview`)}>Preview draft</button>
+                            <button type="button" className="bp-business-select" onClick={() => navigate(`/vendor/business-registration/${encodeURIComponent(id)}`)}>Continue editing</button>
+                          </>}
                           <button
                             type="button"
                             className="bp-business-select"

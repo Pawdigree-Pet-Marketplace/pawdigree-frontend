@@ -167,6 +167,7 @@ export async function rescheduleCustomerBooking(
     `/api/bookings/${bookingId}/reschedule/`,
     {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ start_at: startAt }),
     },
   );

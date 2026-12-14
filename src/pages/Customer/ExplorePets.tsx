@@ -13,7 +13,6 @@ import {
   PawPrint,
   Search,
   ShieldCheck,
-  SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
 import Breather from "../../components/common/Breather";
@@ -28,7 +27,7 @@ import ActiveFilterChips, {
 } from "../../components/pets/ActiveFilterChips";
 import FeaturedRail from "../../components/pets/FeaturedRail";
 import MostSearched from "../../components/pets/MostSearched";
-import PetFilters, { PET_FILTERS_ID } from "../../components/pets/PetFilters";
+import PetFilters from "../../components/pets/PetFilters";
 import PetGrid from "../../components/pets/PetGrid";
 import SpeciesQuickPicks from "../../components/pets/SpeciesQuickPicks";
 import {
@@ -74,7 +73,6 @@ export default function ExplorePets() {
   const [searchInput, setSearchInput] = useState(query.search);
   const [draft, setDraft] = useState<Filters>(() => queryFilters(query));
   const [filterError, setFilterError] = useState("");
-  const [filtersOpen, setFiltersOpen] = useState(false);
 
   /* data */
   const [result, setResult] = useState<{
@@ -103,11 +101,16 @@ export default function ExplorePets() {
 
   const updateQuery = useCallback(
     (patch: Patch, opts?: { scroll?: boolean }) => {
-      setQuery((prev) => ({
-        ...prev,
-        page: 1,
-        ...(typeof patch === "function" ? patch(prev) : patch),
-      }));
+      setQuery((prev) => {
+        const next = {
+          ...prev,
+          page: 1,
+          ...(typeof patch === "function" ? patch(prev) : patch),
+        };
+        return queryToParams(next).toString() === queryToParams(prev).toString()
+          ? prev
+          : next;
+      });
       if (opts?.scroll) scrollToResults();
     },
     [scrollToResults],
@@ -139,27 +142,30 @@ export default function ExplorePets() {
     }
   }, [query, searchKey, setSearchParams]);
 
-  /* fetch the page of pets whenever the query changes.
-     "loading" is derived: it is simply "the stored answer is not for the current query yet". */
+  /* Debounce rapid filter edits. Effect cleanup cancels the timer and prevents
+     an older request from replacing results for a newer query. */
   const queryKey = `${queryToParams(query).toString()}#${reloadKey}`;
   useEffect(() => {
     let cancelled = false;
-    fetchPets(query)
-      .then((res) => {
-        if (cancelled) return;
-        const pages = Math.max(1, Math.ceil(res.count / PAGE_SIZE));
-        if (query.page > pages) {
-          // filters shrank the results below this page: go back to the last page
-          setQuery((prev) => ({ ...prev, page: pages }));
-          return;
-        }
-        setResult({ key: queryKey, data: res });
-      })
-      .catch(() => {
-        if (!cancelled) setResult({ key: queryKey });
-      });
+    const timer = window.setTimeout(() => {
+      fetchPets(query)
+        .then((res) => {
+          if (cancelled) return;
+          const pages = Math.max(1, Math.ceil(res.count / PAGE_SIZE));
+          if (query.page > pages) {
+            // filters shrank the results below this page: go back to the last page
+            setQuery((prev) => ({ ...prev, page: pages }));
+            return;
+          }
+          setResult({ key: queryKey, data: res });
+        })
+        .catch(() => {
+          if (!cancelled) setResult({ key: queryKey });
+        });
+    }, 250);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [query, queryKey]);
 
@@ -211,26 +217,6 @@ export default function ExplorePets() {
       ? didYouMeanFor.items
       : [];
 
-  /* mobile filter sheet: lock scroll, close on Escape / when resized to desktop */
-  useEffect(() => {
-    if (!filtersOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setFiltersOpen(false);
-    };
-    const onResize = () => {
-      if (window.innerWidth >= 1024) setFiltersOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("resize", onResize);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("resize", onResize);
-    };
-  }, [filtersOpen]);
-
   /* active filter chips (plain data; removal is handled by removeChip) */
   const chips = useMemo<ActiveChip[]>(() => {
     const list: ActiveChip[] = [];
@@ -252,9 +238,6 @@ export default function ExplorePets() {
         label: query.listingType === "ADOPTION" ? "Adoption" : "For sale",
       });
     }
-    query.locations.forEach((loc) =>
-      list.push({ id: `loc-${loc}`, label: loc }),
-    );
     if (query.vendor.trim())
       list.push({ id: "vendor", label: query.vendor.trim() });
     if (query.gender) {
@@ -283,9 +266,7 @@ export default function ExplorePets() {
     return list;
   }, [query]);
 
-  const hasCriteria = chips.length > 0;
-  const filterCount = chips.filter((c) => !c.isSearch).length;
-
+  const hasCriteria = chips.length > 0 || query.locations.length > 0;
   /* handlers */
   function removeChip(id: string) {
     if (id === "search") {
@@ -352,29 +333,30 @@ export default function ExplorePets() {
     );
   }
 
-  function applyDraft() {
+  function applyDraft(nextDraft: Filters) {
+    setDraft(nextDraft);
     const numbers = [
-      draft.minAge,
-      draft.maxAge,
-      draft.minPrice,
-      draft.maxPrice,
+      nextDraft.minAge,
+      nextDraft.maxAge,
+      nextDraft.minPrice,
+      nextDraft.maxPrice,
     ];
     if (numbers.some((v) => v !== "" && !/^\d+$/.test(v))) {
       setFilterError("Enter ages and prices as whole numbers.");
       return;
     }
     if (
-      draft.minAge !== "" &&
-      draft.maxAge !== "" &&
-      Number(draft.minAge) > Number(draft.maxAge)
+      nextDraft.minAge !== "" &&
+      nextDraft.maxAge !== "" &&
+      Number(nextDraft.minAge) > Number(nextDraft.maxAge)
     ) {
       setFilterError("Minimum age must be less than or equal to maximum age.");
       return;
     }
     if (
-      draft.minPrice !== "" &&
-      draft.maxPrice !== "" &&
-      Number(draft.minPrice) > Number(draft.maxPrice)
+      nextDraft.minPrice !== "" &&
+      nextDraft.maxPrice !== "" &&
+      Number(nextDraft.minPrice) > Number(nextDraft.maxPrice)
     ) {
       setFilterError(
         "Minimum price must be less than or equal to maximum price.",
@@ -382,15 +364,13 @@ export default function ExplorePets() {
       return;
     }
     setFilterError("");
-    updateQuery({ ...draft }, { scroll: true });
-    setFiltersOpen(false);
+    updateQuery({ ...nextDraft });
   }
 
   function clearAll() {
     setSearchInput("");
     setFilterError("");
     updateQuery({ ...EMPTY_FILTERS, search: "" });
-    setFiltersOpen(false);
   }
 
   function goToPage(page: number) {
@@ -484,6 +464,20 @@ export default function ExplorePets() {
         </header>
       </div>
 
+      <section className="ep-container ep-filter-section" aria-label="Pet filters">
+        <PetFilters
+          draft={draft}
+          setDraft={setDraft}
+          sort={query.sort}
+          onSort={(sort) => updateQuery({ sort })}
+          onChange={applyDraft}
+          onClear={clearAll}
+          error={filterError}
+          canClear={hasCriteria}
+          onLoadSuggestions={fetchSuggestions}
+        />
+      </section>
+
       {/* TOP PICKS: only on the clean, unfiltered view */}
       {!hasCriteria && featured.length > 0 && (
         <Reveal className="ep-container ep-section">
@@ -524,28 +518,6 @@ export default function ExplorePets() {
         aria-labelledby="ep-results-title"
       >
         <div className="ep-results-layout">
-          <div
-            className={`ep-backdrop${filtersOpen ? " is-open" : ""}`}
-            onClick={() => setFiltersOpen(false)}
-            aria-hidden="true"
-          />
-
-          <aside className="ep-sidebar">
-            <PetFilters
-              draft={draft}
-              setDraft={setDraft}
-              sort={query.sort}
-              onSort={(sort) => updateQuery({ sort })}
-              onApply={applyDraft}
-              onClear={clearAll}
-              onClose={() => setFiltersOpen(false)}
-              error={filterError}
-              open={filtersOpen}
-              canClear={hasCriteria}
-              onLoadSuggestions={fetchSuggestions}
-            />
-          </aside>
-
           <div className="ep-results-main">
             <div className="ep-results-head">
               <div>
@@ -560,19 +532,6 @@ export default function ExplorePets() {
                       : `Showing ${from}–${to} of ${data.count.toLocaleString("en-UG")} pets`}
                 </p>
               </div>
-              <button
-                type="button"
-                className="ep-filter-toggle"
-                onClick={() => setFiltersOpen(true)}
-                aria-expanded={filtersOpen}
-                aria-controls={PET_FILTERS_ID}
-              >
-                <SlidersHorizontal size={18} aria-hidden="true" />
-                Filters &amp; sort
-                {filterCount > 0 && (
-                  <span className="ep-badge">{filterCount}</span>
-                )}
-              </button>
             </div>
 
             <ActiveFilterChips

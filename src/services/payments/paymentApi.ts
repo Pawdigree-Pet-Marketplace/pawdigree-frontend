@@ -20,6 +20,14 @@ export interface PaymentMethod {
   available: boolean;
 }
 
+export interface SavedPaymentPreference {
+  id: number;
+  provider: "airtel_money" | "mtn_momo";
+  phone_number: string;
+  created_at: string;
+  updated_at: string;
+}
+
 export class PaymentApiError extends Error {
   status: number;
   code?: string;
@@ -265,4 +273,96 @@ export async function simulateSandboxPayment(
   );
 
   return handlePaymentResponse(response);
+}
+
+// GET /api/payments/saved/
+export async function getSavedPaymentPreferences(): Promise<SavedPaymentPreference[]> {
+  const response = await customerAuthenticatedFetch(
+    getPaymentsUrl("/saved/"),
+  );
+
+  if (!response.ok) {
+    const error = await getStructuredPaymentError(response);
+    throw error;
+  }
+
+  const data: unknown = await response.json();
+
+  if (!Array.isArray(data)) {
+    throw new Error("The backend returned an invalid saved payment preferences response.");
+  }
+
+  return data as SavedPaymentPreference[];
+}
+
+// POST /api/payments/saved/
+export async function savePaymentPreference(
+  provider: string,
+  phoneNumber: string,
+): Promise<SavedPaymentPreference> {
+  const response = await customerAuthenticatedFetch(
+    getPaymentsUrl("/saved/"),
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        provider,
+        phone_number: phoneNumber,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const error = await getStructuredPaymentError(response);
+    throw error;
+  }
+
+  const data: unknown = await response.json();
+  return data as SavedPaymentPreference;
+}
+
+// PATCH /api/payments/saved/<id>/
+export async function updateSavedPaymentPreference(
+  id: number,
+  provider: string,
+  phoneNumber: string,
+): Promise<SavedPaymentPreference> {
+  const response = await customerAuthenticatedFetch(
+    getPaymentsUrl(`/saved/${id}/`),
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        provider,
+        phone_number: phoneNumber,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const error = await getStructuredPaymentError(response);
+    throw error;
+  }
+
+  const data: unknown = await response.json();
+  return data as SavedPaymentPreference;
+}
+
+// DELETE /api/payments/saved/<id>/
+export async function deleteSavedPaymentPreference(id: number): Promise<void> {
+  const response = await customerAuthenticatedFetch(
+    getPaymentsUrl(`/saved/${id}/`),
+    {
+      method: "DELETE",
+    },
+  );
+
+  if (!response.ok) {
+    const error = await getStructuredPaymentError(response);
+    throw error;
+  }
 }

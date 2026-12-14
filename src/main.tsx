@@ -16,6 +16,7 @@ import App from './App.tsx';
 import { CartProvider } from './context/CartContext';
 import { ComparisonProvider } from './context/ComparisonContext';
 import ComparisonTray from './components/comparison/ComparisonTray';
+import { FeedbackProvider } from './components/feedback';
 import "./styles/brand-select.css";
 
 const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -23,14 +24,16 @@ const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
-      <GoogleOAuthProvider clientId={googleClientId}>
-        <ComparisonProvider>
-          <CartProvider>
-            <App />
-          </CartProvider>
-          <ComparisonTray />
-        </ComparisonProvider>
-      </GoogleOAuthProvider>
+      <FeedbackProvider>
+        <GoogleOAuthProvider clientId={googleClientId}>
+          <ComparisonProvider>
+            <CartProvider>
+              <App />
+            </CartProvider>
+            <ComparisonTray />
+          </ComparisonProvider>
+        </GoogleOAuthProvider>
+      </FeedbackProvider>
     </BrowserRouter>
   </StrictMode>,
 );

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AlertTriangle, BriefcaseBusiness, Clock3, ImagePlus, LoaderCircle, Trash2, Wallet, X } from "lucide-react";
+import { BriefcaseBusiness, Clock3, ImagePlus, LoaderCircle, Trash2, Wallet, X } from "lucide-react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import BackButton from "../../components/BackButton/BackButton";
+import { useFeedback } from "../../components/feedback";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
 import API_BASE_URL from "../../services/api";
 import { vendorAuthenticatedFetch } from "../../services/vendorAuthenticatedFetch";
@@ -51,9 +52,8 @@ export default function VendorEditServicePage() {
   const activeBusinessId = activeBusiness ? String(activeBusiness.id) : null;
   const { serviceId = "" } = useParams();
   const navigate = useNavigate();
+  const feedback = useFeedback();
   const fileInput = useRef<HTMLInputElement>(null);
-  const cancelRemoveButton = useRef<HTMLButtonElement>(null);
-  const confirmRemoveButton = useRef<HTMLButtonElement>(null);
   const [loading, setLoading] = useState(Boolean(serviceId));
   const [loadFailed, setLoadFailed] = useState(!serviceId);
   const [service, setService] = useState<VendorService | null>(null);
@@ -72,9 +72,6 @@ export default function VendorEditServicePage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [saving, setSaving] = useState(false);
-  const [removing, setRemoving] = useState(false);
-  const [removeError, setRemoveError] = useState("");
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   useEffect(() => {
     document.title = "Edit Service - Pawdigree";
@@ -125,29 +122,6 @@ export default function VendorEditServicePage() {
     if (preview) URL.revokeObjectURL(preview);
   }, [preview]);
 
-  useEffect(() => {
-    if (!confirmOpen) return;
-    const previousFocus = document.activeElement as HTMLElement | null;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    cancelRemoveButton.current?.focus();
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !removing) setConfirmOpen(false);
-      if (event.key !== "Tab") return;
-      if (event.shiftKey && document.activeElement === cancelRemoveButton.current) {
-        event.preventDefault(); confirmRemoveButton.current?.focus();
-      } else if (!event.shiftKey && document.activeElement === confirmRemoveButton.current) {
-        event.preventDefault(); cancelRemoveButton.current?.focus();
-      }
-    }
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = previousOverflow;
-      previousFocus?.focus?.();
-    };
-  }, [confirmOpen, removing]);
-
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(""); setSuccess(""); setDescriptionError("");
@@ -177,17 +151,19 @@ export default function VendorEditServicePage() {
     } finally { setSaving(false); }
   }
 
-  async function removeService() {
-    setRemoving(true); setRemoveError("");
-    try {
+  function confirmRemoveService() {
+    void feedback.confirm({
+      title: "Remove this service?",
+      description: `${name} will be taken off your profile and customers will no longer see it.`,
+      confirmLabel: "Remove service",
+      cancelLabel: "Keep service",
+      destructive: true,
+      onConfirm: async () => {
       const response = await vendorAuthenticatedFetch(serviceUrl(serviceId, activeBusinessId), { method: "DELETE" });
       if (!response.ok) throw new Error(await readError(response));
       navigate(activeBusiness ? vendorBusinessPath(String(activeBusiness.id), "dashboard") : "/vendor/dashboard", { replace: true });
-    } catch (reason) {
-      setRemoveError(reason instanceof Error ? reason.message : "Could not remove this service.");
-      setRemoving(false);
-      setConfirmOpen(false);
-    }
+      },
+    });
   }
 
   if (loading) return <VendorLayout title="Edit service" description="Loading your service..." vendorWorkspace><div className="dashboard-content vendor-edit-service-page" aria-busy="true"><div className="edit-service-skeleton" /></div></VendorLayout>;
@@ -217,13 +193,12 @@ export default function VendorEditServicePage() {
             <button type="button" className="edit-service-upload" onClick={() => fileInput.current?.click()}><ImagePlus size={24} aria-hidden="true" /><strong>{service.image ? "Replace image" : "Choose image"}</strong><span>The current image stays until you replace it.</span></button>
             <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose replacement service image" hidden onChange={(event) => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; if (!file) return; if (!imageTypes.includes(file.type)) { setError("Choose a JPEG, PNG or WebP image."); return; } if (file.size > maxImageSize) { setError("The service image must be 5 MB or smaller."); return; } setError(""); setImage(file); setPreview(URL.createObjectURL(file)); }} />
           </section>
-          <section className="edit-service-section edit-service-danger-zone"><h2>Remove service</h2><p>Take this service off your profile.</p><button type="button" className="edit-service-danger-button" disabled={saving || removing} onClick={() => { setRemoveError(""); setConfirmOpen(true); }}><Trash2 size={16} />Remove service</button></section>
+          <section className="edit-service-section edit-service-danger-zone"><h2>Remove service</h2><p>Take this service off your profile.</p><button type="button" className="edit-service-danger-button" disabled={saving} onClick={confirmRemoveService}><Trash2 size={16} />Remove service</button></section>
         </aside>
         {error && <p className="edit-service-message error" role="alert">{error}</p>}
         {success && <p className="edit-service-message success" role="status">{success}</p>}
-        <div className="edit-service-actions"><Link to="/vendor/dashboard" className="edit-service-cancel-button">Cancel</Link><button className="edit-service-submit-button" type="submit" disabled={saving || removing}>{saving ? <><LoaderCircle className="edit-service-spinner" size={17} /> Saving...</> : "Save changes"}</button></div>
+        <div className="edit-service-actions"><Link to="/vendor/dashboard" className="edit-service-cancel-button">Cancel</Link><button className="edit-service-submit-button" type="submit" disabled={saving}>{saving ? <><LoaderCircle className="edit-service-spinner" size={17} /> Saving...</> : "Save changes"}</button></div>
       </form>
-      {confirmOpen && <div className="edit-service-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !removing) setConfirmOpen(false); }}><div className="edit-service-dialog" role="alertdialog" aria-modal="true" aria-labelledby="remove-service-title" aria-describedby="remove-service-description"><span className="edit-service-dialog-icon"><AlertTriangle size={22} /></span><h2 id="remove-service-title">Remove this service?</h2><p id="remove-service-description">{name} will be taken off your profile and customers will no longer see it.</p>{removeError && <p className="edit-service-message error" role="alert">{removeError}</p>}<div className="edit-service-dialog-actions"><button ref={cancelRemoveButton} type="button" className="edit-service-cancel-button" disabled={removing} onClick={() => setConfirmOpen(false)}>Keep service</button><button ref={confirmRemoveButton} type="button" className="edit-service-danger-button solid" disabled={removing} onClick={() => void removeService()}>{removing ? "Removing..." : "Remove service"}</button></div></div></div>}
     </div>
   </VendorLayout>;
 }

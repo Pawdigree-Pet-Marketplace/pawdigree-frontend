@@ -11,6 +11,7 @@ import API_BASE_URL, { apiRequest } from "../../services/api";
 import { Link, useSearchParams } from "react-router-dom";
 import { formatAge } from "../../utils/petUtils";
 import PetSkeletonCard from "../../components/pets/PetSkeletonCard";
+import "./CustomerDashboard.css";
 import "./CustomerPetCataloguePage.css";
 
 const PET_CATALOGUE_PAGE_SIZE = 20;

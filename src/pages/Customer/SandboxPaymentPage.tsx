@@ -1,4 +1,4 @@
-import SkeletonRows from "../../components/common/SkeletonRows";
+﻿import SkeletonRows from "../../components/common/SkeletonRows";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -23,12 +23,12 @@ import {
   getPaymentMethods,
   getPaymentStatus,
   simulateSandboxPayment,
-  startPayment,
-  PaymentApiError,
   type Payment,
   type PaymentMethod,
   type PaymentMethodsResponse,
 } from "../../services/payments/paymentApi";
+import airtelMoneyLogo from "../../assets/images/airtel-money-uganda-logo-png.png";
+import mtnMomoLogo from "../../assets/images/momo_mtnb.png";
 import "./SandboxPaymentPage.css";
 
 const PAYMENT_STATUS_INTERVAL_MS = 5000;
@@ -114,9 +114,6 @@ export default function SandboxPaymentPage() {
   const [statusError, setStatusError] = useState("");
   const [simulationError, setSimulationError] = useState("");
   const [simulationInProgress, setSimulationInProgress] = useState(false);
-  const [paymentStarting, setPaymentStarting] = useState(false);
-  const [paymentStartError, setPaymentStartError] = useState("");
-  const paymentStartingRef = useRef(false);
   const simulationInProgressRef = useRef(false);
   const paidHandled = useRef(false);
 
@@ -131,6 +128,7 @@ export default function SandboxPaymentPage() {
         setMethodsLoading(false);
         return;
       }
+
       try {
         const result = await getPaymentMethods();
         if (active) setPaymentMethods(result);
@@ -234,65 +232,11 @@ export default function SandboxPaymentPage() {
     refreshCart,
   ]);
 
-  async function handlePaymentStart(method: PaymentMethod) {
-    if (
-      !validOrderId ||
-      !method.available ||
-      paymentStartingRef.current
-    ) {
-      return;
-    }
-
-    paymentStartingRef.current = true;
-    setPaymentStarting(true);
-    setPaymentStartError("");
-
-    try {
-      const result = await startPayment(orderId, method.code);
-      if (result.order !== orderId) {
-        throw new Error(
-          "The payment returned by the backend does not match this order.",
-        );
-      }
-      if (!result.payment_url.trim()) {
-        throw new Error("The backend did not return a payment URL.");
-      }
-
-      let paymentUrl: URL;
-      try {
-        paymentUrl = new URL(result.payment_url, window.location.origin);
-      } catch {
-        throw new Error("The backend returned an invalid payment URL.");
-      }
-      if (paymentUrl.protocol !== "http:" && paymentUrl.protocol !== "https:") {
-        throw new Error("The backend returned an unsupported payment URL.");
-      }
-
-      if (!result.gateway_reference.trim()) {
-        throw new Error("The backend did not return a payment reference.");
-      }
-
-      if (paymentUrl.origin === window.location.origin) {
-        navigate(`${paymentUrl.pathname}${paymentUrl.search}${paymentUrl.hash}`);
-      } else {
-        window.location.assign(paymentUrl.toString());
-      }
-    } catch (paymentLoadError) {
-      if (paymentLoadError instanceof PaymentApiError) {
-        setPaymentStartError(
-          `Payment request failed (HTTP ${paymentLoadError.status}${paymentLoadError.code ? `, ${paymentLoadError.code}` : ""}): ${paymentLoadError.message}`,
-        );
-      } else {
-        setPaymentStartError(
-          paymentLoadError instanceof Error
-            ? paymentLoadError.message
-            : "Unable to start this payment.",
-        );
-      }
-    } finally {
-      paymentStartingRef.current = false;
-      setPaymentStarting(false);
-    }
+  function handleMethodChoose(method: PaymentMethod) {
+    if (!method.available) return;
+    navigate(
+      `/customer/payment/details/${orderId}?provider=${method.code}`,
+    );
   }
 
   async function handleSandboxSimulation() {
@@ -409,18 +353,16 @@ export default function SandboxPaymentPage() {
                             ? "sandbox-payment-method--unavailable"
                             : "sandbox-payment-method--available",
                         ].filter(Boolean).join(" ")}
-                        disabled={
-                          paymentStarting || !validOrderId || !method.available
-                        }
-                        onClick={() => void handlePaymentStart(method)}
+                        disabled={!validOrderId || !method.available}
+                        onClick={() => handleMethodChoose(method)}
                       >
                         <span className="sandbox-payment-method-icon" aria-hidden="true">
                           {method.code === "card" ? (
                             <CreditCard size={28} />
                           ) : method.code === "airtel_money" ? (
-                            <span className="sandbox-payment-brand sandbox-payment-brand--airtel">airtel</span>
+                            <img src={airtelMoneyLogo} alt="Airtel Money" className="sandbox-payment-method-logo" />
                           ) : method.code === "mtn_momo" ? (
-                            <span className="sandbox-payment-brand sandbox-payment-brand--mtn">MTN</span>
+                            <img src={mtnMomoLogo} alt="MTN MoMo" className="sandbox-payment-method-logo" />
                           ) : (
                             <Smartphone size={28} />
                           )}
@@ -450,13 +392,6 @@ export default function SandboxPaymentPage() {
                       Powered by {paymentMethods.powered_by}
                     </p>
                   )}
-
-                  {paymentStartError && (
-                    <p className="sandbox-payment-error" role="alert">
-                      {paymentStartError}
-                    </p>
-                  )}
-
                 </>
               )}
 

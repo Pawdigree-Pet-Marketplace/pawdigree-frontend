@@ -20,85 +20,18 @@
 @media (max-width: 600px) { .catalogue-decor-paw-one { right: 7%; width: 34px; height: 34px; } .catalogue-decor-paw-two { right: 20%; width: 23px; height: 23px; } }
 @media (prefers-reduced-motion: reduce) { .pet-catalogue .catalogue-heading, .catalogue-decor-paw, .catalogue-decor-sparkle { animation: none; } }
 
-/* Catalogue search and filters align to the full content width. */
-.customer-dashboard.pet-catalogue .dashboard-search {
-  width: 100%;
-  margin: 0 0 16px;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-search > label {
-  margin-bottom: 8px;
-  font-size: 0.9rem;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-search-row {
-  min-height: 48px;
-  gap: 9px;
-  padding: 4px 5px 4px 13px;
-  border-radius: 12px;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-search-row > svg {
-  width: 20px;
-  height: 20px;
-  margin-left: 1px;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-search-row input {
-  min-height: 38px;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-search-row button {
-  flex-basis: 38px;
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  min-height: 38px;
-  padding: 0;
-  border-radius: 10px;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-filters {
-  padding: 18px 20px;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-filter-actions {
-  justify-content: flex-end;
-  margin-top: 10px;
-  padding-top: 0;
-  border-top: 0;
-  animation: none;
-}
-
-.customer-dashboard.pet-catalogue .dashboard-filter-actions .dashboard-filter-clear {
-  flex: 0 0 auto;
-  min-height: 36px;
-  padding: 7px 14px;
-  font-size: 0.82rem;
-}
-
-@media (max-width: 700px) {
-  .customer-dashboard.pet-catalogue .dashboard-filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 600px) {
-  .customer-dashboard.pet-catalogue .dashboard-filter-grid label:last-child {
-    grid-column: auto;
-  }
-
-  .customer-dashboard.pet-catalogue .dashboard-filters {
-    padding: 16px;
-  }
-}
-
 /* Make each pet card clickable without changing its design */
 .pet-catalogue .dashboard-pet-card-link {
   display: block;
   color: inherit;
   text-decoration: none;
   height: 100%;
+}
+
+.pet-catalogue .dashboard-pet-card-link:focus-visible {
+  outline: 3px solid var(--dashboard-teal-dark);
+  outline-offset: 4px;
+  border-radius: 12px;
 }
 
 .pet-catalogue .pet-catalogue-card {
@@ -109,8 +42,130 @@
   height: 100%;
 }
 
-.pet-catalogue .dashboard-pet-card-link:focus-visible {
-  outline: 3px solid var(--dashboard-teal-dark);
-  outline-offset: 4px;
-  border-radius: 12px;
+/* Keep the catalogue's shared dashboard controls aligned on this page. */
+.pet-catalogue {
+  gap: 18px;
+}
+
+.pet-catalogue .catalogue-heading {
+  margin-bottom: 0;
+}
+
+.pet-catalogue .dashboard-search {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 72%) minmax(0, 1fr);
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  justify-self: stretch;
+  margin: 0;
+  animation: none;
+}
+
+.pet-catalogue .dashboard-search > label {
+  margin: 0;
+}
+
+.pet-catalogue .dashboard-search-row {
+  width: 100%;
+  min-width: 0;
+}
+
+.pet-catalogue .dashboard-search-row input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: 48px;
+}
+
+.pet-catalogue .dashboard-search-row button {
+  display: grid;
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  flex: 0 0 48px;
+  padding: 0;
+  place-items: center;
+}
+
+.pet-catalogue .dashboard-filters {
+  margin: 0;
+  padding: 20px;
+}
+
+.pet-catalogue .dashboard-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pet-catalogue .dashboard-filter-grid label {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: auto 44px;
+  align-content: start;
+  gap: 7px;
+}
+
+.pet-catalogue .dashboard-filter-grid input,
+.pet-catalogue .dashboard-filter-grid select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+}
+
+.pet-catalogue .dashboard-filter-grid input {
+  padding: 9px 12px;
+}
+
+.pet-catalogue .dashboard-filter-grid select {
+  padding: 9px 46px 9px 12px;
+}
+
+.pet-catalogue .dashboard-filter-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pet-catalogue .dashboard-listings {
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .pet-catalogue .dashboard-search {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .pet-catalogue .dashboard-filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .pet-catalogue {
+    gap: 14px;
+  }
+
+  .pet-catalogue .dashboard-search {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 8px;
+    padding: 0;
+  }
+
+  .pet-catalogue .dashboard-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .pet-catalogue .dashboard-filters {
+    padding: 16px;
+  }
 }

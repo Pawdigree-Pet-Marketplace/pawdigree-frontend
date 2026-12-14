@@ -1,4 +1,4 @@
-/* Filter + sort panel (sidebar on desktop, bottom sheet on small screens).
+/* Inline filter + sort panel for Browse Pets.
    Self-contained: uses only the global tokens from index.css (--teal, --coral, --ink, --sand ...). */
 
 /* base: makes this component look right wherever it is dropped */
@@ -64,11 +64,9 @@
 }
 
 .pet-filters {
-  position: sticky;
-  top: 92px;
-  display: flex;
-  flex-direction: column;
-  max-height: calc(100vh - 112px);
+  width: 100%;
+  min-width: 0;
+  padding: 14px 18px;
   background: #fff;
   border: 1px solid #e7e5de;
   border-radius: 24px;
@@ -79,7 +77,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 20px 12px;
+  margin-bottom: 8px;
 }
 
 .pet-filters__head h2 {
@@ -87,34 +85,31 @@
   align-items: center;
   gap: 9px;
   font-family: var(--font-heading);
-  font-size: 1.1rem;
+  font-size: 1rem;
 }
 
 .pet-filters__head svg {
   color: var(--teal);
 }
 
-.pet-filters__close {
-  display: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  color: var(--ink);
-  background: var(--sand);
-  border: 0;
-  border-radius: 50%;
-}
-
 .pet-filters__scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 4px 20px 8px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
 }
 
 .pet-filters__group {
-  margin: 0 0 20px;
+  min-width: 0;
+  margin: 0;
+}
+
+.pet-filters__scroll > .pet-filters__group:nth-child(-n + 4) {
+  grid-column: span 3;
+}
+
+.pet-filters__scroll > .pet-filters__group:nth-child(n + 5):nth-child(-n + 7) {
+  grid-column: span 4;
 }
 
 .pet-filters__fieldset {
@@ -163,8 +158,7 @@
 
 .pet-filters__segment {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   padding: 4px;
   background: var(--sand);
@@ -172,14 +166,16 @@
 }
 
 .pet-filters__segment button {
+  min-width: 0;
   min-height: 36px;
-  padding: 0 6px;
+  padding: 0 3px;
   color: var(--ink);
   background: transparent;
   border: 0;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 800;
+  white-space: nowrap;
   transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -189,53 +185,11 @@
   box-shadow: 0 3px 8px rgb(33 108 104 / 28%);
 }
 
-.pet-filters__check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  color: var(--ink);
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.pet-filters__check input {
-  width: 18px;
-  height: 18px;
-  margin: 0;
-  accent-color: var(--teal);
-  cursor: pointer;
-}
-
-.pet-filters__check-icon {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  place-items: center;
-  color: var(--sp-fg);
-  background: var(--sp-bg);
-  border-radius: 50%;
-}
-
-.pet-filters__loc-list,
 .pet-filters__popular {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 10px;
-}
-
-.pet-filters__loc-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  color: var(--teal-dark);
-  background: var(--teal-light);
-  border: 0;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 800;
+  margin-top: 8px;
 }
 
 .pet-filters__popular button {
@@ -272,49 +226,37 @@
 }
 
 .pet-filters__error {
+  grid-column: 1 / -1;
   margin-top: 6px;
   color: #a43425;
   font-size: 0.85rem;
   animation: pet-filters-drop 0.25s ease both;
 }
 
-.pet-filters__actions {
-  display: flex;
-  gap: 10px;
-  padding: 14px 20px 18px;
-  border-top: 1px solid #e7e5de;
-}
-
-.pet-filters__actions .pw-btn--primary {
-  flex: 1 1 auto;
-}
-
-@media (max-width: 1023px) {
-  .pet-filters__close {
-    display: grid;
+@media (max-width: 1100px) {
+  .pet-filters__scroll {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .pet-filters__scroll > .pet-filters__group:nth-child(n) {
+    grid-column: span 1;
+  }
+}
+
+@media (max-width: 680px) {
   .pet-filters {
-    position: fixed;
-    z-index: 1001;
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    max-height: 88vh;
-    max-height: 88dvh;
-    border: 0;
-    border-radius: 26px 26px 0 0;
-    box-shadow: 0 -14px 44px rgb(44 48 47 / 24%);
-    visibility: hidden;
-    transform: translateY(105%);
-    transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.25, 1), visibility 0s linear 0.35s;
+    padding: 14px;
   }
 
-  .pet-filters.is-open {
-    visibility: visible;
-    transform: none;
-    transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.25, 1), visibility 0s;
+  .pet-filters__scroll {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .pet-filters__scroll {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

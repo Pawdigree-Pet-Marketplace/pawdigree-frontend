@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import App from "./App";
 import { saveAuthSession, type UserRole } from "./services/auth/authStorage";
 import { ComparisonProvider } from "./context/ComparisonContext";
+import { FeedbackProvider } from "./components/feedback/FeedbackProvider";
 
 const { customerFetchMock, vendorFetchMock } = vi.hoisted(() => ({
   customerFetchMock: vi.fn(),
@@ -128,6 +129,10 @@ vi.mock("./pages/Vendor/VendorBusinessDashboardPage", () => ({
   default: () => <main><h1>Vendor dashboard route</h1></main>,
 }));
 
+vi.mock("./pages/Vendor/VendorWalletPage", () => ({
+  default: () => <main><h1>Vendor wallet route</h1></main>,
+}));
+
 vi.mock("./pages/Vendor/VendorBusinessProfilePage", () => ({
   default: () => <main><h1>Vendor business profile route</h1></main>,
 }));
@@ -172,11 +177,13 @@ async function renderApp(path: string, role?: UserRole) {
 
   const view = render(
     <MemoryRouter initialEntries={[path]}>
-      <ComparisonProvider>
-        <App />
-      </ComparisonProvider>
-      <LocationProbe />
-      <HistoryControls />
+      <FeedbackProvider>
+        <ComparisonProvider>
+          <App />
+        </ComparisonProvider>
+        <LocationProbe />
+        <HistoryControls />
+      </FeedbackProvider>
     </MemoryRouter>,
   );
   await new Promise((resolve) => setTimeout(resolve, 0));
@@ -458,6 +465,23 @@ describe("App route configuration", () => {
     expect(vendorFetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/api/businesses/business-7/"),
     );
+  });
+
+  it("opens the consolidated vendor wallet after vendor authorization", async () => {
+    await renderApp("/vendor/wallet", "VENDOR");
+    expect(await screen.findByRole("heading", { name: "Vendor wallet route" })).toBeInTheDocument();
+    expect(currentPath()).toBe("/vendor/wallet");
+  });
+
+  it("validates business-scoped wallet routes before rendering them", async () => {
+    mockBusinessResponse("business-7", {
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "business-7", name: "Paws & Co" }),
+    });
+    await renderApp("/vendor/business/business-7/wallet", "VENDOR");
+    expect(await screen.findByRole("heading", { name: "Vendor wallet route" })).toBeInTheDocument();
+    expect(vendorFetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/businesses/business-7/"));
   });
 
   it("loads the vendor personal profile under a business-scoped route", async () => {

@@ -7,7 +7,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import {
   beforeEach,
   afterEach,
@@ -20,6 +20,7 @@ import {
 import BusinessRegistrationForm from "./BusinessRegistrationForm";
 
 const mockNavigate = vi.fn();
+const draftBusinessState = vi.hoisted(() => ({ business: null as null | Record<string, unknown> }));
 
 vi.mock("react-router-dom", async (importOriginal) => {
   const actual =
@@ -56,6 +57,7 @@ vi.mock("../../layouts/VendorLayout/VendorLayout", () => ({
     </div>
   ),
 }));
+vi.mock("../../services/vendorBusinessStore", () => ({ useVendorBusiness: () => draftBusinessState.business }));
 
 const mockCountryCodes = [
   {
@@ -111,6 +113,12 @@ function renderForm() {
       <BusinessRegistrationForm />
     </MemoryRouter>,
   );
+}
+
+function renderDraftForm() {
+  return render(<MemoryRouter initialEntries={["/vendor/business-registration/draft-123"]}>
+    <Routes><Route path="/vendor/business-registration/:businessId" element={<BusinessRegistrationForm />} /></Routes>
+  </MemoryRouter>);
 }
 
 async function fillField(
@@ -215,6 +223,40 @@ describe("Business Registration Form", () => {
     localStorage.clear();
     sessionStorage.clear();
     mockFetch();
+    draftBusinessState.business = null;
+  });
+
+  it("prefills and updates an existing draft without creating a second business", async () => {
+    draftBusinessState.business = {
+      id: "draft-123", name: "Saved Paws", business_type: "PRODUCT_SELLER", verification_status: "draft",
+      description: "Saved description", contact: "+256712345678", email: "saved@paws.test", address: "Old Road", city_district: "Kampala",
+      business_hours: { monday: { is_open: true, open: "08:00", close: "16:00" } },
+    };
+    localStorage.setItem("access", "test-access-token");
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    vi.stubGlobal("fetch", vi.fn().mockImplementation((url: RequestInfo | URL, init?: RequestInit) => {
+      const request = { url: String(url), init };
+      calls.push(request);
+      if (request.url.includes("/api/country-codes/")) return Promise.resolve({ ok: true, json: async () => mockCountryCodes });
+      if (request.url.endsWith("/api/businesses/draft-123/")) return Promise.resolve({ ok: true, status: 200, json: async () => ({ verification_status: "draft" }) });
+      return Promise.resolve({ ok: true, status: 200, json: async () => ({ id: "draft-123", verification_status: "draft" }) });
+    }));
+    const user = userEvent.setup();
+    renderDraftForm();
+    expect(await screen.findByLabelText(/^business name$/i)).toHaveValue("Saved Paws");
+    expect(screen.getByLabelText(/^business description$/i)).toHaveValue("Saved description");
+    await user.clear(screen.getByLabelText(/^business name$/i));
+    await user.type(screen.getByLabelText(/^business name$/i), "Updated Paws");
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await user.click(screen.getByRole("button", { name: /continue/i }));
+    await user.click(screen.getByRole("checkbox", { name: /i agree to the terms and conditions/i }));
+    await user.click(screen.getByRole("button", { name: /save draft & continue/i }));
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/vendor/documents/draft-123"));
+    expect(calls.filter((call) => call.init?.method === "POST")).toHaveLength(0);
+    const update = calls.find((call) => call.init?.method === "PATCH");
+    expect(update?.url).toContain("/api/businesses/draft-123/");
+    expect(JSON.parse(String(update?.init?.body))).toMatchObject({ name: "Updated Paws", business_type: "PRODUCT_SELLER" });
+    expect(JSON.parse(String(update?.init?.body))).not.toHaveProperty("id");
   });
 
   afterEach(() => {

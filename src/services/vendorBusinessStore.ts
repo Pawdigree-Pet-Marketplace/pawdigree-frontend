@@ -19,6 +19,26 @@ export interface VendorBusiness {
   [key: string]: unknown;
 }
 
+/** Maps the vendor business API's canonical `name` and `business_type` fields. */
+export function mapVendorBusinesses(value: unknown): VendorBusiness[] {
+  const records = Array.isArray(value)
+    ? value
+    : value && typeof value === "object" && Array.isArray((value as { results?: unknown }).results)
+      ? (value as { results: unknown[] }).results
+      : [];
+  return records.flatMap((record): VendorBusiness[] => {
+    if (!record || typeof record !== "object") return [];
+    const data = record as Record<string, unknown>;
+    if (data.id === undefined || data.id === null) return [];
+    return [{
+      ...data,
+      id: String(data.id),
+      name: typeof data.name === "string" ? data.name.trim() : "",
+      business_type: typeof data.business_type === "string" ? data.business_type : null,
+    } as VendorBusiness];
+  });
+}
+
 type ContextValue = { business: VendorBusiness };
 export const VendorBusinessContext = createContext<ContextValue | null>(null);
 
@@ -36,8 +56,8 @@ export function useVendorBusinesses() {
     vendorAuthenticatedFetch(`${API_BASE_URL}/api/businesses/`)
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load your businesses.");
-        const data = (await response.json()) as VendorBusiness[] | { results?: VendorBusiness[] };
-        const list = Array.isArray(data) ? data : data.results ?? [];
+        const data: unknown = await response.json();
+        const list = mapVendorBusinesses(data);
         if (!cancelled) setBusinesses(list);
       })
       .catch((reason: unknown) => {

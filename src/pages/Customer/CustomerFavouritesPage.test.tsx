@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import CustomerFavouritesPage from "./CustomerFavouritesPage";
 import { ComparisonProvider } from "../../context/ComparisonContext";
+import { FeedbackProvider } from "../../components/feedback";
 import { fetchPet } from "../../services/petsApi";
 import { fetchProduct } from "../../services/publicMerchandiseApi";
 import type { PublicPet } from "../../data/pets";
@@ -37,9 +38,11 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={["/favourites"]}>
+      <FeedbackProvider>
       <ComparisonProvider>
         <CustomerFavouritesPage />
       </ComparisonProvider>
+      </FeedbackProvider>
     </MemoryRouter>,
   );
 }

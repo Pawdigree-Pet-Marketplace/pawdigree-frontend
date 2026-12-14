@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import {
+  act,
   cleanup,
   fireEvent,
   render as rtlRender,
@@ -84,6 +85,16 @@ const amber = makePet({
   price: null,
 });
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason?: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
 beforeEach(() => {
   // jsdom does not implement these browser APIs
   Object.defineProperty(window, "matchMedia", {
@@ -111,11 +122,58 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   vi.clearAllMocks();
 });
 
 describe("ExplorePets page", () => {
+  it("places the filters above listings without an Apply Filters button", async () => {
+    vi.mocked(fetchFeatured).mockResolvedValue([
+      { ...makePet({ pet_id: 3, name: "Bella" }), reason: "Just listed" },
+    ]);
+    render(<ExplorePets />);
+
+    const filters = screen.getByRole("group", { name: "Filter and sort pets" });
+    const filterSection = filters.closest(".ep-filter-section") as HTMLElement;
+    const featuredPetHeading = await screen.findByRole("heading", { name: "Bella" });
+    const featuredPetCard = featuredPetHeading.closest("article") as HTMLElement;
+    const resultPetHeading = await screen.findByRole("heading", { name: "Rex" });
+    const resultPetCard = resultPetHeading.closest("article") as HTMLElement;
+
+    expect(filterSection.parentElement).toBe(document.querySelector(".ep-page"));
+    expect(filterSection.compareDocumentPosition(featuredPetCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(filterSection.compareDocumentPosition(resultPetCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Apply filters" })).not.toBeInTheDocument();
+  });
+
+  it("shows species choices only in the top banner", () => {
+    render(<ExplorePets />);
+
+    const bannerSpecies = screen.getByRole("group", { name: "Browse by species" });
+    const filters = screen.getByRole("group", { name: "Filter and sort pets" });
+    expect(within(bannerSpecies).getAllByRole("button").map((button) => button.textContent?.trim()))
+      .toEqual(["Dogs", "Cats", "Rabbits", "Birds", "Fish"]);
+    expect(within(filters).queryByText("Species")).not.toBeInTheDocument();
+    expect(within(filters).queryByRole("checkbox")).not.toBeInTheDocument();
+  });
+
+  it("keeps the active location in its field and omits the price explanation", async () => {
+    const user = userEvent.setup();
+    render(<ExplorePets />);
+    await screen.findByRole("heading", { name: "Rex" });
+
+    const filterPanel = document.getElementById("pet-filters") as HTMLElement;
+    const towns = within(filterPanel).getByRole("group", { name: "Available pet locations" });
+    await user.click(await within(towns).findByRole("button", { name: "Kampala" }));
+
+    expect(within(filterPanel).getByRole("combobox", { name: "Location" })).toHaveValue("Kampala");
+    expect(within(filterPanel).queryByRole("list", { name: "Selected locations" })).not.toBeInTheDocument();
+    expect(within(filterPanel).queryByText("Only pets for sale have a price. Adoption pets are hidden when you set one.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Active filters" })).toBeNull();
+    expect(within(filterPanel).getByRole("button", { name: "Clear all" })).toBeInTheDocument();
+  });
+
   it("shows the heading and the pets returned by the API", async () => {
     render(<ExplorePets />);
 
@@ -193,6 +251,34 @@ describe("ExplorePets page", () => {
         expect.objectContaining({ species: [] }),
       ),
     );
+    expect(screen.getByRole("button", { name: "Dogs" }))
+      .toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("automatically filters for each species selected in the banner", async () => {
+    render(<ExplorePets />);
+    await screen.findByRole("heading", { name: "Rex" });
+
+    const selections = [
+      ["Dogs", "dog"],
+      ["Cats", "cat"],
+      ["Rabbits", "rabbit"],
+      ["Birds", "bird"],
+      ["Fish", "fish"],
+    ] as const;
+    const expectedSpecies: string[] = [];
+
+    for (const [label, key] of selections) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${label}$`) }));
+      expectedSpecies.push(key);
+      await waitFor(() =>
+        expect(fetchPets).toHaveBeenLastCalledWith(
+          expect.objectContaining({ species: expectedSpecies }),
+        ),
+      );
+      expect(screen.getByRole("button", { name: new RegExp(`^${label}$`) }))
+        .toHaveAttribute("aria-pressed", "true");
+    }
   });
 
   it("shows Top picks on the clean view and hides them once a filter is active", async () => {
@@ -247,21 +333,28 @@ describe("ExplorePets page", () => {
     expect(screen.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
     expect(document.querySelector(".pager__status")).toHaveTextContent("of 3");
 
-    const filterForm = document.getElementById("pet-filters") as HTMLFormElement;
-    const towns = within(filterForm).getByRole("group", { name: "Available pet locations" });
+    await user.click(screen.getByRole("button", { name: "Dogs" }));
+    await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
+      expect.objectContaining({ search: "Rex", species: ["dog"], page: 1 }),
+    ));
+
+    const filterPanel = document.getElementById("pet-filters") as HTMLElement;
+    const towns = within(filterPanel).getByRole("group", { name: "Available pet locations" });
     await user.click(await within(towns).findByRole("button", { name: "Kampala" }));
-    await user.click(within(filterForm).getByRole("button", { name: "Apply filters" }));
+    expect(within(filterPanel).getByRole("combobox", { name: "Location" })).toHaveValue("Kampala");
 
     await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: "Rex", locations: ["Kampala"], page: 1 }),
+      expect.objectContaining({ search: "Rex", species: ["dog"], locations: ["Kampala"], page: 1 }),
     ));
     expect(screen.getByTestId("route-search")).toHaveTextContent("search=Rex");
 
-    await user.click(within(filterForm).getByRole("button", { name: "Clear all" }));
+    await user.click(within(filterPanel).getByRole("button", { name: "Clear all" }));
     await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
-      expect.objectContaining({ search: "", locations: [], page: 1 }),
+      expect.objectContaining({ search: "", species: [], locations: [], page: 1 }),
     ));
     expect(screen.getByRole("heading", { name: "All pets" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Dogs" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(filterPanel).getByRole("combobox", { name: "Location" })).toHaveValue("");
   });
 
   it("applies multiple selected towns in one pet query", async () => {
@@ -275,17 +368,62 @@ describe("ExplorePets page", () => {
     render(<ExplorePets />);
     await screen.findByRole("heading", { name: "Rex" });
 
-    const filterForm = document.getElementById("pet-filters") as HTMLFormElement;
-    const towns = within(filterForm).getByRole("group", { name: "Available pet locations" });
+    const filterPanel = document.getElementById("pet-filters") as HTMLElement;
+    const towns = within(filterPanel).getByRole("group", { name: "Available pet locations" });
     await user.click(await within(towns).findByRole("button", { name: "Kampala" }));
     await user.click(await within(towns).findByRole("button", { name: "Entebbe" }));
-    await user.click(within(filterForm).getByRole("button", { name: "Apply filters" }));
+    expect(within(filterPanel).getByRole("combobox", { name: "Location" })).toHaveValue("Kampala, Entebbe");
 
     await waitFor(() => expect(fetchPets).toHaveBeenLastCalledWith(
       expect.objectContaining({ locations: ["Kampala", "Entebbe"], page: 1 }),
     ));
     expect(await screen.findByRole("heading", { name: "Kampala Rex" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Entebbe Amber" })).toBeInTheDocument();
+  });
+
+  it("debounces multiple filter edits into one request using the latest values", async () => {
+    vi.useFakeTimers();
+    render(<ExplorePets />);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(fetchPets).toHaveBeenCalledTimes(1);
+
+    const filters = screen.getByRole("group", { name: "Filter and sort pets" });
+    fireEvent.change(within(filters).getByLabelText("Sort by"), {
+      target: { value: "price_asc" },
+    });
+    fireEvent.click(within(filters).getByRole("button", { name: "Adoption" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cats" }));
+    expect(fetchPets).toHaveBeenCalledTimes(1);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    expect(fetchPets).toHaveBeenCalledTimes(2);
+    expect(fetchPets).toHaveBeenLastCalledWith(expect.objectContaining({
+      sort: "price_asc",
+      listingType: "ADOPTION",
+      species: ["cat"],
+      page: 1,
+    }));
+  });
+
+  it("does not let an older request overwrite results for newer filters", async () => {
+    vi.useFakeTimers();
+    const oldRequest = deferred<{ count: number; results: PublicPet[] }>();
+    const newRequest = deferred<{ count: number; results: PublicPet[] }>();
+    vi.mocked(fetchPets)
+      .mockReturnValueOnce(oldRequest.promise)
+      .mockReturnValueOnce(newRequest.promise);
+    render(<ExplorePets />);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+    fireEvent.click(screen.getByRole("button", { name: "Dogs" }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(250); });
+
+    await act(async () => { newRequest.resolve({ count: 1, results: [rex] }); });
+    expect(screen.getByRole("heading", { name: "Rex" })).toBeInTheDocument();
+    await act(async () => { oldRequest.resolve({ count: 1, results: [amber] }); });
+    expect(screen.getByRole("heading", { name: "Rex" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Amber" })).not.toBeInTheDocument();
   });
 
   it("saves a pet to favourites and remembers it", async () => {

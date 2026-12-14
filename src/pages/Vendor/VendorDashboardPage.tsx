@@ -2,7 +2,7 @@ import SkeletonText from "../../components/common/SkeletonText";
 import SkeletonRows from "../../components/common/SkeletonRows";
 import useViewportActivation from "../../hooks/useViewportActivation";
 import { useEffect, useState } from "react";
-import { CalendarCheck, DollarSign, MessageCircle, ShoppingCart, Star, Wallet } from "lucide-react";
+import { CalendarCheck, DollarSign, Headset, MessageCircle, ShoppingCart, Star, Wallet } from "lucide-react";
 import { Link } from "react-router-dom";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
 import { apiRequest } from "../../services/api";
@@ -159,6 +159,12 @@ function VendorDashboardPage() {
         <section className="dashboard-panel dashboard-capability-panel" aria-labelledby="recent-messages-title" data-vendor-tour="messages">
           <div className="dashboard-activity-heading"><h2 id="recent-messages-title"><MessageCircle size={17} /> RECENT CUSTOMER MESSAGES</h2><Link to="/vendor/messages">View all</Link></div>
           <p className="dashboard-activity-state">General customer conversations are not available in the current services. Adoption information exchanges remain available in the <Link to="/vendor/adoption-applications">adoption applications workflow</Link>.</p>
+        </section>
+
+        <section className="dashboard-panel dashboard-capability-panel vendor-support-dashboard-card" aria-labelledby="vendor-support-title">
+          <div className="dashboard-activity-heading"><h2 id="vendor-support-title"><Headset size={17} /> PAWDIGREE SUPPORT</h2><Link to="/vendor/support">Open support</Link></div>
+          <p className="dashboard-activity-state">Questions or concerns about any of your businesses? Start a conversation with the Pawdigree team and follow every reply from here.</p>
+          <Link to="/vendor/support" className="vendor-support-dashboard-link">Go to Support <span aria-hidden="true">→</span></Link>
         </section>
 
         <section className="dashboard-panel dashboard-capability-panel" aria-labelledby="recent-reviews-title" data-vendor-tour="reviews">

@@ -1,6 +1,7 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SkeletonRows from "../../components/common/SkeletonRows";
+import { useFeedback } from "../../components/feedback";
 import {
   CalendarDays,
   Clock,
@@ -25,7 +26,7 @@ import {
 } from "../../services/bookings/bookingApi";
 import "./MyBookingsPage.css";
 
-type DialogMode = "cancel" | "reschedule" | null;
+type DialogMode = "reschedule" | null;
 
 // Labels and styling for each possible booking status.
 const statusConfig: Record<
@@ -97,6 +98,7 @@ function BookingStatusIcon({ status }: { status: BookingStatus }) {
 }
 
 export default function MyBookingsPage() {
+  const feedbackApi = useFeedback();
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -119,6 +121,10 @@ export default function MyBookingsPage() {
   >([]);
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [availabilityError, setAvailabilityError] = useState("");
+  const rescheduleDialogRef = useRef<HTMLElement>(null);
+  const previousDialogFocus = useRef<HTMLElement | null>(null);
+  const closeDialogRef = useRef<() => void>(() => undefined);
+  const actionBusyRef = useRef(false);
 
   // Initialize the current time and Kampala date after an API request completes.
   const initializeTimeContext = () => {
@@ -223,10 +229,19 @@ export default function MyBookingsPage() {
 
   // Open the cancellation confirmation dialog.
   const handleOpenCancel = (booking: BookingResponse) => {
-    setActiveBooking(booking);
-    setDialogMode("cancel");
-    setActionError("");
     setFeedback("");
+    void feedbackApi.confirm({
+      title: `Cancel booking #${booking.booking_id}?`,
+      description: `Are you sure you want to cancel your ${booking.service_name} appointment? This will release the appointment time for other customers.`,
+      confirmLabel: "Confirm cancellation",
+      cancelLabel: "Go back",
+      destructive: true,
+      onConfirm: async () => {
+        const updatedBooking = await cancelCustomerBooking(booking.booking_id);
+        updateBooking(updatedBooking);
+        setFeedback(`Booking #${updatedBooking.booking_id} has been cancelled successfully.`);
+      },
+    });
   };
 
   // Open the rescheduling dialog and load available times.
@@ -253,6 +268,53 @@ export default function MyBookingsPage() {
     setSelectedTime("");
   };
 
+  useEffect(() => {
+    closeDialogRef.current = handleCloseDialog;
+    actionBusyRef.current = actionLoading;
+  });
+
+  const rescheduleDialogOpen = dialogMode === "reschedule" && activeBooking !== null;
+  useEffect(() => {
+    if (!rescheduleDialogOpen) return;
+    previousDialogFocus.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    const dialog = rescheduleDialogRef.current;
+    document.getElementById("reschedule-date")?.focus();
+
+    const focusable = () => dialog
+      ? [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]")]
+      : [];
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!actionBusyRef.current) closeDialogRef.current();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) {
+        event.preventDefault();
+        dialog?.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previousDialogFocus.current?.focus();
+    };
+  }, [rescheduleDialogOpen]);
+
   // Replace the affected booking with the updated API response.
   const updateBooking = (updatedBooking: BookingResponse) => {
     setBookings((currentBookings) =>
@@ -262,35 +324,6 @@ export default function MyBookingsPage() {
           : booking,
       ),
     );
-  };
-
-  // Confirm and submit a cancellation.
-  const handleConfirmCancel = async () => {
-    if (!activeBooking) return;
-
-    setActionLoading(true);
-    setActionError("");
-
-    try {
-      const updatedBooking = await cancelCustomerBooking(
-        activeBooking.booking_id,
-      );
-
-      updateBooking(updatedBooking);
-      setFeedback(
-        `Booking #${updatedBooking.booking_id} has been cancelled successfully.`,
-      );
-      setDialogMode(null);
-      setActiveBooking(null);
-    } catch (err) {
-      setActionError(
-        err instanceof Error
-          ? err.message
-          : "Unable to cancel your booking. Please try again.",
-      );
-    } finally {
-      setActionLoading(false);
-    }
   };
 
   // Submit the selected new appointment time.
@@ -550,21 +583,22 @@ export default function MyBookingsPage() {
       </section>
 
       {/* Booking management dialogs */}
-      {dialogMode && activeBooking && (
+      {dialogMode === "reschedule" && activeBooking && (
         <div className="my-booking-modal-overlay">
           <section
+            ref={rescheduleDialogRef}
             className="my-booking-modal"
             role="dialog"
             aria-modal="true"
             aria-labelledby="my-booking-modal-title"
+            aria-describedby="my-booking-modal-description"
+            tabIndex={-1}
           >
             <div className="my-booking-modal-header">
               <div>
                 <span>Booking #{activeBooking.booking_id}</span>
                 <h2 id="my-booking-modal-title">
-                  {dialogMode === "cancel"
-                    ? "Cancel booking?"
-                    : "Reschedule booking"}
+                  Reschedule booking
                 </h2>
               </div>
 
@@ -579,21 +613,7 @@ export default function MyBookingsPage() {
               </button>
             </div>
 
-            <div className="my-booking-modal-content">
-              {dialogMode === "cancel" ? (
-                <>
-                  <p>
-                    Are you sure you want to cancel your{" "}
-                    <strong>{activeBooking.service_name}</strong> appointment?
-                  </p>
-
-                  <p className="my-booking-modal-hint">
-                    This action will cancel your booking and release the
-                    appointment time for other customers.
-                  </p>
-                </>
-              ) : (
-                <>
+            <div className="my-booking-modal-content" id="my-booking-modal-description">
                   <p>
                     Choose a new date and available appointment time for{" "}
                     <strong>{activeBooking.service_name}</strong>.
@@ -675,9 +695,6 @@ export default function MyBookingsPage() {
                     Your rescheduled booking will return to Pending while the
                     vendor reviews the new appointment time.
                   </p>
-                </>
-              )}
-
               {actionError && (
                 <div className="my-booking-action-error" role="alert">
                   <AlertCircle size={17} />
@@ -696,17 +713,7 @@ export default function MyBookingsPage() {
                 Go back
               </button>
 
-              {dialogMode === "cancel" ? (
-                <button
-                  type="button"
-                  className="my-booking-modal-danger"
-                  onClick={handleConfirmCancel}
-                  disabled={actionLoading}
-                >
-                  {actionLoading ? "Cancelling..." : "Confirm cancellation"}
-                </button>
-              ) : (
-                <button
+              <button
                   type="button"
                   className="my-booking-modal-primary"
                   onClick={handleConfirmReschedule}
@@ -718,7 +725,6 @@ export default function MyBookingsPage() {
                 >
                   {actionLoading ? "Rescheduling..." : "Confirm new time"}
                 </button>
-              )}
             </div>
           </section>
         </div>

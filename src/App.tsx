@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import SkeletonBlock from "./components/common/SkeletonBlock";
 import SkeletonText from "./components/common/SkeletonText";
+import ScrollToTop from "./components/common/ScrollToTop";
 import CustomerShell from "./layouts/CustomerShell/CustomerShell";
 const BusinessRegistrationForm = lazy(() => import("./components/BusinessRegistrationForm/BusinessRegistrationForm"));
 const ResetPasswordForm = lazy(() => import("./components/auth/ResetPasswordForm"));
@@ -16,10 +17,13 @@ const CustomerOrderHistoryPage = lazy(() => import("./pages/Customer/CustomerOrd
 const CustomerCheckoutPage = lazy(() => import("./pages/Customer/CustomerCheckoutPage"));
 const CustomerOrderConfirmationPage = lazy(() => import("./pages/Customer/CustomerOrderConfirmationPage"));
 const SandboxPaymentPage = lazy(() => import("./pages/Customer/SandboxPaymentPage"));
+const PaymentDetailsPage = lazy(() => import("./pages/Customer/PaymentDetailsPage"));
 const CustomerReceiptPage = lazy(() => import("./pages/Customer/CustomerReceiptPage"));
 const CustomerDeliveryTrackingPage = lazy(() => import("./pages/Customer/CustomerDeliveryTrackingPage"));
 const CustomerOrderDetailsPage = lazy(() => import("./pages/Customer/CustomerOrderDetailsPage"));
 const MyBookingsPage = lazy(() => import("./pages/Customer/MyBookingsPage"));
+const CustomerSupportPage = lazy(() => import("./pages/Customer/CustomerSupportPage"));
+const CustomerSupportRequestDetailsPage = lazy(() => import("./pages/Customer/CustomerSupportRequestDetailsPage"));
 import LandingPage from "./pages/Customer/CustomerLandingPage";
 const CustomerLoginPage = lazy(() => import("./pages/Customer/CustomerLoginPage"));
 const CustomerPetCataloguePage = lazy(() => import("./pages/Customer/CustomerPetCataloguePage"));
@@ -43,7 +47,9 @@ const VendorRegistrationPage = lazy(() => import("./pages/Vendor/VendorRegistrat
 const VendorLandingPage = lazy(() => import("./pages/Vendor/VendorLandingPage"));
 const VendorOrdersPage = lazy(() => import("./pages/Vendor/VendorOrdersPage"));
 const VendorDashboardPage = lazy(() => import("./pages/Vendor/VendorDashboardPage"));
+const VendorSupportPage = lazy(() => import("./pages/Vendor/VendorSupportPage"));
 const VendorBusinessDashboardPage = lazy(() => import("./pages/Vendor/VendorBusinessDashboardPage"));
+const VendorWalletPage = lazy(() => import("./pages/Vendor/VendorWalletPage"));
 const VendorLoginPage = lazy(() => import("./pages/Vendor/VendorLoginPage"));
 const VendorAddPetPage = lazy(() => import("./pages/Vendor/VendorAddPetPage"));
 const VendorCataloguePage = lazy(() => import("./pages/Vendor/VendorCataloguePage"));
@@ -52,6 +58,7 @@ const VendorPetListingDetailsPage = lazy(() => import("./pages/Vendor/VendorPetL
 const DocumentUpload = lazy(() => import("./pages/Vendor/DocumentUpload"));
 const VendorAddServicePage = lazy(() => import("./pages/Vendor/VendorAddServicePage"));
 const VendorBusinessProfilePage = lazy(() => import("./pages/Vendor/VendorBusinessProfilePage"));
+const VendorBusinessDraftPreviewPage = lazy(() => import("./pages/Vendor/VendorBusinessDraftPreviewPage"));
 const VendorCategorySelector = lazy(() => import("./pages/Vendor/VendorCategorySelector"));
 const VendorAvailabilityPage = lazy(() => import("./pages/Vendor/VendorAvailabilityPage"));
 const VendorEditServicePage = lazy(() => import("./pages/Vendor/VendorEditServicePage"));
@@ -80,9 +87,14 @@ function RouteLoadingFallback() {
     </main>
   );
 }
+function DraftBusinessRegistrationRoute() {
+  const { businessId = "" } = useParams();
+  return <BusinessRegistrationForm key={businessId} />;
+}
 function App() {
   return (
     <Suspense fallback={<RouteLoadingFallback />}>
+      <ScrollToTop />
     <Routes>
       {/* Public frame: customer or vendor navigation, footer, and legal pages. */}
       <Route element={<PublicLayout />}>
@@ -211,6 +223,14 @@ function App() {
         }
       />
       <Route
+        path="/customer/payment/details/:orderId"
+        element={
+          <ProtectedRoute role="CUSTOMER">
+            <PaymentDetailsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/customer/order-confirmation/:orderId"
         element={
           <ProtectedRoute role="CUSTOMER">
@@ -296,6 +316,19 @@ function App() {
         <Route index element={<MyBookingsPage />} />
       </Route>
 
+      {/* Customer support requests, inside the customer dashboard shell */}
+      <Route
+        path="/customer/support"
+        element={
+            <ProtectedRoute role="CUSTOMER">
+              <CustomerShell />
+           </ProtectedRoute>
+        }
+       >
+        <Route index element={<CustomerSupportPage />} />
+        <Route path=":requestId" element={<CustomerSupportRequestDetailsPage />} />
+      </Route>
+
       <Route
         path="/customer/orders/:orderId"
         element={
@@ -330,6 +363,14 @@ function App() {
         element={
           <ProtectedRoute role="VENDOR">
             <VendorNotificationsPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/support"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorSupportPage />
           </ProtectedRoute>
         }
       />
@@ -372,10 +413,38 @@ function App() {
         }
       />
       <Route
+        path="/vendor/business-registration/:businessId"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorBusinessRoute>
+              <DraftBusinessRegistrationRoute />
+            </VendorBusinessRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/business/:businessId/draft-preview"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorBusinessRoute>
+              <VendorBusinessDraftPreviewPage />
+            </VendorBusinessRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
         path="/vendor/dashboard"
         element={
           <ProtectedRoute role="VENDOR" requireVendorBusiness>
             <VendorDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/wallet"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorWalletPage />
           </ProtectedRoute>
         }
       />
@@ -505,6 +574,16 @@ function App() {
           <ProtectedRoute role="VENDOR">
             <VendorBusinessRoute>
               <VendorBusinessDashboardPage />
+            </VendorBusinessRoute>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/vendor/business/:businessId/wallet"
+        element={
+          <ProtectedRoute role="VENDOR">
+            <VendorBusinessRoute>
+              <VendorWalletPage />
             </VendorBusinessRoute>
           </ProtectedRoute>
         }

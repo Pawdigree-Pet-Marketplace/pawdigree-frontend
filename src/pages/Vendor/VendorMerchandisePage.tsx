@@ -1,5 +1,6 @@
 import SkeletonRows from "../../components/common/SkeletonRows";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useFeedback } from "../../components/feedback";
 
 import {
   Plus,
@@ -140,6 +141,7 @@ function saveMessage(product: Merchandise, action: string) {
 }
 
 export default function VendorMerchandisePage() {
+  const feedback = useFeedback();
   const activeBusiness = useVendorBusiness();
   const activeBusinessId = activeBusiness ? String(activeBusiness.id) : null;
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -173,6 +175,42 @@ export default function VendorMerchandisePage() {
     src: string;
     alt: string;
   } | null>(null);
+  const previewDialogRef = useRef<HTMLElement>(null);
+  const previewCloseRef = useRef<HTMLButtonElement>(null);
+  const previousPreviewFocus = useRef<HTMLElement | null>(null);
+  const previewOpen = previewImage !== null;
+
+  useEffect(() => {
+    if (!previewOpen) return;
+    previousPreviewFocus.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    previewCloseRef.current?.focus();
+    const dialog = previewDialogRef.current;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setPreviewImage(null);
+      } else if (event.key === "Tab" && dialog) {
+        const items = [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], [tabindex='0']")];
+        if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previousPreviewFocus.current?.focus();
+    };
+  }, [previewOpen]);
   const nextImageId = useRef(0);
   const previewUrls = useRef(new Set<string>());
 
@@ -581,30 +619,27 @@ export default function VendorMerchandisePage() {
   }
 
   async function handleDeactivate(product: Merchandise) {
-    const confirmed = window.confirm(
-      `Deactivate "${product.name}"? It will no longer be active.`,
-    );
-
-    if (!confirmed) return;
-
-    setError("");
-    setSuccess("");
-
-    try {
-      await deactivateMerchandise(product.id, selectedBusinessId);
-      setProducts((current) =>
-        current.map((item) =>
-          item.id === product.id ? { ...item, is_active: false } : item,
-        ),
-      );
-      setSuccess("Product deactivated successfully.");
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Could not deactivate this product.",
-      );
-    }
+    await feedback.confirm({
+      title: `Deactivate “${product.name}”?`,
+      description: "This product will no longer be active or visible to customers.",
+      confirmLabel: "Deactivate product",
+      destructive: true,
+      onConfirm: async () => {
+        setError("");
+        setSuccess("");
+        try {
+          await deactivateMerchandise(product.id, selectedBusinessId);
+          setProducts((current) => current.map((item) =>
+            item.id === product.id ? { ...item, is_active: false } : item,
+          ));
+          setSuccess("Product deactivated successfully.");
+        } catch (err) {
+          const message = err instanceof Error ? err.message : "Could not deactivate this product.";
+          setError(message);
+          throw new Error(message, { cause: err });
+        }
+      },
+    });
   }
 
   return (
@@ -1054,19 +1089,22 @@ export default function VendorMerchandisePage() {
         {previewImage && (
           <div
             className="vm-image-preview-backdrop"
-            onClick={() => setPreviewImage(null)}
+            onClick={(event) => { if (event.target === event.currentTarget) setPreviewImage(null); }}
           >
             <section
+              ref={previewDialogRef}
               className="vm-image-preview-dialog"
               role="dialog"
               aria-modal="true"
               aria-label="Product photo preview"
+              tabIndex={-1}
               onClick={(event) => event.stopPropagation()}
             >
               <button
                 type="button"
                 className="vm-image-preview-close"
                 aria-label="Close photo preview"
+                ref={previewCloseRef}
                 onClick={() => setPreviewImage(null)}
               >
                 <X size={20} />

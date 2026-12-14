@@ -14,12 +14,13 @@ export function VendorBusinessList({ businesses, loading, error }: { businesses:
       <Link to="/vendor/business-profile">Manage businesses <span aria-hidden="true">↗</span></Link>
     </div>
     {loading ? <div className="dashboard-merchandise-message vendor-business-list-loading" role="status" aria-label="Loading your businesses"><span className="skeleton-visually-hidden">Loading your businesses…</span><SkeletonRows count={2} media="none" /></div> : error ? <p className="dashboard-merchandise-message" role="status">Your businesses could not be loaded.</p> : businesses.length === 0 ? <p className="dashboard-merchandise-message">No businesses registered yet.</p> : <ul className="dashboard-business-list">
-      {businesses.map((business) => <li key={business.id}><button type="button" onClick={() => navigate(vendorBusinessPath(String(business.id), "dashboard"))}>
-        <span className="dashboard-business-name">{business.name}</span>
+      {businesses.map((business) => <li key={business.id}><button type="button" aria-label={`Open dashboard for ${business.name || "business"}`} onClick={() => navigate(vendorBusinessPath(String(business.id), "dashboard"))}>
+        <span className="dashboard-business-title"><span className="dashboard-business-name">{business.name || "Business name unavailable"}</span>
+        <span className="dashboard-business-type">{String(business.business_type ?? "Business type not set").replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase())}</span></span>
         <span className={`dashboard-business-status is-${String(business.verification_status ?? "unknown").toLowerCase().replace(/[^a-z]+/g, "-")}`}>{String(business.verification_status ?? "Status unavailable").replaceAll("_", " ")}</span>
         {business.is_active === false && <span className="dashboard-business-status is-inactive">Inactive</span>}
         <span className="dashboard-business-selection">Open dashboard</span>
-      </button></li>)}
+      </button>{business.verification_status?.toLowerCase() === "draft" && <div className="dashboard-business-draft-actions"><Link to={`/vendor/business/${encodeURIComponent(String(business.id))}/draft-preview`}>Preview draft</Link><Link to={`/vendor/business-registration/${encodeURIComponent(String(business.id))}`}>Continue editing</Link></div>}</li>)}
     </ul>}
   </section>;
 }

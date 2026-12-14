@@ -164,6 +164,9 @@ export default function VendorEditPetListing() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [viewingPhotoIndex, setViewingPhotoIndex] = useState<number | null>(null);
+  const photoViewerRef = useRef<HTMLDivElement>(null);
+  const photoViewerCloseRef = useRef<HTMLButtonElement>(null);
+  const photoViewerPreviousFocus = useRef<HTMLElement | null>(null);
 
   const primaryPhoto =
     existingPhotos[0]?.image ||
@@ -187,6 +190,53 @@ export default function VendorEditPetListing() {
     { value: "MEDIUM", label: "Medium" },
     { value: "LARGE", label: "Large" },
   ];
+
+  const galleryPhotos = [
+    ...existingPhotos.map((photo) => new URL(photo.image || photo.image_url || photo.url || "", API_BASE_URL).href),
+    ...newPhotos.map((photo) => photo.preview),
+  ];
+  const photoViewerOpen = viewingPhotoIndex !== null;
+
+  useEffect(() => {
+    if (!photoViewerOpen) return;
+    photoViewerPreviousFocus.current = document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null;
+    photoViewerCloseRef.current?.focus();
+    const viewer = photoViewerRef.current;
+    const focusable = () => viewer
+      ? [...viewer.querySelectorAll<HTMLElement>("button:not(:disabled), [tabindex='0']")]
+      : [];
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setViewingPhotoIndex(null);
+      } else if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        setViewingPhotoIndex((index) => index === null ? null : (index - 1 + galleryPhotos.length) % galleryPhotos.length);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        setViewingPhotoIndex((index) => index === null ? null : (index + 1) % galleryPhotos.length);
+      } else if (event.key === "Tab") {
+        const items = focusable();
+        if (!items.length) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === viewer)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      photoViewerPreviousFocus.current?.focus();
+    };
+  }, [photoViewerOpen, galleryPhotos.length]);
 
   useEffect(() => {
     if (isIdMissing) return;
@@ -336,11 +386,6 @@ export default function VendorEditPetListing() {
       setSubmitting(false);
     }
   }
-
-  const galleryPhotos = [
-    ...existingPhotos.map((photo) => new URL(photo.image || photo.image_url || photo.url || "", API_BASE_URL).href),
-    ...newPhotos.map((photo) => photo.preview),
-  ];
 
   if (loadingPet) {
     return (
@@ -633,11 +678,11 @@ export default function VendorEditPetListing() {
           </div>
         </form>
         {viewingPhotoIndex !== null && galleryPhotos.length > 0 && (
-          <div className="pet-gallery-backdrop" role="dialog" aria-modal="true" aria-label="Pet photo carousel" onClick={() => setViewingPhotoIndex(null)}>
-            <button type="button" className="pet-gallery-close" onClick={() => setViewingPhotoIndex(null)} aria-label="Close photo viewer">×</button>
-            <button type="button" className="pet-gallery-arrow" aria-label="Previous photo" onClick={(event) => { event.stopPropagation(); setViewingPhotoIndex((viewingPhotoIndex - 1 + galleryPhotos.length) % galleryPhotos.length); }}><ChevronLeft /></button>
+          <div ref={photoViewerRef} className="pet-gallery-backdrop" role="dialog" aria-modal="true" aria-label="Pet photo carousel" tabIndex={-1} onClick={(event) => { if (event.target === event.currentTarget) setViewingPhotoIndex(null); }}>
+            <button ref={photoViewerCloseRef} type="button" className="pet-gallery-close" onClick={() => setViewingPhotoIndex(null)} aria-label="Close photo viewer">×</button>
+            <button type="button" className="pet-gallery-arrow" aria-label="Previous photo" onClick={() => setViewingPhotoIndex((viewingPhotoIndex - 1 + galleryPhotos.length) % galleryPhotos.length)}><ChevronLeft /></button>
             <img className="pet-gallery-image" src={galleryPhotos[viewingPhotoIndex]} alt={`Pet photo ${viewingPhotoIndex + 1} of ${galleryPhotos.length}`} onClick={(event) => event.stopPropagation()} />
-            <button type="button" className="pet-gallery-arrow" aria-label="Next photo" onClick={(event) => { event.stopPropagation(); setViewingPhotoIndex((viewingPhotoIndex + 1) % galleryPhotos.length); }}><ChevronRight /></button>
+            <button type="button" className="pet-gallery-arrow" aria-label="Next photo" onClick={() => setViewingPhotoIndex((viewingPhotoIndex + 1) % galleryPhotos.length)}><ChevronRight /></button>
             <span className="pet-gallery-count">{viewingPhotoIndex + 1} / {galleryPhotos.length}</span>
           </div>
         )}

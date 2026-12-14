@@ -36,6 +36,13 @@ type TrackingItem = OrderItem & { business_name: string };
 
 const fulfillmentStages = ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"];
 
+const fulfillmentStageLabels: Record<string, string> = {
+  PAID: "Order Paid",
+  PROCESSING: "Processing",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+};
+
 function getTrackingItems(order: CustomerOrder): TrackingItem[] {
   return order.vendor_orders.flatMap((vendorOrder) =>
     vendorOrder.items.map((item) => ({
@@ -119,6 +126,35 @@ function VendorFulfillment({ vendorOrder }: { vendorOrder: VendorOrder }) {
         new Date(second.created_at).getTime(),
     );
 
+  const historyByStatus = new Map<string, string>();
+  for (const event of statusHistory) {
+    const key = event.status.toUpperCase();
+    if (!historyByStatus.has(key)) {
+      historyByStatus.set(key, event.created_at);
+    }
+  }
+  const wasPaid = historyByStatus.has("PAID");
+
+  function terminalMessage() {
+    if (status === "PENDING_PAYMENT") {
+      return "Payment has not been completed yet, so fulfilment has not started. Your order will progress once payment is confirmed.";
+    }
+    if (status === "EXPIRED") {
+      return "This part of your order expired and will not be fulfilled.";
+    }
+    if (status === "CANCELLED") {
+      return wasPaid
+        ? "This vendor cancelled this part of your order after payment was received."
+        : "This part of your order was cancelled before payment was completed.";
+    }
+    return `${formatStatus(status)} is the latest status provided for this vendor order.`;
+  }
+
+  const progressPercent =
+    currentStage > 0
+      ? (currentStage / (fulfillmentStages.length - 1)) * 100
+      : 0;
+
   return (
     <article className="customer-tracking-vendor">
       <div className="customer-tracking-vendor-heading">
@@ -134,67 +170,47 @@ function VendorFulfillment({ vendorOrder }: { vendorOrder: VendorOrder }) {
       </div>
 
       {currentStage >= 0 ? (
-        <>
-          {statusHistory.length > 0 ? (
-            <ol
-              className="customer-tracking-fulfillment-stages"
-              aria-label={`${vendorOrder.business_name} status history`}
-            >
-              {statusHistory.map((event, index) => (
+        <div className="customer-tracking-stages-wrap">
+          <div className="customer-tracking-stage-track" aria-hidden="true">
+            <div
+              className="customer-tracking-stage-fill"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+          <ol
+            className="customer-tracking-fulfillment-stages"
+            aria-label={`${vendorOrder.business_name} fulfillment progress`}
+          >
+            {fulfillmentStages.map((stage, index) => {
+              const complete = index < currentStage;
+              const current = index === currentStage;
+              const delivered = current && stage === "DELIVERED";
+              const stageDate = historyByStatus.get(stage);
+
+              return (
                 <li
-                  key={`${event.status}-${event.created_at}-${index}`}
+                  key={stage}
                   className={
-                    event.status === status ? "is-current" : "is-complete"
+                    complete
+                      ? "is-complete"
+                      : current
+                        ? "is-current"
+                        : "is-upcoming"
                   }
-                  aria-current={
-                    event.status === status ? "step" : undefined
-                  }
+                  aria-current={current ? "step" : undefined}
                 >
                   <span aria-hidden="true">
-                    {event.status === status ? <Check size={14} /> : index + 1}
+                    {complete || delivered ? <Check size={14} /> : index + 1}
                   </span>
-                  <strong>{formatStatus(event.status)}</strong>
-                  <small>{formatDate(event.created_at)}</small>
+                  {fulfillmentStageLabels[stage] ?? formatStatus(stage)}
+                  {stageDate && <small>{formatDate(stageDate)}</small>}
                 </li>
-              ))}
-            </ol>
-          ) : (
-            <ol
-              className="customer-tracking-fulfillment-stages"
-              aria-label={`${vendorOrder.business_name} fulfillment progress`}
-            >
-              {fulfillmentStages.map((stage, index) => {
-                const complete = index < currentStage;
-                const current = index === currentStage;
-
-                return (
-                  <li
-                    key={stage}
-                    className={
-                      complete
-                        ? "is-complete"
-                        : current
-                          ? "is-current"
-                          : "is-upcoming"
-                    }
-                    aria-current={current ? "step" : undefined}
-                  >
-                    <span aria-hidden="true">
-                      {complete ? <Check size={14} /> : index + 1}
-                    </span>
-                    {formatStatus(stage)}
-                  </li>
-                );
-              })}
-            </ol>
-          )}
-        </>
+              );
+            })}
+          </ol>
+        </div>
       ) : (
-        <p className="customer-tracking-vendor-message">
-          {status === "PENDING_PAYMENT"
-            ? "Fulfillment has not started while payment is pending."
-            : `${formatStatus(status)} is the latest status provided for this vendor order.`}
-        </p>
+        <p className="customer-tracking-vendor-message">{terminalMessage()}</p>
       )}
     </article>
   );

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import API_BASE_URL from "./api";
 import { vendorAuthenticatedFetch } from "./vendorAuthenticatedFetch";
-import { VendorBusinessContext, type VendorBusiness } from "./vendorBusinessStore";
+import { mapVendorBusinesses, VendorBusinessContext, type VendorBusiness } from "./vendorBusinessStore";
 
 type LoadState =
   | { businessId: string; status: "loading" }
@@ -24,7 +24,8 @@ export function VendorBusinessRoute({ children }: { children: ReactNode }) {
           return;
         }
         if (!response.ok) throw new Error("Could not validate this business.");
-        const business = (await response.json()) as VendorBusiness;
+        const business = mapVendorBusinesses([await response.json()])[0];
+        if (!business) throw new Error("Could not read this business response.");
         if (!cancelled) setState({ businessId: requestedBusinessId, status: "ready", business });
       })
       .catch(() => {

@@ -4,12 +4,12 @@
 }
 
 .business-registration-page {
-  min-height: 100vh;
+  min-height: 0;
   width: 100%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 36px 16px;
+  padding: clamp(20px, 3vh, 36px) clamp(16px, 3vw, 32px) 48px;
   font-family: "Nunito", sans-serif;
 }
 
@@ -17,7 +17,7 @@
   width: 100%;
   max-width: 650px;
   margin: 0 auto;
-  padding: 34px 38px;
+  padding: clamp(24px, 4vw, 36px);
   border: 1px solid rgba(33, 108, 104, 0.12);
   border-radius: 20px;
   background: #ffffff;
@@ -150,14 +150,14 @@
 .business-registration-container form {
   display: flex;
   flex-direction: column;
-  gap: 17px;
+  gap: 20px;
   width: 100%;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
 }
@@ -228,8 +228,9 @@
 
 .business-phone-row {
   display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 9px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: stretch;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -238,6 +239,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+  min-height: 48px;
   padding: 0 10px;
   border: 1px solid #dce2df;
   border-radius: 9px;
@@ -257,12 +259,15 @@
   object-fit: cover;
 }
 
-.business-country-select select {
+.business-registration-container .business-country-select select {
   flex: 1;
   width: 100%;
   min-width: 0;
-  padding: 10px 0;
-  border: none;
+  min-height: 0;
+  height: 100%;
+  padding: 0 18px 0 0;
+  border: 0;
+  border-radius: 0;
   outline: none;
   background: transparent;
   color: #2c302f;
@@ -279,6 +284,7 @@
 .business-phone-row > input {
   width: 100%;
   min-width: 0;
+  min-height: 48px;
 }
 
 /* Operating hours */
@@ -447,7 +453,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .business-registration-container .step-navigation button {
@@ -490,12 +496,12 @@
 }
 
 .step-navigation .back-button {
-  margin-right: auto;
+  margin: 0;
 }
 
 .step-navigation .continue-button,
 .step-navigation .submit-button {
-  margin-left: auto;
+  margin: 0;
 }
 
 /* Validation */
@@ -546,7 +552,7 @@
 
 @media (max-width: 768px) {
   .business-registration-page {
-    padding: 24px 14px;
+    padding: 24px 14px 40px;
   }
 
   .business-registration-container {
@@ -564,7 +570,7 @@
 @media (max-width: 480px) {
   .business-registration-page {
     align-items: flex-start;
-    padding: 14px 10px;
+    padding: 18px 12px 36px;
   }
 
   .business-registration-container {
@@ -593,8 +599,8 @@
   }
 
   .business-phone-row {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-    gap: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 8px;
   }
 
   .business-hours-grid {
@@ -634,4 +640,25 @@
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* Fix vertical alignment of the Business Type dropdown */
+.business-registration-container .form-group select#businessType {
+  display: flex;
+  align-items: center;
+  height: 45px;
+  min-height: 45px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: normal;
+}
+/* Fix vertical alignment of the phone country dropdown */
+.business-registration-container .business-country-select select {
+  display: flex;
+  align-items: center;
+  height: 48px;
+  min-height: 48px;
+  padding-top: 0;
+  padding-bottom: 0;
+  line-height: normal;
 }

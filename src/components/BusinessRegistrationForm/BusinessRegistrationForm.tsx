@@ -4,8 +4,9 @@ import {
   type CountryCode,
 } from "libphonenumber-js";
 import CountryFlag from "../CountryFlag/CountryFlag";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { getSessionToken } from "../../services/auth/authStorage";
+import { useVendorBusiness } from "../../services/vendorBusinessStore";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
 import "./BusinessRegistrationForm.css";
 import API_BASE_URL from "../../services/api";
@@ -85,17 +86,51 @@ const initialFormData: FormData = {
   agreeToTerms: false,
 };
 
+function readBusinessHours(value: unknown): BusinessHours {
+  const hours = { ...initialBusinessHours };
+  if (!value || typeof value !== "object" || Array.isArray(value)) return hours;
+
+  const savedHours = value as Record<string, unknown>;
+  weekdays.forEach((day) => {
+    const savedDay = savedHours[day];
+    if (savedDay && typeof savedDay === "object" && !Array.isArray(savedDay)) {
+      hours[day] = {
+        ...initialBusinessHours[day],
+        ...(savedDay as Partial<DayHours>),
+      };
+    }
+  });
+  return hours;
+}
+
 function BusinessRegistrationForm() {
   const navigate = useNavigate();
+  const { businessId } = useParams<{ businessId: string }>();
+  const existingBusiness = useVendorBusiness();
+  const isDraftEdit = Boolean(businessId);
 
-  const [formData, setFormData] = useState<FormData>(initialFormData);
+  const [formData, setFormData] = useState<FormData>(() => {
+    if (!isDraftEdit || !existingBusiness || String(existingBusiness.id) !== businessId || existingBusiness.verification_status?.toLowerCase() !== "draft") return initialFormData;
+    const businessType = existingBusiness.business_type;
+    return {
+      businessName: existingBusiness.name ?? "",
+      businessType: businessType === "PRODUCT_SELLER" || businessType === "SERVICE_PROVIDER" || businessType === "PET_SALE_ADOPTION" ? businessType : "",
+      description: existingBusiness.description ?? "",
+      address: existingBusiness.address ?? "",
+      cityDistrict: existingBusiness.city_district ?? "",
+      businessPhone: existingBusiness.contact ?? "",
+      businessEmail: existingBusiness.email ?? "",
+      agreeToTerms: false,
+    };
+  });
 
   const [countries, setCountries] = useState<CountryOption[]>([]);
   const [selectedCountry, setSelectedCountry] = useState<CountryCode>("UG");
   const [loadingCountries, setLoadingCountries] = useState(true);
 
-  const [businessHours, setBusinessHours] =
-    useState<BusinessHours>(initialBusinessHours);
+  const [businessHours, setBusinessHours] = useState<BusinessHours>(() => isDraftEdit && existingBusiness && String(existingBusiness.id) === businessId
+    ? readBusinessHours(existingBusiness.business_hours)
+    : initialBusinessHours);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
@@ -104,6 +139,9 @@ function BusinessRegistrationForm() {
   const [messageType, setMessageType] = useState<"success" | "error">("error");
 
   const [currentStep, setCurrentStep] = useState(1);
+  const draftAccessError = isDraftEdit && existingBusiness && String(existingBusiness.id) === businessId && existingBusiness.verification_status?.toLowerCase() !== "draft"
+    ? "This business is no longer a draft and cannot be edited in the registration workflow."
+    : "";
   const totalSteps = 3;
 
   const stepLabels = [
@@ -137,8 +175,13 @@ function BusinessRegistrationForm() {
 
         setCountries(countryList);
 
+        const savedPhoneCountry = existingBusiness?.contact
+          ? parsePhoneNumberFromString(existingBusiness.contact)?.country
+          : undefined;
         const defaultCountry =
-          countryList.find((item) => item.iso_code === "UG") ?? countryList[0];
+          countryList.find((item) => item.iso_code === savedPhoneCountry) ??
+          countryList.find((item) => item.iso_code === "UG") ??
+          countryList[0];
 
         if (defaultCountry) {
           setSelectedCountry(defaultCountry.iso_code as CountryCode);
@@ -159,7 +202,7 @@ function BusinessRegistrationForm() {
     loadCountries();
 
     return () => controller.abort();
-  }, []);
+  }, [existingBusiness?.contact]);
 
   // Handle ordinary form fields and checkboxes.
   function handleChange(
@@ -319,7 +362,7 @@ function BusinessRegistrationForm() {
     setCurrentStep((previous) => Math.max(1, previous - 1));
   }
 
-  // Submit the completed business registration.
+  // Save a resumed draft in place; new registrations keep the existing flow.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
@@ -353,27 +396,46 @@ function BusinessRegistrationForm() {
         throw new Error("Please enter a valid business phone number.");
       }
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/auth/businesses/register/`,
-        {
+      let response: Response;
+      const payload = {
+        name: formData.businessName.trim(),
+        business_type: formData.businessType,
+        description: formData.description.trim(),
+        contact: phone.number,
+        email: formData.businessEmail.trim(),
+        address: formData.address.trim(),
+        city_district: formData.cityDistrict.trim(),
+        business_hours: businessHours,
+      };
+
+      if (isDraftEdit && businessId) {
+        const currentResponse = await fetch(`${API_BASE_URL}/api/businesses/${encodeURIComponent(businessId)}/`, {
+          headers: { Accept: "application/json", Authorization: `Bearer ${accessToken}` },
+        });
+        const currentBusiness = await currentResponse.json().catch(() => null) as { verification_status?: string } | null;
+        if (!currentResponse.ok || currentBusiness?.verification_status?.toLowerCase() !== "draft") {
+          throw new Error("This business is no longer an editable draft. Your changes were not saved.");
+        }
+        response = await fetch(`${API_BASE_URL}/api/businesses/${encodeURIComponent(businessId)}/`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            Authorization: `Bearer ${accessToken}`,
+          },
+          body: JSON.stringify(payload),
+        });
+      } else {
+        response = await fetch(`${API_BASE_URL}/api/auth/businesses/register/`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Accept: "application/json",
             Authorization: `Bearer ${accessToken}`,
           },
-          body: JSON.stringify({
-            name: formData.businessName.trim(),
-            business_type: formData.businessType,
-            description: formData.description.trim(),
-            contact: phone.number,
-            email: formData.businessEmail.trim(),
-            address: formData.address.trim(),
-            city_district: formData.cityDistrict.trim(),
-            business_hours: businessHours,
-          }),
-        },
-      );
+          body: JSON.stringify(payload),
+        });
+      }
 
       const responseData: BusinessRegistrationResponse = await response
         .json()
@@ -403,22 +465,26 @@ function BusinessRegistrationForm() {
         );
       }
 
-      const businessId = responseData.id;
+      const savedBusinessId = responseData.id ?? businessId;
 
-      if (!businessId) {
+      if (!savedBusinessId) {
         throw new Error(
           "Your business was registered, but its ID was not returned. Please contact support before registering again.",
         );
       }
 
-      sessionStorage.setItem("onboardingBusinessId", businessId);
+      sessionStorage.setItem("onboardingBusinessId", savedBusinessId);
       sessionStorage.setItem("onboardingBusinessType", formData.businessType);
-      sessionStorage.setItem("onboardingRegistrationResult", JSON.stringify({
-        businessId,
-        verification_status: responseData.verification_status ?? "draft",
-      }));
+      if (isDraftEdit) {
+        sessionStorage.removeItem("onboardingRegistrationResult");
+      } else {
+        sessionStorage.setItem("onboardingRegistrationResult", JSON.stringify({
+          businessId: savedBusinessId,
+          verification_status: responseData.verification_status ?? "draft",
+        }));
+      }
 
-      navigate(`/vendor/documents/${businessId}`);
+      navigate(`/vendor/documents/${savedBusinessId}`);
     } catch (error) {
       setMessageType("error");
       setMessage(
@@ -431,9 +497,23 @@ function BusinessRegistrationForm() {
     }
   }
 
+  if (isDraftEdit && (!existingBusiness || String(existingBusiness.id) !== businessId) && !draftAccessError) {
+    return <VendorLayout title="Continue business draft" description="Loading saved business details…" vendorWorkspace>
+      <div className="vendor-page-content business-registration-page" role="status">Loading saved business details…</div>
+    </VendorLayout>;
+  }
+
+  if (draftAccessError) {
+    return <VendorLayout title="Business draft unavailable" description="This registration draft cannot be edited." vendorWorkspace>
+      <div className="vendor-page-content business-registration-page" role="alert">
+        <p>{draftAccessError}</p><Link to="/vendor/business-profile">Return to My Businesses</Link>
+      </div>
+    </VendorLayout>;
+  }
+
   return (
     <VendorLayout
-      title="Register your business"
+      title={isDraftEdit ? "Continue business draft" : "Register your business"}
       description="Step 1 of 3 — Business information"
       businessName={formData.businessName || "Your store"}
       vendorWorkspace
@@ -806,7 +886,7 @@ function BusinessRegistrationForm() {
                   className="submit-button"
                   disabled={submitting}
                 >
-                  {submitting ? "Submitting..." : "Register Business"}
+                  {submitting ? "Saving..." : isDraftEdit ? "Save Draft & Continue" : "Register Business"}
                 </button>
               )}
             </div>

@@ -1,0 +1,53 @@
+.vendor-wallet { padding: 22px; color: #2C302F; font-family: "Nunito", sans-serif; }
+.vendor-wallet h2, .vendor-wallet h3, .vendor-wallet h4 { color: #2C302F; font-family: "Fredoka", sans-serif; }
+.vendor-wallet-heading, .vendor-wallet-subheading, .vendor-wallet-toolbar, .vendor-wallet-pagination, .vendor-wallet-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vendor-wallet-heading h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; font-size: 18px; }
+.vendor-wallet-heading h2 svg { color: #216C68; }
+.vendor-wallet-heading p, .vendor-wallet-form p { margin: 0; color: rgb(44 48 47 / 68%); }
+.vendor-wallet button, .vendor-wallet select, .vendor-wallet input { font: inherit; }
+.vendor-wallet button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 7px 12px; border: 1px solid rgb(44 48 47 / 16%); border-radius: 10px; background: #FBFAF7; color: #216C68; font-weight: 800; cursor: pointer; }
+.vendor-wallet button:hover:not(:disabled) { background: #F3F0EA; }
+.vendor-wallet button:disabled { cursor: not-allowed; opacity: .55; }
+.vendor-wallet-balances { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 20px 0 25px; }
+.vendor-wallet-balances article { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 15px; border: 1px solid rgb(44 48 47 / 12%); border-radius: 14px; background: #FBFAF7; }
+.vendor-wallet-balances span, .vendor-wallet-method span, .vendor-wallet-withdrawal-toggle small { color: rgb(44 48 47 / 68%); font-size: 12px; }
+.vendor-wallet-balances strong { color: #216C68; font-family: "Fredoka", sans-serif; font-size: clamp(15px, 1.5vw, 21px); overflow-wrap: anywhere; }
+.vendor-wallet-toolbar { margin-bottom: 10px; flex-wrap: wrap; }
+.vendor-wallet-toolbar h3, .vendor-wallet-subheading h3 { margin: 0; font-size: 16px; }
+.vendor-wallet-toolbar h3 small, .vendor-wallet-subheading > span { margin-left: 5px; color: rgb(44 48 47 / 60%); font: 600 12px "Nunito", sans-serif; }
+.vendor-wallet-toolbar > div { display: flex; gap: 8px; }
+.vendor-wallet-toolbar label, .vendor-wallet-form label { display: flex; flex-direction: column; gap: 5px; color: rgb(44 48 47 / 75%); font-size: 12px; font-weight: 700; }
+.vendor-wallet select, .vendor-wallet input:not([type=checkbox]) { min-width: 0; min-height: 37px; padding: 7px 9px; border: 1px solid rgb(44 48 47 / 18%); border-radius: 8px; background: #FBFAF7; color: #2C302F; }
+.vendor-wallet-table-wrap { width: 100%; overflow-x: auto; }
+.vendor-wallet table { width: 100%; border-collapse: collapse; text-align: left; }
+.vendor-wallet th { padding: 10px 8px; color: rgb(44 48 47 / 60%); font-size: 10px; letter-spacing: .06em; }
+.vendor-wallet td { padding: 12px 8px; border-top: 1px solid rgb(44 48 47 / 10%); font-size: 13px; white-space: nowrap; }
+.vendor-wallet td:first-child { white-space: normal; }
+.vendor-wallet td small { display: block; margin-top: 3px; color: rgb(44 48 47 / 60%); font-size: 11px; }
+.vendor-wallet td.negative { color: #A34633; }
+.vendor-wallet-pagination { justify-content: flex-end; margin-top: 10px; color: rgb(44 48 47 / 65%); font-size: 12px; }
+.vendor-wallet-lower { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 28px; padding-top: 23px; border-top: 1px solid rgb(44 48 47 / 12%); }
+.vendor-wallet-subheading { margin-bottom: 12px; }
+.vendor-wallet-method, .vendor-wallet-withdrawals > article { display: flex; align-items: center; gap: 7px; padding: 10px 0; border-bottom: 1px solid rgb(44 48 47 / 9%); }
+.vendor-wallet-method > div { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 3px; }
+.vendor-wallet-method strong { font-size: 13px; }
+.vendor-wallet-method em { margin-left: 7px; color: #216C68; font-size: 10px; font-style: normal; }
+.vendor-wallet-method button { width: 34px; min-height: 32px; padding: 4px; }
+.vendor-wallet-form { display: flex; flex-direction: column; gap: 12px; margin-top: 15px; padding: 15px; border: 1px solid rgb(44 48 47 / 12%); border-radius: 13px; background: #FBFAF7; }
+.vendor-wallet-form h4 { margin: 0; font-size: 14px; }
+.vendor-wallet-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vendor-wallet-check { display: flex !important; flex-direction: row !important; align-items: center; }
+.vendor-wallet-actions { justify-content: flex-start; }
+.vendor-wallet-actions button:last-child { color: #2C302F; }
+.vendor-wallet-withdrawal-toggle { display: flex !important; width: 100%; justify-content: space-between !important; padding: 8px 0 !important; border: 0 !important; background: transparent !important; color: #2C302F !important; text-align: left; }
+.vendor-wallet-withdrawal-toggle > span { display: flex; flex-direction: column; gap: 2px; }
+.vendor-wallet-withdrawal-toggle em { padding: 4px 7px; border-radius: 20px; background: #F3F0EA; color: #2C302F; font-size: 10px; font-style: normal; font-weight: 800; }
+.vendor-wallet-withdrawal-toggle em.status-paid { background: rgb(33 108 104 / 12%); color: #216C68; }
+.vendor-wallet-withdrawal-toggle em.status-rejected { background: rgb(251 134 101 / 14%); color: #A34633; }
+.vendor-wallet-withdrawal-detail { padding: 5px 8px 10px; color: rgb(44 48 47 / 78%); font-size: 12px; }
+.vendor-wallet-withdrawal-detail p { margin: 5px 0; }
+.vendor-wallet-state { padding: 16px 0; color: rgb(44 48 47 / 68%); }
+.vendor-wallet-alert { padding: 10px 12px; border-radius: 9px; background: rgb(251 134 101 / 12%); color: #873c2b; white-space: pre-line; }
+.vendor-wallet-notice { padding: 9px 12px; border-radius: 9px; background: rgb(33 108 104 / 9%); color: #216C68; white-space: pre-line; }
+@media (max-width: 900px) { .vendor-wallet-balances { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vendor-wallet-lower { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .vendor-wallet { padding: 15px; } .vendor-wallet-balances { grid-template-columns: repeat(2, minmax(0, 1fr)); } .vendor-wallet-form-grid { grid-template-columns: 1fr; } .vendor-wallet-toolbar { align-items: flex-start; flex-direction: column; } .vendor-wallet-toolbar > div { width: 100%; flex-wrap: wrap; } }
