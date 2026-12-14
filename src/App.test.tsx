@@ -237,6 +237,7 @@ describe("App route configuration", () => {
     cleanup();
     localStorage.clear();
     sessionStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it("renders the public landing page inside the public layout", async () => {
@@ -409,6 +410,22 @@ describe("App route configuration", () => {
     vendorFetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => [] });
     await renderApp("/vendor/dashboard", "VENDOR");
     await waitFor(() => expect(currentPath()).toBe("/vendor/business-registration"), { timeout: 10_000 });
+  });
+
+  it("renders first-time vendor registration inside its registration workspace", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ country: "Uganda", iso_code: "UG", dial_code: "+256" }],
+    }));
+
+    await renderApp("/vendor/business-registration", "VENDOR");
+
+    expect(currentPath()).toBe("/vendor/business-registration");
+    expect(await screen.findByText("Tell us about your business to get started on Pawdigree."))
+      .toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Vendor navigation" })).toBeInTheDocument();
+    expect(document.querySelector(".vendor-dashboard.vendor-workspace")).toBeInTheDocument();
+    expect(document.querySelector(".dashboard-sidebar")).toBeInTheDocument();
   });
 
   it("keeps the dashboard blocked and reports an ownership check failure", async () => {
