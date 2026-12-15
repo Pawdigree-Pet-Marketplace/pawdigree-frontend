@@ -272,6 +272,7 @@ export default function AdoptionRequests({ onFindPet }: Props) {
   const [filter, setFilter] = useState<StatusFilter>("ALL");
   const [pets, setPets] = useState<Record<number, PetInfo>>({});
   const requestedPets = useRef(new Set<number>());
+  const detailPaneRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -372,6 +373,20 @@ export default function AdoptionRequests({ onFindPet }: Props) {
   const selected = selectedId
     ? items.find((item) => item.id === selectedId)
     : undefined;
+
+  // Scroll to detail pane when an application is selected
+  useEffect(() => {
+    const detailPane = detailPaneRef.current;
+    if (selected && detailPane && typeof detailPane.scrollIntoView === "function") {
+      const prefersReducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      detailPane.scrollIntoView({
+        behavior: prefersReducedMotion ? "auto" : "smooth",
+        block: "start",
+      });
+    }
+  }, [selected]);
 
   const openRequest = (id: string) =>
     setSearchParams({ view: "requests", request: id });
@@ -496,7 +511,11 @@ export default function AdoptionRequests({ onFindPet }: Props) {
           )}
         </div>
 
-        <section className="adoption-req-pane" aria-label="Request details">
+        <section
+          className="adoption-req-pane"
+          aria-label="Request details"
+          ref={detailPaneRef}
+        >
           {selected ? (
             <RequestDetail request={selected} onBack={closeRequest} onReply={submitReply} />
           ) : (

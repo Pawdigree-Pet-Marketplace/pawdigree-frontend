@@ -139,25 +139,26 @@
 
 .customer-tracking-live-note {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   margin: 0 0 15px;
-  padding: 11px 14px;
-  border: 1px solid #f3c5b8;
+  padding: 12px 16px;
+  border: 1px solid #fb8665;
   border-radius: 10px;
-  background: #fff8f5;
-  color: #784b3e;
+  background: #fff7f3;
+  color: #8c4636;
 }
 
 .customer-tracking-live-note svg {
   flex: 0 0 auto;
   margin-top: 1px;
-  color: #a65337;
+  color: #fb8665;
 }
 
 .customer-tracking-live-note p {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1.55;
 }
 

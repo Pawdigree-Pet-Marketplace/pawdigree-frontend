@@ -381,6 +381,91 @@ describe("Customer adoption requests", () => {
     });
   });
 
+  describe("automatic scrolling to detail pane", () => {
+    it("scrolls to detail pane when an application is clicked", async () => {
+      await renderLoaded();
+      const scrollIntoViewMock = vi.fn();
+      const detailPane = screen.getByRole("region", { name: "Request details" });
+      detailPane.scrollIntoView = scrollIntoViewMock;
+
+      fireEvent.click(screen.getByRole("button", { name: /Bella · Labrador/ }));
+
+      await waitFor(() => {
+        expect(scrollIntoViewMock).toHaveBeenCalledWith({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    });
+
+    it("scrolls to detail pane when selecting another application", async () => {
+      await renderLoaded(
+        "/customer/adoption?view=requests&request=app-pending",
+      );
+      const scrollIntoViewMock = vi.fn();
+      const detailPane = screen.getByRole("region", {
+        name: "Request details",
+      });
+      detailPane.scrollIntoView = scrollIntoViewMock;
+
+      // Click another application
+      fireEvent.click(screen.getByRole("button", { name: /Max · Poodle/ }));
+
+      await waitFor(() => {
+        expect(scrollIntoViewMock).toHaveBeenCalledWith({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    });
+
+    it("renders detail pane on direct navigation with request query parameter", async () => {
+      // Render with the query parameter already set
+      renderRequests("/customer/adoption?view=requests&request=app-pending");
+      // Wait for loading to complete and detail pane to render
+      await screen.findAllByText("Bella · Labrador");
+      await screen.findAllByText("Max · Poodle");
+      await screen.findAllByText("Rocky · Bulldog");
+
+      // The detail pane should be rendered with the selected application's details
+      expect(screen.getByRole("heading", { name: "Application status" })).toBeInTheDocument();
+      expect(screen.getByText("Application pending")).toBeInTheDocument();
+      // The scroll effect runs on mount, but we can't easily test it here
+      // since it executes before we can attach a mock. The click tests verify the scroll behavior.
+    });
+
+    it("uses auto scroll behavior when prefers-reduced-motion is set", async () => {
+      // Mock matchMedia to return reduced motion preference
+      window.matchMedia = vi.fn().mockReturnValue({
+        matches: true,
+        media: "(prefers-reduced-motion: reduce)",
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+        onchange: null,
+      }) as unknown as typeof window.matchMedia;
+
+      await renderLoaded();
+      const scrollIntoViewMock = vi.fn();
+      const detailPane = screen.getByRole("region", { name: "Request details" });
+      detailPane.scrollIntoView = scrollIntoViewMock;
+
+      fireEvent.click(screen.getByRole("button", { name: /Bella · Labrador/ }));
+
+      await waitFor(() => {
+        expect(scrollIntoViewMock).toHaveBeenCalledWith({
+          behavior: "auto",
+          block: "start",
+        });
+      });
+
+      // Restore matchMedia mock for other tests
+      stubMatchMedia(false);
+    });
+  });
+
     it("shows the application conversation and submits a reply to an information request", async () => {
       const requestApplication = {
         ...applications[0],

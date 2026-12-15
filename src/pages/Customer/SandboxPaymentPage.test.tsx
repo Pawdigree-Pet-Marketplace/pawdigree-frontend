@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -175,6 +175,37 @@ describe("SandboxPaymentPage", () => {
       .toHaveLength(3);
     expect(screen.getAllByText("Currently unavailable")).toHaveLength(3);
     expect(screen.getByText("Powered by Pesapal")).toBeInTheDocument();
+    const creditCardOption = screen.getByRole("button", { name: /^Credit Card/ });
+    expect(
+      creditCardOption.querySelector(".sandbox-credit-card--normal"),
+    ).not.toBeNull();
+    expect(
+      creditCardOption.querySelector(".sandbox-credit-card--compact"),
+    ).not.toBeNull();
+    expect(within(creditCardOption).getByText("4761 7390 0101 0010")).toBeInTheDocument();
+    expect(within(creditCardOption).getByText("07/28")).toBeInTheDocument();
+    expect(within(creditCardOption).getByText("123")).toBeInTheDocument();
+    expect(screen.queryByText("4000 0000 0000 1018")).not.toBeInTheDocument();
+    expect(screen.queryByText("Card failure")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Confirm Payment" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Simulate Failed Payment" }),
+    ).not.toBeInTheDocument();
+    const methodPanels = container.querySelectorAll(".sandbox-payment-method-panel");
+    expect(methodPanels).toHaveLength(3);
+    methodPanels.forEach((panel) => {
+      expect(panel.querySelector(".sandbox-payment-method-icon")).toBeNull();
+    });
+    const airtelPanel = container.querySelector(".sandbox-payment-brand-panel--airtel");
+    expect(airtelPanel).not.toBeNull();
+    expect(airtelPanel?.querySelector('img[alt="Airtel Money"]')).not.toBeNull();
+    expect(airtelPanel?.querySelector(".sandbox-payment-brand-panel__label")).not.toBeNull();
+    const mtnPanel = container.querySelector(".sandbox-payment-brand-panel--mtn");
+    expect(mtnPanel).not.toBeNull();
+    expect(mtnPanel?.querySelector('img[alt="MTN MoMo"]')).not.toBeNull();
+    expect(mtnPanel?.querySelector(".sandbox-payment-brand-panel__label")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Airtel Money/i }));
     expect(startPayment).not.toHaveBeenCalled();
   });
@@ -690,7 +721,7 @@ describe("SandboxPaymentPage", () => {
 
     expect(
       screen.queryByRole("button", { name: /Simulate Failed Payment/i }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
     expect(simulateSandboxPayment).toHaveBeenCalledWith(
       "PAW-42-ref",
       "success",
@@ -736,8 +767,46 @@ describe("SandboxPaymentPage", () => {
     expect(success).toBeDisabled();
     expect(
       screen.queryByRole("button", { name: /Simulate Failed Payment/i }),
-    ).not.toBeInTheDocument();
+    ).toBeInTheDocument();
     resolveSimulation(pendingPayment);
+  });
+
+  it("shows the normal and declined sandbox test cards and simulates a failed payment", async () => {
+    const failed = {
+      ...pendingPayment,
+      status: "FAILED" as const,
+      order_status: "CANCELLED",
+    };
+    vi.mocked(simulateSandboxPayment).mockResolvedValue(failed);
+    vi.mocked(getPaymentStatus)
+      .mockResolvedValueOnce(pendingPayment)
+      .mockResolvedValueOnce(failed);
+    const { container } = renderPayment();
+
+    expect(await screen.findByText("4761 7390 0101 0010")).toBeInTheDocument();
+    expect(screen.getByText("4000 0000 0000 1018")).toBeInTheDocument();
+    expect(screen.getAllByText("07/28")).toHaveLength(2);
+    expect(screen.getAllByText("123")).toHaveLength(2);
+    expect(screen.getAllByText("VISA")).toHaveLength(2);
+    expect(screen.getByText("Card failure")).toBeInTheDocument();
+    expect(screen.getByText("Declined")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The payment is declined, so you can test your error handling.",
+      ),
+    ).toBeInTheDocument();
+    expect(container.querySelector(".sandbox-credit-card--normal")).not.toBeNull();
+    expect(container.querySelector(".sandbox-credit-card--failed")).not.toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Simulate Failed Payment" }),
+    );
+
+    expect(simulateSandboxPayment).toHaveBeenCalledWith("PAW-42-ref", "failed");
+    expect(await screen.findByRole("heading", { name: "Payment failed" })).toBeInTheDocument();
+    expect(screen.getByText("4000 0000 0000 1018")).toBeInTheDocument();
+    expect(screen.queryByText("4761 7390 0101 0010")).not.toBeInTheDocument();
+    expect(screen.queryByText("Verified Receipt")).not.toBeInTheDocument();
   });
 
   it("does not expose sandbox controls in production", async () => {
@@ -748,6 +817,12 @@ describe("SandboxPaymentPage", () => {
       .toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Simulate/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("4761 7390 0101 0010"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("4000 0000 0000 1018"),
     ).not.toBeInTheDocument();
   });
 
