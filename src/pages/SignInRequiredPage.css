@@ -1,0 +1,111 @@
+.signin-required-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px 16px;
+  background: linear-gradient(110deg, #f5f3e9 0%, #eef5ef 52%, #fff0e8 100%);
+  font-family: "Nunito", sans-serif;
+}
+
+.signin-required-card {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(460px, 100%);
+  padding: 30px 26px 24px;
+  color: #2c302f;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #e7e5de;
+  border-radius: 22px;
+  box-shadow: 0 16px 44px rgb(44 48 47 / 10%);
+}
+
+.signin-required-logo img {
+  display: block;
+  height: 40px;
+  width: auto;
+}
+
+.signin-required-icon {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  margin-top: 6px;
+  place-items: center;
+  color: #216c68;
+  background: #e8f2ed;
+  border-radius: 50%;
+}
+
+.signin-required-card h1 {
+  margin: 0;
+  font-family: "Fredoka", sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+
+.signin-required-card p {
+  margin: 0;
+  color: #52625d;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.signin-required-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.signin-required-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  color: #ffffff;
+  background: #216c68;
+  border: 2px solid #216c68;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.signin-required-button:hover {
+  background: #185752;
+  border-color: #185752;
+}
+
+.signin-required-button--ghost {
+  color: #216c68;
+  background: #ffffff;
+}
+
+.signin-required-button--ghost:hover {
+  color: #ffffff;
+  background: #216c68;
+  border-color: #216c68;
+}
+
+.signin-required-home {
+  margin-top: 4px;
+  color: #52625d;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.signin-required-button:focus-visible,
+.signin-required-home:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 38%);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-required-button {
+    transition: none;
+  }
+}
