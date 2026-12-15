@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import CustomerDeliveryTrackingPage from "./CustomerDeliveryTrackingPage";
@@ -247,5 +247,153 @@ describe("CustomerDeliveryTrackingPage", () => {
       name: "Travel Bowl placeholder image",
     });
     expect(productFallback.getAttribute("src")).toContain("accessories.jpg");
+  });
+
+  it("renders all four stages per vendor with independent current stages and history timestamps", async () => {
+    renderTracking();
+
+    expect(await screen.findByRole("heading", { name: "Order #42" }))
+      .toBeInTheDocument();
+
+    const pawHaven = screen.getByLabelText("Paw Haven fulfillment progress");
+    const pawHavenStages = within(pawHaven).getAllByRole("listitem");
+    expect(pawHavenStages).toHaveLength(4);
+    expect(pawHavenStages[0]).toHaveTextContent("Order Paid");
+    expect(pawHavenStages[0]).toHaveClass("is-complete");
+    expect(pawHavenStages[1]).toHaveTextContent("Processing");
+    expect(pawHavenStages[1]).toHaveClass("is-current");
+    expect(pawHavenStages[1]).toHaveAttribute("aria-current", "step");
+    expect(pawHavenStages[2]).toHaveTextContent("Shipped");
+    expect(pawHavenStages[2]).toHaveClass("is-upcoming");
+    expect(pawHavenStages[3]).toHaveTextContent("Delivered");
+    expect(pawHavenStages[3]).toHaveClass("is-upcoming");
+    expect(pawHaven.querySelectorAll("small")).toHaveLength(2);
+    expect(pawHaven).toHaveTextContent("2026");
+
+    const pawSupplies = screen.getByLabelText(
+      "Paw Supplies fulfillment progress",
+    );
+    const pawSuppliesStages = within(pawSupplies).getAllByRole("listitem");
+    expect(pawSuppliesStages[0]).toHaveClass("is-complete");
+    expect(pawSuppliesStages[1]).toHaveClass("is-complete");
+    expect(pawSuppliesStages[2]).toHaveClass("is-current");
+    expect(pawSuppliesStages[2]).toHaveAttribute("aria-current", "step");
+    expect(pawSuppliesStages[3]).toHaveClass("is-upcoming");
+    expect(pawSupplies.querySelectorAll("small")).toHaveLength(3);
+
+    const happyTails = screen.getByLabelText(
+      "Happy Tails fulfillment progress",
+    );
+    const happyTailsStages = within(happyTails).getAllByRole("listitem");
+    expect(happyTailsStages).toHaveLength(4);
+    expect(happyTailsStages[3]).toHaveTextContent("Delivered");
+    expect(happyTailsStages[3]).toHaveAttribute("aria-current", "step");
+    expect(happyTails.querySelectorAll("small")).toHaveLength(0);
+
+    expect(
+      screen.getByText(
+        "This part of your order was cancelled before payment was completed.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Cancelled Vendor fulfillment progress"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains pending payment for a single-vendor order without showing progress stages", async () => {
+    vi.mocked(getCustomerOrderById).mockResolvedValue({
+      ...order,
+      status: "PENDING_PAYMENT",
+      vendor_orders: [
+        {
+          id: 201,
+          business_id: 5,
+          business_name: "Paw Haven",
+          status: "PENDING_PAYMENT",
+          items: [],
+        },
+      ],
+    });
+    renderTracking();
+
+    expect(
+      await screen.findByText(
+        "Payment has not been completed yet, so fulfilment has not started. Your order will progress once payment is confirmed.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Pending Payment").length).toBeGreaterThan(0);
+    expect(
+      screen.queryByLabelText("Paw Haven fulfillment progress"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("distinguishes cancelled-after-payment and expired vendor orders", async () => {
+    vi.mocked(getCustomerOrderById).mockResolvedValue({
+      ...order,
+      vendor_orders: [
+        {
+          id: 301,
+          business_id: 5,
+          business_name: "Cancelled Vendor",
+          status: "CANCELLED",
+          status_history: [
+            { status: "PAID", created_at: "2026-11-29T08:30:00Z" },
+          ],
+          items: [],
+        },
+        {
+          id: 302,
+          business_id: 6,
+          business_name: "Expired Vendor",
+          status: "EXPIRED",
+          items: [],
+        },
+      ],
+    });
+    renderTracking();
+
+    expect(
+      await screen.findByText(
+        "This vendor cancelled this part of your order after payment was received.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "This part of your order expired and will not be fulfilled.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Cancelled Vendor fulfillment progress"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Expired Vendor fulfillment progress"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows a loading state while the order is being fetched", () => {
+    vi.mocked(getCustomerOrderById).mockImplementation(
+      () => new Promise(() => {}),
+    );
+    renderTracking();
+
+    expect(
+      screen.getByRole("status", {
+        name: "Loading order and fulfillment information",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("shows an error state when the order cannot be loaded", async () => {
+    vi.mocked(getCustomerOrderById).mockRejectedValue(
+      new Error("You do not have access to this order."),
+    );
+    renderTracking();
+
+    expect(
+      await screen.findByRole("heading", { name: "Unable to load this order" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("You do not have access to this order."),
+    ).toBeInTheDocument();
   });
 });

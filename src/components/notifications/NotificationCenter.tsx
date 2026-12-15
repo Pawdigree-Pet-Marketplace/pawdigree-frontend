@@ -11,6 +11,7 @@ import {
   type PawdigreeNotification,
 } from "../../services/notificationsApi";
 import { vendorBusinessPath } from "../../services/vendorBusinessRoutes";
+import { getRefundRequestById } from "../../services/orders/refundRequestsApi";
 import "./NotificationCenter.css";
 
 type Props = {
@@ -36,6 +37,9 @@ const labels: Record<string, string> = {
   ORDER_EXPIRED: "Order expired",
   REFUND_REQUIRED: "Refund",
   REFUND_CONFIRMED: "Refund",
+  REFUND_REQUEST_APPROVED: "Refund approved",
+  REFUND_REQUEST_REJECTED: "Refund rejected",
+  REFUND_REQUEST_PROCESSED: "Refund processed",
   BOOKING_NEW: "New booking",
   BOOKING_UPDATED: "Booking update",
   BOOKING_CANCELLED: "Booking cancelled",
@@ -59,16 +63,30 @@ function notificationDestination(
     switch (item.reference_type) {
       case "adoption":
         return `/customer/adoption?view=requests&request=${id}`;
+
       case "booking":
         return "/customer/bookings";
+
       case "order":
         return `/customer/orders/${id}`;
+
       case "pet":
         return `/pets/${id}`;
+
       case "product":
         return `/merchandise/${id}`;
+
       case "service":
         return `/services/${id}`;
+
+      case "refund_request":
+        // The parent order ID must be resolved from the refund request in
+        // openNotification() before navigating; this only marks the
+        // notification as openable (the orders list is the safe fallback).
+        return Number.isFinite(Number(item.reference_id))
+          ? "/customer/orders"
+          : null;
+
       default:
         return null;
     }
@@ -250,7 +268,26 @@ export default function NotificationCenter({
 
   async function openNotification(item: PawdigreeNotification) {
     await markRead(item);
-    const destination = notificationDestination(item, role);
+    let destination = notificationDestination(item, role);
+    if (
+      role === "customer" &&
+      item.reference_type === "refund_request" &&
+      item.reference_id
+    ) {
+      try {
+        const refundRequest = await getRefundRequestById(
+          Number(item.reference_id),
+        );
+        destination = `/customer/orders/${refundRequest.order_id}`;
+      } catch (reason) {
+        destination = null;
+        setError(
+          reason instanceof Error
+            ? reason.message
+            : "This refund request could not be loaded.",
+        );
+      }
+    }
     if (destination) {
       navigate(destination);
       setOpen(false);

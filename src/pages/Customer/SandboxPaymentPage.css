@@ -1,4 +1,4 @@
-
+﻿
 /* =========================================
    SANDBOX PAYMENT PAGE
 ========================================= */
@@ -40,10 +40,10 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 212px;
+  min-height: 150px;
   width: 100%;
-  margin: 8px 0 24px;
-  padding: 38px 40px;
+  margin: 0 0 18px;
+  padding: 26px 34px;
   border: 1px solid #e7e5de;
   border-radius: 22px;
   background: linear-gradient(
@@ -107,7 +107,7 @@
   width: 100%;
   max-width: 650px;
   margin: 0 auto;
-  padding: 34px;
+  padding: 26px;
   border: 1px solid #e7e5de;
   border-radius: 20px;
   background: #ffffff;
@@ -224,7 +224,7 @@
 .sandbox-payment-options {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .sandbox-payment-order-reference {
@@ -252,8 +252,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 150px;
-  padding: 16px 12px 13px;
+  min-height: 124px;
+  padding: 14px 12px 11px;
   border: 1px solid #dce5df;
   border-radius: 14px;
   background: #fff;
@@ -304,13 +304,13 @@
 }
 
 .sandbox-payment-brand--airtel {
-  background: #fb8665;
-  color: #fff;
+  background: #E11900;
+  color: #FFFFFF;
 }
 
 .sandbox-payment-brand--mtn {
-  background: #ffd45a;
-  color: #2c302f;
+  background: #FFCC00;
+  color: #000000;
   font-size: 12px;
 }
 
@@ -425,9 +425,419 @@
   background: #185652;
 }
 
-.sandbox-payment-success-button:disabled {
+.sandbox-payment-success-button:disabled,
+.sandbox-payment-failed-button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+}
+
+.sandbox-payment-failed-button {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid #7a1626;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #7a1626;
+  font-family: "Nunito", sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.sandbox-payment-failed-button:hover:not(:disabled) {
+  background: #7a1626;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.sandbox-payment-failed-button:focus-visible,
+.sandbox-payment-success-button:focus-visible {
+  outline: 3px solid rgb(251 134 101 / 45%);
+  outline-offset: 2px;
+}
+
+.sandbox-payment-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* =========================================
+   SANDBOX TEST CREDIT CARDS (PESAPAL STYLE)
+   ========================================= */
+
+.sandbox-test-cards {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 26px;
+  width: 100%;
+  max-width: 400px;
+}
+
+.sandbox-credit-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  aspect-ratio: 1.586;
+  padding: 22px 24px 18px;
+  overflow: hidden;
+  border-radius: 16px;
+  color: #ffffff;
+  box-shadow: 0 14px 30px rgba(11, 30, 58, 0.28);
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.sandbox-credit-card--normal {
+  background: linear-gradient(135deg, #081a36 0%, #0e2c55 48%, #17497f 100%);
+}
+
+.sandbox-credit-card--failed {
+  background: linear-gradient(135deg, #2d0710 0%, #5c1220 52%, #841c2d 100%);
+  box-shadow: 0 14px 30px rgba(61, 10, 20, 0.32);
+}
+
+.sandbox-payment-method-panel {
+  display: block;
+  width: 100%;
+  max-width: 176px;
+  margin-inline: auto;
+}
+
+.sandbox-payment-brand-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 1.586;
+  padding: 12px 14px 22px;
+  overflow: hidden;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.sandbox-payment-brand-panel--airtel {
+  background: linear-gradient(135deg, #b81400 0%, #e11900 55%, #ef3419 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(158, 18, 0, 0.3);
+}
+
+.sandbox-payment-brand-panel--mtn {
+  background: linear-gradient(135deg, #f2b900 0%, #ffcc00 55%, #ffd83d 100%);
+  color: #000000;
+  box-shadow: 0 6px 14px rgba(150, 110, 0, 0.28);
+}
+
+.sandbox-payment-brand-panel__circle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sandbox-payment-brand-panel__circle--one {
+  top: -52px;
+  right: -34px;
+  width: 128px;
+  height: 128px;
+  border: 1px solid rgb(255 255 255 / 26%);
+}
+
+.sandbox-payment-brand-panel__circle--two {
+  bottom: -66px;
+  left: -28px;
+  width: 122px;
+  height: 122px;
+  border: 1px solid rgb(255 255 255 / 18%);
+}
+
+.sandbox-payment-brand-panel--mtn .sandbox-payment-brand-panel__circle--one {
+  border-color: rgb(0 0 0 / 16%);
+}
+
+.sandbox-payment-brand-panel--mtn .sandbox-payment-brand-panel__circle--two {
+  border-color: rgb(0 0 0 / 12%);
+}
+
+.sandbox-payment-brand-panel__logo {
+  position: relative;
+  z-index: 1;
+  object-fit: contain;
+}
+
+.sandbox-payment-brand-panel__logo--airtel {
+  width: auto;
+  height: 54px;
+  max-width: 64%;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-sizing: border-box;
+}
+
+.sandbox-payment-brand-panel__logo--mtn {
+  width: 66%;
+  max-width: 148px;
+  height: auto;
+}
+
+.sandbox-payment-brand-panel__label {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  z-index: 1;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.sandbox-credit-card--compact {
+  padding: 10px 12px 9px;
+  border-radius: 10px;
+  box-shadow: 0 6px 14px rgba(11, 30, 58, 0.25);
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__circle--one {
+  top: -52px;
+  right: -34px;
+  width: 128px;
+  height: 128px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__circle--two {
+  right: -16px;
+  bottom: -66px;
+  width: 122px;
+  height: 122px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__circle--three {
+  top: 36%;
+  left: -44px;
+  width: 92px;
+  height: 92px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__chip {
+  width: 27px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__brand {
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__number {
+  font-size: clamp(8px, 1.6vw, 10px);
+  letter-spacing: 0.5px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__details {
+  gap: 16px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__details small {
+  font-size: 5.5px;
+  letter-spacing: 0.9px;
+}
+
+.sandbox-credit-card--compact .sandbox-credit-card__details strong {
+  font-size: 9px;
+  letter-spacing: 0.4px;
+}
+
+.sandbox-credit-card__circle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.sandbox-credit-card__circle--one {
+  top: -110px;
+  right: -70px;
+  width: 270px;
+  height: 270px;
+  border: 1px solid rgb(255 255 255 / 14%);
+  background: radial-gradient(circle, rgb(255 255 255 / 10%) 0%, rgb(255 255 255 / 0%) 68%);
+}
+
+.sandbox-credit-card__circle--two {
+  right: -30px;
+  bottom: -140px;
+  width: 260px;
+  height: 260px;
+  border: 1px solid rgb(255 255 255 / 10%);
+}
+
+.sandbox-credit-card__circle--three {
+  top: 34%;
+  left: -90px;
+  width: 190px;
+  height: 190px;
+  border: 1px solid rgb(255 255 255 / 8%);
+  background: radial-gradient(circle, rgb(255 255 255 / 6%) 0%, rgb(255 255 255 / 0%) 70%);
+}
+
+.sandbox-credit-card__top-row {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.sandbox-credit-card__chip {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 34px;
+  border: 1px solid rgb(120 86 18 / 55%);
+  border-radius: 7px;
+  background: linear-gradient(135deg, #f7dc8d 0%, #e6c25e 48%, #c79b34 100%);
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / 65%);
+}
+
+.sandbox-credit-card__chip::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1px solid rgb(120 86 18 / 65%);
+}
+
+.sandbox-credit-card__chip::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 15px;
+  margin-left: -7px;
+  border-right: 1px solid rgb(120 86 18 / 65%);
+  border-left: 1px solid rgb(120 86 18 / 65%);
+  border-radius: 4px;
+}
+
+.sandbox-credit-card__brand {
+  font-family: "Fredoka", sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  font-style: italic;
+  letter-spacing: 2px;
+  color: #ffffff;
+}
+
+.sandbox-credit-card__number {
+  position: relative;
+  z-index: 1;
+  font-family: "Courier New", Courier, monospace;
+  font-size: clamp(16px, 4.6vw, 22px);
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  line-height: 1.3;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.sandbox-credit-card__details {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 34px;
+}
+
+.sandbox-credit-card__details > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sandbox-credit-card__details small {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  color: rgb(255 255 255 / 62%);
+}
+
+.sandbox-credit-card__details strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #ffffff;
+}
+
+.sandbox-failed-payment-demo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.sandbox-payment-result .sandbox-failed-payment-demo {
+  margin-top: 20px;
+}
+
+.sandbox-failed-payment-demo__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sandbox-failed-payment-demo__heading h3 {
+  margin: 0;
+  color: #2c302f;
+  font-family: "Fredoka", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.sandbox-failed-payment-demo__status {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #7a1626;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.sandbox-failed-payment-demo > p {
+  margin: 0;
+  color: #656c68;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: left;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sandbox-payment-failed-button,
+  .sandbox-payment-success-button {
+    transition: none;
+  }
 }
 
 /* =========================================
@@ -443,6 +853,170 @@
   color: #a8422d;
   font-size: 13px;
   line-height: 1.6;
+}
+
+/* =========================================
+   PAYMENT DETAILS FORM FIELDS AND ACTIONS
+   ========================================= */
+
+.sandbox-payment-details-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 4px;
+  padding-top: 18px;
+  border-top: 1px solid #efeee9;
+}
+
+.sandbox-payment-details-form .sandbox-payment-error {
+  margin: 0;
+}
+
+.sandbox-payment-provider-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e7e5de;
+  border-radius: 12px;
+  background: #fbfaf7;
+}
+
+.sandbox-payment-provider-banner--airtel {
+  border-color: #f6c9cf;
+  background: #fff5f6;
+}
+
+.sandbox-payment-provider-banner--mtn {
+  border-color: #f0dfa8;
+  background: #fffbe9;
+}
+
+.sandbox-payment-provider-banner .sandbox-payment-brand {
+  flex: 0 0 auto;
+}
+
+.sandbox-payment-provider-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf5f1;
+  color: #216c68;
+}
+
+.sandbox-payment-provider-banner h3 {
+  margin: 0;
+  color: #2c302f;
+  font-family: "Fredoka", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.sandbox-payment-provider-banner p {
+  margin: 2px 0 0;
+  color: #68716d;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.sandbox-payment-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sandbox-payment-field label {
+  color: #353b38;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sandbox-payment-text-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid #d8dcd6;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: #2c302f;
+  font-family: "Nunito", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  box-sizing: border-box;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.sandbox-payment-text-input::placeholder {
+  color: #a6aca8;
+  font-weight: 600;
+}
+
+.sandbox-payment-text-input:focus {
+  border-color: #216c68;
+  box-shadow: 0 0 0 3px rgb(33 108 104 / 14%);
+}
+
+.sandbox-payment-text-input:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 20%);
+  outline-offset: 1px;
+}
+
+.sandbox-payment-text-input[aria-invalid="true"] {
+  border-color: #c4573a;
+  box-shadow: 0 0 0 3px rgb(196 87 58 / 12%);
+}
+
+.sandbox-payment-card-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.sandbox-payment-primary-button {
+  display: inline-flex;
+  width: 100%;
+  max-width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 10px;
+  background: #216c68;
+  color: #ffffff;
+  font-family: "Nunito", sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.sandbox-payment-primary-button:hover:not(:disabled) {
+  background: #185652;
+  transform: translateY(-1px);
+}
+
+.sandbox-payment-primary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sandbox-payment-primary-button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 28%);
+  outline-offset: 2px;
+}
+
+.sandbox-payment-demo-note {
+  margin: 0;
+  color: #858b87;
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: center;
 }
 
 .sandbox-payment-primary-link {
@@ -521,6 +1095,34 @@
    RESPONSIVE DESIGN
 ========================================= */
 
+@media (min-width: 901px) and (max-height: 820px) {
+  .sandbox-payment-layout {
+    padding-top: 18px;
+  }
+
+  .sandbox-payment-heading {
+    min-height: 118px;
+    margin-bottom: 14px;
+    padding: 20px 28px;
+  }
+
+  .sandbox-payment-heading h1 {
+    font-size: 34px;
+  }
+
+  .sandbox-payment-eyebrow {
+    margin-bottom: 8px;
+  }
+
+  .sandbox-payment-card {
+    padding: 22px;
+  }
+
+  .sandbox-payment-method {
+    min-height: 104px;
+  }
+}
+
 @media (max-width: 900px) {
   .sandbox-payment-layout {
     grid-template-columns: 1fr;
@@ -574,6 +1176,44 @@
 
   .sandbox-payment-details > div {
     gap: 10px;
+  }
+
+  .sandbox-credit-card {
+    padding: 17px 18px 14px;
+    border-radius: 13px;
+  }
+
+  .sandbox-credit-card__chip {
+    width: 38px;
+    height: 28px;
+  }
+
+  .sandbox-credit-card__brand {
+    font-size: 18px;
+  }
+
+  .sandbox-credit-card__number {
+    font-size: clamp(14px, 4.4vw, 17px);
+    letter-spacing: 0.8px;
+  }
+
+  .sandbox-credit-card__details {
+    gap: 24px;
+  }
+
+  .sandbox-payment-method {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .sandbox-payment-method-panel {
+    max-width: 240px;
+  }
+
+  .sandbox-credit-card--compact .sandbox-credit-card__number {
+    font-size: 11px;
   }
 
   .sandbox-payment-disclaimer {
@@ -1201,4 +1841,11 @@
   .customer-payment-continue {
     transition: none;
   }
+}
+
+.sandbox-payment-method-logo {
+  max-height: 36px;
+  max-width: 100%;
+  object-fit: contain;
+  min-height: 28px;
 }

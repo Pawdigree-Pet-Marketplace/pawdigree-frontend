@@ -53,10 +53,14 @@ describe("DocumentUpload", () => {
   it("replaces an allowed draft document, refreshes its filename, and leaves the business a draft", async () => {
     const user = userEvent.setup();
     renderPage();
+    // The upload input is rendered before the business documents finish loading.
+    // Wait for the replaceable document so this test exercises the replacement
+    // flow instead of racing the initial onboarding request.
+    expect(await screen.findByText("trade-licence-old.pdf")).toBeInTheDocument();
     const input = await screen.findByLabelText("Choose Business Trading Licence");
     const file = new File(["replacement"], "trade-licence-new.pdf", { type: "application/pdf" });
     await user.upload(input, file);
-    await user.click(screen.getByRole("button", { name: "Save replacement file" }));
+    await user.click(await screen.findByRole("button", { name: "Save replacement file" }));
     expect(await screen.findByText("trade-licence-new.pdf")).toBeInTheDocument();
     expect(await screen.findByText(/replaced successfully/i)).toBeInTheDocument();
     const replacementCall = fetchMock.mock.calls.find(([url, init]) => String(url).includes("/resubmit/") && init?.method === "POST");

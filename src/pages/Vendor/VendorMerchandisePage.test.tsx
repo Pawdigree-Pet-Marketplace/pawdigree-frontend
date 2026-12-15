@@ -192,7 +192,8 @@ describe("VendorMerchandisePage categories", () => {
     fireEvent.click(await screen.findByRole("button", { name: /add merchandise/i }));
     fireEvent.change(screen.getByLabelText("Product name *"), { target: { value: "Cat bed" } });
     fireEvent.change(screen.getByLabelText("Price (UGX) *"), { target: { value: "15000" } });
-    await waitFor(() => expect(screen.getByLabelText("Category *")).toHaveDisplayValue("Leashes"));
+    const categorySelect = await screen.findByRole("combobox", { name: "Category *" });
+    expect(categorySelect).toHaveDisplayValue("Leashes");
     const file = new File(["image"], "cat-bed.png", { type: "image/png" });
     fireEvent.change(screen.getByLabelText("Product photos", { selector: "input" }), { target: { files: [file] } });
     fireEvent.click(screen.getByRole("button", { name: "Save product" }));

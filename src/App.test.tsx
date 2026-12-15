@@ -129,6 +129,10 @@ vi.mock("./pages/Vendor/VendorBusinessDashboardPage", () => ({
   default: () => <main><h1>Vendor dashboard route</h1></main>,
 }));
 
+vi.mock("./pages/Vendor/VendorWalletPage", () => ({
+  default: () => <main><h1>Vendor wallet route</h1></main>,
+}));
+
 vi.mock("./pages/Vendor/VendorBusinessProfilePage", () => ({
   default: () => <main><h1>Vendor business profile route</h1></main>,
 }));
@@ -233,6 +237,7 @@ describe("App route configuration", () => {
     cleanup();
     localStorage.clear();
     sessionStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it("renders the public landing page inside the public layout", async () => {
@@ -407,6 +412,22 @@ describe("App route configuration", () => {
     await waitFor(() => expect(currentPath()).toBe("/vendor/business-registration"), { timeout: 10_000 });
   });
 
+  it("renders first-time vendor registration inside its registration workspace", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ country: "Uganda", iso_code: "UG", dial_code: "+256" }],
+    }));
+
+    await renderApp("/vendor/business-registration", "VENDOR");
+
+    expect(currentPath()).toBe("/vendor/business-registration");
+    expect(await screen.findByText("Tell us about your business to get started on Pawdigree."))
+      .toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Vendor navigation" })).toBeInTheDocument();
+    expect(document.querySelector(".vendor-dashboard.vendor-workspace")).toBeInTheDocument();
+    expect(document.querySelector(".dashboard-sidebar")).toBeInTheDocument();
+  });
+
   it("keeps the dashboard blocked and reports an ownership check failure", async () => {
     vendorFetchMock.mockResolvedValue({ ok: false, status: 500, json: async () => ({}) });
     await renderApp("/vendor/dashboard", "VENDOR");
@@ -461,6 +482,23 @@ describe("App route configuration", () => {
     expect(vendorFetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/api/businesses/business-7/"),
     );
+  });
+
+  it("opens the consolidated vendor wallet after vendor authorization", async () => {
+    await renderApp("/vendor/wallet", "VENDOR");
+    expect(await screen.findByRole("heading", { name: "Vendor wallet route" })).toBeInTheDocument();
+    expect(currentPath()).toBe("/vendor/wallet");
+  });
+
+  it("validates business-scoped wallet routes before rendering them", async () => {
+    mockBusinessResponse("business-7", {
+      ok: true,
+      status: 200,
+      json: async () => ({ id: "business-7", name: "Paws & Co" }),
+    });
+    await renderApp("/vendor/business/business-7/wallet", "VENDOR");
+    expect(await screen.findByRole("heading", { name: "Vendor wallet route" })).toBeInTheDocument();
+    expect(vendorFetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/businesses/business-7/"));
   });
 
   it("loads the vendor personal profile under a business-scoped route", async () => {

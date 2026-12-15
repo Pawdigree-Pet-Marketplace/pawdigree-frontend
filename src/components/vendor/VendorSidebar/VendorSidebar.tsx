@@ -16,6 +16,7 @@ import {
   FileText,
   BriefcaseBusiness,
   UserRound,
+  Wallet,
 } from "lucide-react";
 import "./VendorSidebar.css";
 import lightModeLogo from "../../../assets/logos/lightmode-logo.svg";
@@ -39,6 +40,8 @@ const implementedVendorPages = new Set([
   "/vendor/orders",
   "/vendor/notifications",
   "/vendor/messages",
+  "/vendor/support",
+  "/vendor/wallet",
 ]);
 const navigationGroups = [
   {
@@ -108,6 +111,7 @@ const navigationGroups = [
     },
     { label: "Settings", path: "/vendor/settings", icon: Settings },
     { label: "Support", path: "/vendor/support", icon: Headset },
+    { label: "Wallet", path: "/vendor/wallet", icon: Wallet },
   ],
 
   },
@@ -121,6 +125,8 @@ const mainVendorNavigationGroups = [
       { label: "My Businesses", path: "/vendor/business-profile", icon: BriefcaseBusiness },
       { label: "Customer Messages", path: "/vendor/messages", icon: MessageCircle },
       { label: "Notifications", path: "/vendor/notifications", icon: Bell },
+      { label: "Support", path: "/vendor/support", icon: Headset },
+      { label: "Wallet", path: "/vendor/wallet", icon: Wallet },
       { label: "My Profile", path: "/vendor/profile", icon: UserRound },
     ],
   },
@@ -140,7 +146,7 @@ export default function VendorSidebar({
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [logoutOpen, setLogoutOpen] = useState(false);
   const currentPath = providedPath ?? location.pathname;
-  const centralPaths = ["/vendor/dashboard", "/vendor/business-profile", "/vendor/profile", "/vendor/notifications", "/vendor/messages", "/vendor/reviews"];
+  const centralPaths = ["/vendor/dashboard", "/vendor/business-profile", "/vendor/profile", "/vendor/notifications", "/vendor/messages", "/vendor/reviews", "/vendor/support", "/vendor/wallet"];
   const visibleNavigationGroups = mainVendorDashboard || centralPaths.includes(location.pathname)
     ? mainVendorNavigationGroups
     : navigationGroups;
@@ -219,6 +225,9 @@ const scopedPath: string = (() => {
   switch (item.path) {
     case "/vendor/dashboard":
       return vendorBusinessPath(String(business.id), "dashboard");
+
+    case "/vendor/wallet":
+      return vendorBusinessPath(String(business.id), "wallet");
 
     case "/vendor/profile":
       return vendorBusinessPath(String(business.id), "profile");

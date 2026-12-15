@@ -142,6 +142,17 @@ describe("business-scoped vendor profile navigation", () => {
     },
   );
 
+  it("opens the selected business wallet from the sidebar and marks it active", async () => {
+    const user = userEvent.setup();
+    renderWorkspace("/vendor/business/business-42/dashboard", "PRODUCT_SELLER");
+    expect(await screen.findByText("Business section")).toBeInTheDocument();
+    const wallet = screen.getByRole("link", { name: "Wallet" });
+    expect(wallet).toHaveAttribute("href", "/vendor/business/business-42/wallet");
+    await user.click(wallet);
+    expect(await screen.findByText("Business section")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
+  });
+
   it.each(["PET_SALE_ADOPTION", "PRODUCT_SELLER"])("hides Availability for %s businesses", async (type) => {
     renderWorkspace("/vendor/business/business-42/dashboard", type);
     expect(await screen.findByText("Business section")).toBeInTheDocument();
@@ -198,18 +209,32 @@ describe("main vendor sidebar navigation", () => {
     );
 
     const navigation = screen.getByRole("navigation", { name: "Vendor navigation" });
-    expect(navigation.querySelectorAll("a")).toHaveLength(5);
+    expect(navigation.querySelectorAll("a")).toHaveLength(7);
     expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/vendor/dashboard");
     expect(screen.getByRole("link", { name: "My Businesses" })).toHaveAttribute("href", "/vendor/business-profile");
     expect(screen.getByRole("link", { name: "Customer Messages" })).toHaveAttribute("href", "/vendor/messages");
     expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute("href", "/vendor/notifications");
+    expect(screen.getByRole("link", { name: "Support" })).toHaveAttribute("href", "/vendor/support");
+    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("href", "/vendor/wallet");
     expect(screen.getByRole("link", { name: "My Profile" })).toHaveAttribute("href", "/vendor/profile");
+    expect(Array.from(navigation.querySelectorAll("a")).map((link) => link.textContent?.trim())).toEqual([
+      "Dashboard", "My Businesses", "Customer Messages", "Notifications", "Support", "Wallet", "My Profile",
+    ]);
     expect(screen.getByRole("link", { name: "Notifications" })).toHaveAttribute("data-vendor-tour", "notifications");
     expect(screen.getByRole("link", { name: "My Profile" })).toHaveAttribute("data-vendor-tour", "profile");
-    for (const removedItem of ["Sales & Payouts", "Catalog", "Adoption applications", "Merchandise", "Orders & Bookings", "Availability", "Store Profile", "Settings", "Support"]) {
+    for (const removedItem of ["Sales & Payouts", "Catalog", "Adoption applications", "Merchandise", "Orders & Bookings", "Availability", "Store Profile", "Settings"]) {
       expect(screen.queryByRole("link", { name: removedItem })).not.toBeInTheDocument();
     }
     expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+  });
+
+  it("marks Wallet active in the main vendor workspace", () => {
+    render(
+      <MemoryRouter initialEntries={["/vendor/wallet"]}>
+        <FeedbackProvider><VendorSidebar /></FeedbackProvider>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Wallet" })).toHaveAttribute("aria-current", "page");
   });
 
   it("confirms vendor logout, keeps cancellation local, and navigates to vendor login after success", async () => {

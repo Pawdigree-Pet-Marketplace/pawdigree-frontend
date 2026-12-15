@@ -140,6 +140,9 @@
 .vendor-workspace .dashboard-activity-state { margin:0; padding:20px 12px; color:var(--dashboard-muted); font-size:13px; line-height:1.6; text-align:center; }
 .vendor-workspace .dashboard-activity-state a { color:var(--dashboard-teal); font-weight:700; text-decoration:underline; }
 .vendor-workspace .dashboard-capability-panel { padding:20px 22px; }
+.vendor-workspace .vendor-support-dashboard-card { border-color: rgb(33 108 104 / 20%); background: #FBFAF7; }
+.vendor-workspace .vendor-support-dashboard-link { display:inline-flex; align-items:center; gap:8px; margin:0 0 2px 2px; color:#216C68; font-weight:800; }
+.vendor-workspace .vendor-support-dashboard-link:hover { color:#FB8665; }
 /* Light motion: the welcome paws drift while the content settles into place. */
 .vendor-workspace .dashboard-header {
   animation: workspace-arrive 520ms cubic-bezier(.2, .75, .25, 1) both;

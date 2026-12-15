@@ -8,6 +8,7 @@ import { useVendorBusiness } from "../../services/vendorBusinessStore";
 import type { VendorBusiness } from "../../services/vendorBusinessStore";
 import { vendorAuthenticatedFetch } from "../../services/vendorAuthenticatedFetch";
 import API_BASE_URL from "../../services/api";
+import { sortWeekdayEntries } from "../../utils/weeklyHours";
 import "./VendorStoreProfilePage.css";
 
 function imageUrl(path?: string | null) {
@@ -72,7 +73,7 @@ function StoreProfileContent({ routeBusiness }: { routeBusiness: VendorBusiness 
   }
 
   const hours = business?.business_hours && typeof business.business_hours === "object"
-    ? Object.entries(business.business_hours as Record<string, unknown>)
+    ? sortWeekdayEntries(Object.entries(business.business_hours as Record<string, unknown>))
     : [];
 
   return (

@@ -48,6 +48,7 @@ describe("VendorBusinessDashboardPage", () => {
     expect(screen.getByText("UGX 120.00")).toBeInTheDocument();
     expect(screen.getByText("2", { selector: "strong" })).toBeInTheDocument();
     expect(fetchVendorDashboardStats).toHaveBeenCalledWith("0a1743ac-71e5-4125-a0e6-fbe42a4cb45c");
+    expect(screen.queryByRole("heading", { name: /BUSINESS WALLET/i })).not.toBeInTheDocument();
     expect(screen.queryByText("Pending Bookings")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "RECENT ORDERS" })).toBeInTheDocument();
   });
@@ -55,8 +56,8 @@ describe("VendorBusinessDashboardPage", () => {
   it("shows supported pet sales without inventing adoption application statistics", async () => {
     renderBusinessDashboard("PET_SALE_ADOPTION");
     expect(await screen.findByText("Pet Sales")).toBeInTheDocument();
-    expect(screen.getByText("UGX 120.00")).toBeInTheDocument();
-    expect(screen.getByText("UGX 100.00")).toBeInTheDocument();
+    expect(await screen.findByText("UGX 120.00")).toBeInTheDocument();
+    expect(await screen.findByText("UGX 100.00")).toBeInTheDocument();
     expect(screen.queryByText("Adoption Applications")).not.toBeInTheDocument();
     expect(screen.queryByText("Orders")).not.toBeInTheDocument();
     expect(screen.queryByText("Pending Bookings")).not.toBeInTheDocument();
