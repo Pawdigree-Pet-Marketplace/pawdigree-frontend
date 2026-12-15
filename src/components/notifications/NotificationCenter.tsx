@@ -11,6 +11,7 @@ import {
   type PawdigreeNotification,
 } from "../../services/notificationsApi";
 import { vendorBusinessPath } from "../../services/vendorBusinessRoutes";
+import { getRefundRequestById } from "../../services/orders/refundRequestsApi";
 import "./NotificationCenter.css";
 
 type Props = { role: NotificationRole; businessId?: string | null; compact?: boolean; presentation?: "popover" | "page"; showPageTitle?: boolean; showSectionTitle?: boolean };
@@ -19,7 +20,7 @@ const labels: Record<string, string> = {
   LISTING_APPROVED: "Listing approved", LISTING_REJECTED: "Listing update", LISTING_PENDING: "Listing pending",
   ORDER_PLACED: "Order", PAYMENT_CONFIRMED: "Payment", PAYMENT_FAILED: "Payment", NEW_ORDER: "New order",
   NEW_PET_SALE: "Pet sale", ORDER_STATUS: "Order update", ORDER_CANCELLED: "Order cancelled", ORDER_EXPIRED: "Order expired",
-  REFUND_REQUIRED: "Refund", REFUND_CONFIRMED: "Refund", BOOKING_NEW: "New booking", BOOKING_UPDATED: "Booking update",
+  REFUND_REQUIRED: "Refund", REFUND_CONFIRMED: "Refund", REFUND_REQUEST_APPROVED: "Refund approved", REFUND_REQUEST_REJECTED: "Refund rejected", REFUND_REQUEST_PROCESSED: "Refund processed", BOOKING_NEW: "New booking", BOOKING_UPDATED: "Booking update",
   BOOKING_CANCELLED: "Booking cancelled", BOOKING_RESCHEDULED: "Booking rescheduled", BOOKING_REMINDER: "Booking reminder",
   ADOPTION_NEW: "Adoption application", ADOPTION_REPLY: "Adoption conversation", ADOPTION_UPDATE: "Adoption update",
   BUSINESS_VERIFICATION: "Business verification", NEW_REVIEW: "New review", REVIEW_REPLY: "Review reply",
@@ -35,6 +36,11 @@ function notificationDestination(item: PawdigreeNotification, role: Notification
       case "pet": return `/pets/${id}`;
       case "product": return `/merchandise/${id}`;
       case "service": return `/services/${id}`;
+      case "refund_request":
+        // The parent order ID must be resolved from the refund request in
+        // openNotification() before navigating; this only marks the
+        // notification as openable (the orders list is the safe fallback).
+        return Number.isFinite(Number(item.reference_id)) ? "/customer/orders" : null;
       default: return null;
     }
   }
@@ -162,7 +168,16 @@ export default function NotificationCenter({ role, businessId, compact = false, 
 
   async function openNotification(item: PawdigreeNotification) {
     await markRead(item);
-    const destination = notificationDestination(item, role);
+    let destination = notificationDestination(item, role);
+    if (role === "customer" && item.reference_type === "refund_request" && item.reference_id) {
+      try {
+        const refundRequest = await getRefundRequestById(Number(item.reference_id));
+        destination = `/customer/orders/${refundRequest.order_id}`;
+      } catch (reason) {
+        destination = null;
+        setError(reason instanceof Error ? reason.message : "This refund request could not be loaded.");
+      }
+    }
     if (destination) {
       navigate(destination);
       setOpen(false);

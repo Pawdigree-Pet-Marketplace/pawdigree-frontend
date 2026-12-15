@@ -11,7 +11,6 @@ import {
   ArrowLeft,
   CheckCircle,
   Clock3,
-  CreditCard,
   PawPrint,
   Smartphone,
   XCircle,
@@ -83,6 +82,62 @@ function getStatusMessage(payment: Payment) {
           "Payment is awaiting confirmation. Pawdigree will continue checking the backend.",
       };
   }
+}
+
+type SandboxCreditCardVariant = "normal" | "failed";
+
+function SandboxCreditCard({
+  variant,
+  compact = false,
+}: {
+  variant: SandboxCreditCardVariant;
+  compact?: boolean;
+}) {
+  const isFailed = variant === "failed";
+  return (
+    <span
+      className={`sandbox-credit-card sandbox-credit-card--${variant}${compact ? " sandbox-credit-card--compact" : ""}`}
+      aria-label={
+        isFailed
+          ? "Declined-payment sandbox test card: 4000 0000 0000 1018, expiry 07/28, CVV 123"
+          : "Sandbox test card: 4761 7390 0101 0010, expiry 07/28, CVV 123"
+      }
+    >
+      <span className="sandbox-credit-card__circle sandbox-credit-card__circle--one" aria-hidden="true" />
+      <span className="sandbox-credit-card__circle sandbox-credit-card__circle--two" aria-hidden="true" />
+      <span className="sandbox-credit-card__circle sandbox-credit-card__circle--three" aria-hidden="true" />
+      <span className="sandbox-credit-card__top-row">
+        <span className="sandbox-credit-card__chip" aria-hidden="true" />
+        <span className="sandbox-credit-card__brand">VISA</span>
+      </span>
+      <span className="sandbox-credit-card__number">
+        {isFailed ? "4000 0000 0000 1018" : "4761 7390 0101 0010"}
+      </span>
+      <span className="sandbox-credit-card__details">
+        <span>
+          <small>EXPIRY</small>
+          <strong>07/28</strong>
+        </span>
+        <span>
+          <small>CVV</small>
+          <strong>123</strong>
+        </span>
+      </span>
+    </span>
+  );
+}
+
+function SandboxFailedPaymentCard() {
+  return (
+    <div className="sandbox-failed-payment-demo">
+      <div className="sandbox-failed-payment-demo__heading">
+        <h3>Card failure</h3>
+        <span className="sandbox-failed-payment-demo__status">Declined</span>
+      </div>
+      <p>The payment is declined, so you can test your error handling.</p>
+      <SandboxCreditCard variant="failed" />
+    </div>
+  );
 }
 
 export default function SandboxPaymentPage() {
@@ -239,7 +294,7 @@ export default function SandboxPaymentPage() {
     );
   }
 
-  async function handleSandboxSimulation() {
+  async function handleSandboxSimulation(result: "success" | "failed") {
     const reference = payment?.gateway_reference.trim();
     if (
       !isSandboxPage ||
@@ -256,7 +311,7 @@ export default function SandboxPaymentPage() {
     setSimulationError("");
 
     try {
-      const simulated = await simulateSandboxPayment(reference, "success");
+      const simulated = await simulateSandboxPayment(reference, result);
       if (simulated.order !== orderId) {
         throw new Error(
           "The simulated payment returned by the backend does not match this order.",
@@ -349,6 +404,9 @@ export default function SandboxPaymentPage() {
                         type="button"
                         className={[
                           "sandbox-payment-method",
+                          method.code === "card"
+                            ? "sandbox-payment-method--card"
+                            : null,
                           !method.available
                             ? "sandbox-payment-method--unavailable"
                             : "sandbox-payment-method--available",
@@ -356,15 +414,42 @@ export default function SandboxPaymentPage() {
                         disabled={!validOrderId || !method.available}
                         onClick={() => handleMethodChoose(method)}
                       >
-                        <span className="sandbox-payment-method-icon" aria-hidden="true">
+                        <span
+                          className="sandbox-payment-method-panel"
+                          aria-hidden="true"
+                        >
                           {method.code === "card" ? (
-                            <CreditCard size={28} />
+                            <SandboxCreditCard variant="normal" compact />
                           ) : method.code === "airtel_money" ? (
-                            <img src={airtelMoneyLogo} alt="Airtel Money" className="sandbox-payment-method-logo" />
+                            <span className="sandbox-payment-brand-panel sandbox-payment-brand-panel--airtel">
+                              <span className="sandbox-payment-brand-panel__circle sandbox-payment-brand-panel__circle--one" />
+                              <span className="sandbox-payment-brand-panel__circle sandbox-payment-brand-panel__circle--two" />
+                              <img
+                                src={airtelMoneyLogo}
+                                alt="Airtel Money"
+                                className="sandbox-payment-brand-panel__logo sandbox-payment-brand-panel__logo--airtel"
+                              />
+                              <span className="sandbox-payment-brand-panel__label">
+                                Airtel Money
+                              </span>
+                            </span>
                           ) : method.code === "mtn_momo" ? (
-                            <img src={mtnMomoLogo} alt="MTN MoMo" className="sandbox-payment-method-logo" />
+                            <span className="sandbox-payment-brand-panel sandbox-payment-brand-panel--mtn">
+                              <span className="sandbox-payment-brand-panel__circle sandbox-payment-brand-panel__circle--one" />
+                              <span className="sandbox-payment-brand-panel__circle sandbox-payment-brand-panel__circle--two" />
+                              <img
+                                src={mtnMomoLogo}
+                                alt="MTN MoMo"
+                                className="sandbox-payment-brand-panel__logo sandbox-payment-brand-panel__logo--mtn"
+                              />
+                              <span className="sandbox-payment-brand-panel__label">
+                                MTN MoMo
+                              </span>
+                            </span>
                           ) : (
-                            <Smartphone size={28} />
+                            <span className="sandbox-payment-method-icon">
+                              <Smartphone size={28} />
+                            </span>
                           )}
                         </span>
                         <span className="sandbox-payment-method-copy">
@@ -473,6 +558,9 @@ export default function SandboxPaymentPage() {
                   </div>
                 </dl>
 
+                {currentPayment.status === "FAILED" && isSandboxPage && (
+                  <SandboxFailedPaymentCard />
+                )}
                 {currentPayment.status === "FAILED" && (
                   <Link
                     className="sandbox-payment-primary-link"
@@ -498,19 +586,33 @@ export default function SandboxPaymentPage() {
                           Development-only sandbox simulation. No real payment
                           is made.
                         </p>
+                        <div className="sandbox-test-cards">
+                          <SandboxCreditCard variant="normal" />
+                          <SandboxFailedPaymentCard />
+                        </div>
                         {simulationError && (
                           <p className="sandbox-payment-error" role="alert">
                             {simulationError}
                           </p>
                         )}
-                        <button
-                          type="button"
-                          className="sandbox-payment-success-button"
-                          disabled={simulationInProgress}
-                          onClick={() => void handleSandboxSimulation()}
-                        >
-                          Confirm Payment
-                        </button>
+                        <div className="sandbox-payment-action-buttons">
+                          <button
+                            type="button"
+                            className="sandbox-payment-success-button"
+                            disabled={simulationInProgress}
+                            onClick={() => void handleSandboxSimulation("success")}
+                          >
+                            Confirm Payment
+                          </button>
+                          <button
+                            type="button"
+                            className="sandbox-payment-failed-button"
+                            disabled={simulationInProgress}
+                            onClick={() => void handleSandboxSimulation("failed")}
+                          >
+                            Simulate Failed Payment
+                          </button>
+                        </div>
                       </div>
                     )}
                     <p className="sandbox-payment-disclaimer">

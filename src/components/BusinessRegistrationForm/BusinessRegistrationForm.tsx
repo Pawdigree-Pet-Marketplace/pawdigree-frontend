@@ -8,6 +8,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { getSessionToken } from "../../services/auth/authStorage";
 import { useVendorBusiness } from "../../services/vendorBusinessStore";
 import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
+import "../../pages/Vendor/VendorDashboardPage.css";
 import "./BusinessRegistrationForm.css";
 import API_BASE_URL from "../../services/api";
 
