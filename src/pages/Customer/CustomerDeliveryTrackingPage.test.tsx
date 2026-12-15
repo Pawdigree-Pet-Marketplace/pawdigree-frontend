@@ -185,7 +185,7 @@ describe("CustomerDeliveryTrackingPage", () => {
       );
     expect(fetchPet).toHaveBeenCalledWith("7");
     expect(
-      screen.getByText(/Courier locations and live delivery estimates are not provided/i),
+      screen.getByText(/Live courier location updates are currently unavailable/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/ETA:|courier location:/i)).not.toBeInTheDocument();
     expect(getCustomerOrderById).toHaveBeenCalledWith(42);
