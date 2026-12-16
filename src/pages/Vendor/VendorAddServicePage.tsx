@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useFeedback } from "../../components/feedback";
 import {
   BriefcaseBusiness,
   Clock3,
@@ -79,7 +80,7 @@ export default function VendorAddServicePage() {
   const [availabilityError, setAvailabilityError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const feedback = useFeedback();
   const selectedBusinessId = activeBusinessId ?? businessId;
   const selectedBusiness =
     activeBusiness ??
@@ -180,7 +181,6 @@ export default function VendorAddServicePage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    setSuccess("");
     setDescriptionError("");
     setAvailabilityError("");
     const validationError = getListingDescriptionError(description);
@@ -238,7 +238,11 @@ export default function VendorAddServicePage() {
         },
       );
       if (!response.ok) throw new Error(await readError(response));
-      setSuccess("Your service was saved and is awaiting review.");
+      void feedback.alert({
+        title: "Service saved",
+        description: "Your service was saved and is awaiting review.",
+        variant: "success",
+      });
       setServiceName("");
       setDescription("");
       setPrice("");
@@ -505,11 +509,6 @@ export default function VendorAddServicePage() {
           {error && (
             <p className="service-form-message error" role="alert">
               {error}
-            </p>
-          )}
-          {success && (
-            <p className="service-form-message success" role="status">
-              {success}
             </p>
           )}
           <div className="service-form-actions">

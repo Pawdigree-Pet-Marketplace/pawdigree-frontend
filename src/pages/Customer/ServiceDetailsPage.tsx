@@ -2,7 +2,7 @@ import SkeletonText from "../../components/common/SkeletonText";
 import SkeletonBlock from "../../components/common/SkeletonBlock";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useLocation, useNavigate } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Clock3,
@@ -11,7 +11,6 @@ import {
   Star,
   Store,
   CalendarDays,
-  CheckCircle2,
   AlertCircle,
   Info,
   ChevronDown,
@@ -42,6 +41,8 @@ import {
 } from "../../components/booking/BookingDayDialog";
 import { useServiceAvailability } from "../../hooks/useServiceAvailability";
 import DetailComparisonButton from "../../components/comparison/DetailComparisonButton";
+import { useFeedback } from "../../components/feedback";
+import { useSignInPrompt } from "../../hooks/useSignInPrompt";
 import type { Service } from "../../data/services";
 import {
   computeWeeklyHours,
@@ -94,9 +95,46 @@ const MAX_MONTHS_AHEAD = 6;
 const MAX_SLOTS = 20;
 const MAX_DATES = 7;
 
+// How the customer will pay. "at_visit" is the backend default, so it is only
+// sent when the customer picks online.
+type PaymentChoice = "at_visit" | "online";
+
+// Services say whether they accept online payment.
+type ServiceWithPayment = Service & { allow_online_payment?: boolean };
+
+function paymentChoiceKey(serviceId?: string): string {
+  return `pawdigree.bookingPayment.${serviceId ?? ""}`;
+}
+
+// Remembered in this tab, so the choice survives a login trip.
+function loadPaymentChoice(serviceId?: string): PaymentChoice {
+  try {
+    return sessionStorage.getItem(paymentChoiceKey(serviceId)) === "online"
+      ? "online"
+      : "at_visit";
+  } catch {
+    return "at_visit";
+  }
+}
+
 // Count words separated by whitespace.
 function countWords(value: string): number {
   return value.trim() ? value.trim().split(/\s+/).length : 0;
+}
+
+// Cut the text just before the first word over the limit. Everything else
+// (spaces, line breaks) is left exactly as typed, so the cursor never jumps.
+function limitWords(value: string, max: number): string {
+  const word = /\S+/g;
+  let count = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = word.exec(value)) !== null) {
+    count += 1;
+    if (count > max) return value.slice(0, match.index);
+  }
+
+  return value;
 }
 
 function formatPrice(price: string): string {
@@ -145,7 +183,8 @@ function ServiceDetailsHero() {
 function ServiceDetailsPage() {
   const { serviceId } = useParams<{ serviceId: string }>();
   const location = useLocation();
-  const navigate = useNavigate();
+  const feedback = useFeedback();
+  const promptSignIn = useSignInPrompt();
 
   const today = getKampalaToday();
 
@@ -172,7 +211,6 @@ function ServiceDetailsPage() {
     );
   });
   const [dialogDate, setDialogDate] = useState<string | null>(null);
-  const [calendarHint, setCalendarHint] = useState("");
   const [notes, setNotes] = useState(saved?.notes ?? "");
   const [pet, setPet] = useState<PetDetails>(() => saved?.pet ?? createPet());
   // Set when the customer presses "Add your pet's details", to show what is missing.
@@ -181,8 +219,12 @@ function ServiceDetailsPage() {
   const [weeklyApi, setWeeklyApi] = useState<WeeklyHoursEntry[] | null>(null);
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState("");
-  const [bookingSuccess, setBookingSuccess] = useState("");
   const [bookingNotice, setBookingNotice] = useState("");
+  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>(() =>
+    loadPaymentChoice(serviceId),
+  );
+  // True right after extra words were refused, to explain why nothing happened.
+  const [notesCut, setNotesCut] = useState(false);
 
   const { days, refresh } = useServiceAvailability(
     serviceId ? Number(serviceId) : null,
@@ -203,15 +245,22 @@ function ServiceDetailsPage() {
   // Current number of words in the additional notes field.
   const notesWordCount = countWords(notes);
 
-  // Handle notes input and enforce the 300-word limit.
-  function handleNotesChange(value: string) {
-    const words = value.trim().split(/\s+/).filter(Boolean);
+  function choosePayment(next: PaymentChoice) {
+    setPaymentChoice(next);
 
-    if (words.length > MAX_NOTES_WORDS) {
-      setNotes(words.slice(0, MAX_NOTES_WORDS).join(" "));
-    } else {
-      setNotes(value);
+    try {
+      sessionStorage.setItem(paymentChoiceKey(serviceId), next);
+    } catch {
+      // Storage can be blocked; the choice still works for this visit.
     }
+  }
+
+  // Handle notes input and enforce the 300-word limit. Extra words are left
+  // out without rewriting the rest of the text.
+  function handleNotesChange(value: string) {
+    const limited = limitWords(value, MAX_NOTES_WORDS);
+    setNotesCut(limited !== value);
+    setNotes(limited);
   }
 
   // Load service details.
@@ -329,6 +378,12 @@ function ServiceDetailsPage() {
     };
   }, [weeklyApi, days, slotMinutes]);
 
+  // Only services that accept online payment offer the choice.
+  const onlineAllowed =
+    (service as ServiceWithPayment | null)?.allow_online_payment === true;
+  const payOnline = onlineAllowed && paymentChoice === "online";
+  const paymentFields = payOnline ? { payment_method: "online" as const } : {};
+
   // Vet-type services (set on the category) also ask for signs and symptoms.
   const needsHealthDetails = isVetService(service ?? {});
 
@@ -394,15 +449,21 @@ function ServiceDetailsPage() {
 
   function clearFeedback() {
     setBookingError("");
-    setBookingSuccess("");
     setBookingNotice("");
   }
 
-  function handleSelectDate(dateKey: string) {
-    setCalendarHint("");
+  // Messages that must be seen appear in a popup, not somewhere on the page.
+  function showNotice(message: string) {
+    void feedback.alert({
+      title: "Please note",
+      description: message,
+      variant: "info",
+    });
+  }
 
+  function handleSelectDate(dateKey: string) {
     if (!byDate[dateKey] && selectedDates.length >= MAX_DATES) {
-      setCalendarHint(
+      showNotice(
         `You can book up to ${MAX_DATES} different days at once. Remove a day to pick another.`,
       );
       return;
@@ -447,13 +508,10 @@ function ServiceDetailsPage() {
     if (getSessionRole() !== "CUSTOMER") {
       saveSelectionDraft(serviceId, { entries, pet, notes, month: viewMonth });
 
-      navigate("/login", {
-        state: {
-          from: {
-            pathname: `/services/${serviceId}`,
-            search: location.search,
-          },
-        },
+      promptSignIn({
+        from: { pathname: `/services/${serviceId}`, search: location.search },
+        message:
+          "You're not logged in yet. Log in, or create a free account if you're new, to send your booking request. The times and pet details you chose are saved and will be waiting for you.",
       });
 
       return;
@@ -479,7 +537,13 @@ function ServiceDetailsPage() {
     const affectedDates = [...new Set(entries.map((entry) => entry.dateKey))];
 
     function finishSuccess(message: string) {
-      setBookingSuccess(message);
+      void feedback.alert({
+        title: "Booking request sent",
+        description: payOnline
+          ? `${message} You chose to pay online: once the provider accepts, you can pay from My Bookings before the deadline shown there.`
+          : message,
+        variant: "success",
+      });
     }
 
     function resetAfterFullSuccess() {
@@ -494,6 +558,7 @@ function ServiceDetailsPage() {
         service: Number(serviceId),
         notes: bookingNotes,
         ...petFields,
+        ...paymentFields,
         slots: sessions.map((session) => ({ start_at: session.iso })),
       });
 
@@ -558,6 +623,7 @@ function ServiceDetailsPage() {
           start_at: session.iso,
           notes: bookingNotes,
           ...petFields,
+          ...paymentFields,
         });
 
         booked.push({
@@ -626,7 +692,23 @@ function ServiceDetailsPage() {
       <main className="service-details-page">
         <ServiceDetailsHero />
 
-        <div className="service-details-loading" role="status" aria-label="Loading service details"><span className="skeleton-visually-hidden">Loading service details...</span><SkeletonBlock width="100%" height="19rem" variant="rounded" /><div className="service-details-loading__content"><SkeletonBlock width="6rem" height="1.4rem" variant="pill" /><SkeletonText width="68%" height="1.5rem" /><SkeletonText lines={3} height="0.85rem" gap="0.8rem" /><SkeletonText width="50%" height="1rem" /><SkeletonBlock width="11rem" height="2.75rem" variant="pill" /></div></div>
+        <div
+          className="service-details-loading"
+          role="status"
+          aria-label="Loading service details"
+        >
+          <span className="skeleton-visually-hidden">
+            Loading service details...
+          </span>
+          <SkeletonBlock width="100%" height="19rem" variant="rounded" />
+          <div className="service-details-loading__content">
+            <SkeletonBlock width="6rem" height="1.4rem" variant="pill" />
+            <SkeletonText width="68%" height="1.5rem" />
+            <SkeletonText lines={3} height="0.85rem" gap="0.8rem" />
+            <SkeletonText width="50%" height="1rem" />
+            <SkeletonBlock width="11rem" height="2.75rem" variant="pill" />
+          </div>
+        </div>
       </main>
     );
   }
@@ -857,13 +939,18 @@ function ServiceDetailsPage() {
                     </h3>
                   </div>
 
-                  <div className="service-booking-notice" role="note">
-                    <Info size={18} aria-hidden="true" />
+                  <details className="service-booking-notice">
+                    <summary>
+                      <Info size={18} aria-hidden="true" />
+                      <span>Important: how your times are reviewed</span>
+                      <ChevronDown size={16} aria-hidden="true" />
+                    </summary>
                     <p>
-                      <strong>Important:</strong> Each time selected is sent to
-                      the service provider as a request for review.
+                      Each time selected is sent to the service provider as a
+                      request for review. They can accept or decline each time
+                      separately.
                     </p>
-                  </div>
+                  </details>
 
                   <BookingCalendar
                     month={viewMonth}
@@ -871,23 +958,12 @@ function ServiceDetailsPage() {
                     days={days}
                     selectedCounts={selectedCounts}
                     maxMonthsAhead={MAX_MONTHS_AHEAD}
-                    onMonthChange={(month) => {
-                      setCalendarHint("");
-                      setViewMonth(month);
-                    }}
+                    onMonthChange={(month) => setViewMonth(month)}
                     onSelectDate={handleSelectDate}
-                    onBlockedDate={setCalendarHint}
+                    onBlockedDate={showNotice}
                   />
-
-                  {calendarHint && (
-                    <p className="service-cal-hint" role="status">
-                      <Info size={16} aria-hidden="true" />
-                      {calendarHint}
-                    </p>
-                  )}
                 </div>
 
-                {/* Steps 2 and 3 sit beside the calendar: times, pet, notes */}
                 <aside className="service-booking-side">
                   <section
                     className="service-panel"
@@ -968,10 +1044,12 @@ function ServiceDetailsPage() {
                         className="service-summary-total"
                         data-testid="booking-total"
                       >
-                        <span className="service-summary-total-label">
-                          Total
-                        </span>
-                        {hasPrice && <strong>{formatUGX(totalPrice)}</strong>}
+                        <div className="service-summary-total-row">
+                          <span className="service-summary-total-label">
+                            Total
+                          </span>
+                          {hasPrice && <strong>{formatUGX(totalPrice)}</strong>}
+                        </div>
                         <small>
                           {slotCount} {slotCount === 1 ? "session" : "sessions"}{" "}
                           on {selectedDates.length}{" "}
@@ -1023,10 +1101,72 @@ function ServiceDetailsPage() {
                       }
                     />
 
-                    <small aria-live="polite">
+                    <small
+                      className={
+                        notesWordCount >= MAX_NOTES_WORDS ? "is-limit" : ""
+                      }
+                      aria-live="polite"
+                    >
                       {notesWordCount}/{MAX_NOTES_WORDS} words
                     </small>
+
+                    {notesWordCount >= MAX_NOTES_WORDS && (
+                      <p className="service-notes-limit" role="alert">
+                        <AlertCircle size={15} aria-hidden="true" />
+                        {notesCut
+                          ? `Your note is at the ${MAX_NOTES_WORDS}-word limit, so the extra words weren't added.`
+                          : `You've reached the ${MAX_NOTES_WORDS}-word limit.`}
+                      </p>
+                    )}
                   </section>
+
+                  {/* Step 4: how to pay (only when the service allows online) */}
+                  {onlineAllowed && (
+                    <fieldset className="service-panel service-payment">
+                      <legend className="service-payment-legend">
+                        <span className="service-step-badge" aria-hidden="true">
+                          4
+                        </span>
+                        How would you like to pay?
+                      </legend>
+
+                      <label
+                        className={`service-payment-option${paymentChoice === "at_visit" ? " is-selected" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="booking-payment"
+                          value="at_visit"
+                          checked={paymentChoice === "at_visit"}
+                          onChange={() => choosePayment("at_visit")}
+                        />
+                        <span>
+                          <strong>Pay at your visit</strong>
+                          <small>Nothing to pay now.</small>
+                        </span>
+                      </label>
+
+                      <label
+                        className={`service-payment-option${paymentChoice === "online" ? " is-selected" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="booking-payment"
+                          value="online"
+                          checked={paymentChoice === "online"}
+                          onChange={() => choosePayment("online")}
+                        />
+                        <span>
+                          <strong>Pay online</strong>
+                          <small>
+                            After the provider accepts, you pay with mobile
+                            money or card before a deadline shown in My
+                            Bookings.
+                          </small>
+                        </span>
+                      </label>
+                    </fieldset>
+                  )}
                 </aside>
               </div>
 
@@ -1042,16 +1182,6 @@ function ServiceDetailsPage() {
                 <div className="service-booking-feedback is-error" role="alert">
                   <AlertCircle size={18} />
                   <span>{bookingError}</span>
-                </div>
-              )}
-
-              {bookingSuccess && (
-                <div
-                  className="service-booking-feedback is-success"
-                  role="status"
-                >
-                  <CheckCircle2 size={19} />
-                  <span>{bookingSuccess}</span>
                 </div>
               )}
 

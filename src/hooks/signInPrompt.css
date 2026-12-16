@@ -1,0 +1,8 @@
+.signin-prompt-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.signin-prompt-actions .paw-feedback-button {
+  width: 100%;
+}

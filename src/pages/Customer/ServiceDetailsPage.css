@@ -837,27 +837,59 @@
 }
 
 .service-booking-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
   margin-bottom: 12px;
-  padding: 10px 13px;
   color: #7a4a30;
-  background: #fff0e8;
+  background: #fff7f2;
   border: 1px solid #ffdcc3;
   border-radius: 12px;
   font-size: 0.86rem;
   line-height: 1.5;
 }
 
-.service-booking-notice svg {
+.service-booking-notice summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 12px;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+
+.service-booking-notice summary::-webkit-details-marker {
+  display: none;
+}
+
+.service-booking-notice summary span {
+  flex: 1 1 auto;
+}
+
+.service-booking-notice summary svg {
   flex: 0 0 auto;
-  margin-top: 1px;
+}
+
+.service-booking-notice summary > svg:first-child {
   color: #fb8665;
+}
+
+.service-booking-notice summary > svg:last-child {
+  transition: transform 180ms ease;
+}
+
+.service-booking-notice[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+
+.service-booking-notice summary:focus-visible {
+  outline: 3px solid rgb(251 134 101 / 45%);
+  outline-offset: 2px;
 }
 
 .service-booking-notice p {
   margin: 0;
+  padding: 0 13px 12px 39px;
 }
 
 /* ---------- Calendar ---------- */
@@ -1543,6 +1575,31 @@
   text-align: right;
 }
 
+.service-booking-field small.is-limit {
+  color: #b8573a;
+  font-weight: 800;
+}
+
+.service-notes-limit {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 8px 0 0;
+  padding: 8px 11px;
+  color: #8a3f27;
+  background: #feebe3;
+  border: 1px solid #ffdcc3;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.service-notes-limit svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
 /* ---------- Feedback ---------- */
 
 .service-booking-feedback {
@@ -1610,17 +1667,24 @@
 }
 
 .service-summary-total {
+  display: grid;
+  gap: 3px;
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed #d9e6e1;
+  padding: 12px 14px;
+  background: #eef5f3;
+  border: 1px solid #d5e3dc;
+  border-radius: 14px;
+}
+
+.service-summary-total-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .service-summary-total-label {
-  color: #68716d;
+  color: #52625d;
   font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1629,12 +1693,13 @@
 
 .service-summary-total strong {
   color: #216c68;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   font-weight: 900;
+  line-height: 1.2;
 }
 
 .service-summary-total small {
-  color: #68716d;
+  color: #52625d;
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -1917,6 +1982,7 @@
 }
 
 .service-day-hint {
+  min-height: 2.9em;
   margin: 6px 0 0;
   color: #52625d;
   font-size: 0.8rem;
@@ -1940,7 +2006,22 @@
   font-weight: 700;
 }
 
-/* Times already chosen on this date */
+/* Times already chosen on this date. The area keeps its height even when
+   empty, so the popup does not jump when a time is added. */
+.service-day-chosen {
+  min-height: 132px;
+}
+
+.service-day-chosen-empty {
+  margin: 0;
+  padding: 12px 13px;
+  color: #68716d;
+  background: #fbfaf7;
+  border: 1px dashed #e0ddd2;
+  border-radius: 12px;
+  font-size: 0.82rem;
+}
+
 .service-day-chosen-head {
   display: flex;
   align-items: center;
@@ -1973,7 +2054,7 @@
 .service-day-chosen ul {
   display: grid;
   gap: 6px;
-  max-height: 124px;
+  max-height: 100px;
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -2211,4 +2292,73 @@
   .service-dialog {
     animation: none;
   }
+}
+
+/* ---------- How to pay (online or at the visit) ---------- */
+
+.service-payment {
+  display: grid;
+  gap: 10px;
+}
+
+.service-payment-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 0;
+  color: #2c302f;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.service-payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1.5px solid #d9dedb;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.service-payment-option:hover {
+  border-color: #216c68;
+}
+
+.service-payment-option.is-selected {
+  background: #eef5f3;
+  border-color: #216c68;
+}
+
+.service-payment-option input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #216c68;
+}
+
+.service-payment-option > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.service-payment-option strong {
+  color: #2c302f;
+  font-size: 0.92rem;
+}
+
+.service-payment-option small {
+  color: #52625d;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.service-payment-option:has(input:focus-visible) {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
 }

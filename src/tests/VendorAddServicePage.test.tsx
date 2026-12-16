@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import VendorAddServicePage from "../pages/Vendor/VendorAddServicePage";
+import { FeedbackProvider } from "../components/feedback";
 import { getCategories, type Category } from "../services/categoryService";
 import { vendorAuthenticatedFetch } from "../services/vendorAuthenticatedFetch";
 
@@ -80,7 +81,11 @@ const response = (data: unknown, status = 200) =>
     json: async () => data,
   }) as Response;
 const render = (ui: React.ReactNode) =>
-  rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+  rtlRender(
+    <MemoryRouter>
+      <FeedbackProvider>{ui}</FeedbackProvider>
+    </MemoryRouter>,
+  );
 
 describe("VendorAddServicePage", () => {
   beforeEach(() => {
@@ -222,7 +227,7 @@ describe("VendorAddServicePage", () => {
       availability_status: "available",
       availability: [{ weekday: 0, start_time: "09:00", end_time: "17:00" }],
     });
-    expect(await screen.findByRole("status")).toHaveTextContent(
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
       "awaiting review",
     );
   });

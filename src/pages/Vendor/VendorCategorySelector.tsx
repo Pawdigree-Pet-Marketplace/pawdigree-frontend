@@ -1,28 +1,27 @@
 import SkeletonRows from "../../components/common/SkeletonRows";
 
-import { useEffect, useMemo, useState } from 'react';
-import { Search, Save, ChevronDown, ChevronRight } from 'lucide-react';
+import { useEffect, useMemo, useState } from "react";
+import { Search, Save, ChevronDown, ChevronRight } from "lucide-react";
 import {
   getCategories,
   saveBusinessCategories,
   type Category,
-} from '../../services/categoryService';
-import './VendorCategorySelector.css';
+} from "../../services/categoryService";
+import { useFeedback } from "../../components/feedback";
+import "./VendorCategorySelector.css";
 
 type Props = {
   businessId?: string;
 };
-export default function VendorCategorySelector({
-  businessId = '',
-}: Props) {
+export default function VendorCategorySelector({ businessId = "" }: Props) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const feedback = useFeedback();
 
   // Load categories from the backend.
   useEffect(() => {
@@ -30,7 +29,7 @@ export default function VendorCategorySelector({
 
     async function loadCategories() {
       setLoading(true);
-      setError('');
+      setError("");
 
       try {
         const data = await getCategories();
@@ -41,9 +40,7 @@ export default function VendorCategorySelector({
       } catch (err) {
         if (!cancelled) {
           setError(
-            err instanceof Error
-              ? err.message
-              : 'Unable to load categories.',
+            err instanceof Error ? err.message : "Unable to load categories.",
           );
         }
       } finally {
@@ -84,8 +81,7 @@ export default function VendorCategorySelector({
         : [...previous, id],
     );
 
-    setSuccess('');
-    setError('');
+    setError("");
   }
 
   // Save selected categories to the backend.
@@ -93,27 +89,30 @@ export default function VendorCategorySelector({
     const trimmedBusinessId = businessId?.trim();
 
     if (!trimmedBusinessId) {
-      setError('A business ID is required to save categories.');
+      setError("A business ID is required to save categories.");
       return;
     }
 
     if (selectedIds.length === 0) {
-      setError('Select at least one category before saving.');
+      setError("Select at least one category before saving.");
       return;
     }
 
     setSaving(true);
-    setError('');
-    setSuccess('');
+    setError("");
 
     try {
       await saveBusinessCategories(trimmedBusinessId, selectedIds);
-      setSuccess('Your business categories have been saved.');
+      feedback.toast({
+        title: "Categories saved",
+        description: "Your business categories have been saved.",
+        variant: "success",
+      });
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to save categories. Please try again.',
+          : "Unable to save categories. Please try again.",
       );
     } finally {
       setSaving(false);
@@ -138,7 +137,7 @@ export default function VendorCategorySelector({
             aria-label="Search categories"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-          />   
+          />
         </label>
       </header>
 
@@ -155,7 +154,16 @@ export default function VendorCategorySelector({
         </label>
 
         {loading && (
-          <div className="category-loading" role="status" aria-label="Loading categories"><span className="skeleton-visually-hidden">Loading categories...</span><SkeletonRows count={3} media="none" /></div>
+          <div
+            className="category-loading"
+            role="status"
+            aria-label="Loading categories"
+          >
+            <span className="skeleton-visually-hidden">
+              Loading categories...
+            </span>
+            <SkeletonRows count={3} media="none" />
+          </div>
         )}
 
         {!loading && error && (
@@ -194,10 +202,7 @@ export default function VendorCategorySelector({
                       onChange={() => toggleCategory(category.id)}
                     />
 
-                    <span
-                      className="category-radio"
-                      aria-hidden="true"
-                    />
+                    <span className="category-radio" aria-hidden="true" />
 
                     <span className="category-option-label">
                       {category.name}
@@ -217,14 +222,8 @@ export default function VendorCategorySelector({
 
         <p className="category-selection-count" aria-live="polite">
           {selectedIds.length} categor
-          {selectedIds.length === 1 ? 'y' : 'ies'} selected
+          {selectedIds.length === 1 ? "y" : "ies"} selected
         </p>
-
-        {success && (
-          <p className="category-success" role="status">
-            {success}
-          </p>
-        )}
 
         <button
           className="category-save-button"
@@ -233,7 +232,7 @@ export default function VendorCategorySelector({
           disabled={loading || saving}
         >
           <Save size={16} aria-hidden="true" />
-          {saving ? 'Saving...' : 'Save Categories'}
+          {saving ? "Saving..." : "Save Categories"}
         </button>
       </section>
     </main>

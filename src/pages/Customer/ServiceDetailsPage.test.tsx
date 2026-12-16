@@ -138,14 +138,17 @@ function renderPage(initialEntry = "/services/12") {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
       <FeedbackProvider>
-      <ComparisonProvider>
-        <Routes>
-          <Route path="/services/:serviceId" element={<ServiceDetailsPage />} />
+        <ComparisonProvider>
+          <Routes>
+            <Route
+              path="/services/:serviceId"
+              element={<ServiceDetailsPage />}
+            />
 
-          <Route path="/login" element={<LoginLocationProbe />} />
-        </Routes>
-        <ComparisonTray />
-      </ComparisonProvider>
+            <Route path="/customer-login" element={<LoginLocationProbe />} />
+          </Routes>
+          <ComparisonTray />
+        </ComparisonProvider>
       </FeedbackProvider>
     </MemoryRouter>,
   );
@@ -340,11 +343,9 @@ describe("ServiceDetailsPage booking workflow", () => {
     // Tapping it explains why instead of opening the popup.
     fireEvent.click(sunday);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    await waitFor(() => {
-      expect(document.querySelector(".service-cal-hint")).toHaveTextContent(
-        "No appointment times on this date",
-      );
-    });
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "No appointment times on this date",
+    );
 
     expect(screen.getByRole("button", { name: /23 November/ })).toHaveAttribute(
       "data-tip",
@@ -429,7 +430,9 @@ describe("ServiceDetailsPage booking workflow", () => {
     ).toBeInTheDocument();
 
     addTime("9am");
-    expect(await screen.findByText(/Chosen for this day/)).toBeInTheDocument();
+    expect(
+      await within(screen.getByRole("dialog")).findByText("9:00 AM – 10:00 AM"),
+    ).toBeInTheDocument();
     closeDialog();
 
     // 10:30 is not on the hour grid, but a 1 hour session still fits.
@@ -459,7 +462,11 @@ describe("ServiceDetailsPage booking workflow", () => {
     ).toBeInTheDocument();
 
     fireEvent.click(addButton());
-    expect(await screen.findByText(/Chosen for this day/)).toBeInTheDocument();
+    expect(
+      await within(screen.getByRole("dialog")).findByText(
+        "10:00 AM – 11:00 AM",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("adds a typed time when Done is pressed", async () => {
@@ -480,7 +487,9 @@ describe("ServiceDetailsPage booking workflow", () => {
     await openDate(/26 November/);
     addTime("11:30 AM");
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(/doesn't work/);
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      /doesn't work/,
+    );
     expect(screen.queryByTestId("booking-total")).not.toBeInTheDocument();
   });
 
@@ -567,6 +576,53 @@ describe("ServiceDetailsPage booking workflow", () => {
     expect(createServiceBooking).not.toHaveBeenCalled();
   });
 
+  it("does not offer online payment when the service does not allow it", async () => {
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Pet Grooming" });
+    expect(
+      screen.queryByRole("radio", { name: /pay online/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets a customer choose to pay online and sends that choice", async () => {
+    vi.mocked(fetchServiceById).mockResolvedValue({
+      ...service,
+      allow_online_payment: true,
+    } as typeof service);
+    vi.mocked(createBulkBooking).mockResolvedValue({
+      group_id: GROUP,
+      service: { id: 12, name: "Pet Grooming", duration: 60 },
+      slot_count: 1,
+      unit_price: "50000.00",
+      total_price: "50000.00",
+      bookings: [],
+    });
+
+    renderPage();
+
+    await bookDate(/26 November/, "9am");
+    fillPet();
+
+    // Pay at the visit is the default.
+    expect(
+      screen.getByRole("radio", { name: /pay at your visit/i }),
+    ).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: /pay online/i }));
+    confirm();
+
+    await waitFor(() => {
+      expect(createBulkBooking).toHaveBeenCalledWith(
+        expect.objectContaining({ payment_method: "online" }),
+      );
+    });
+
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      /pay online/i,
+    );
+  });
+
   it("keeps everything chosen after a page refresh", async () => {
     const first = renderPage();
 
@@ -603,6 +659,15 @@ describe("ServiceDetailsPage booking workflow", () => {
     expect(screen.queryByTestId("login-location")).not.toBeInTheDocument();
 
     confirm();
+
+    // A popup explains that login is needed; nothing redirects until the guest agrees.
+    const prompt = await screen.findByRole("dialog", {
+      name: "Log in to continue",
+    });
+    expect(prompt).toHaveTextContent(/not logged in/i);
+    expect(screen.queryByTestId("login-location")).not.toBeInTheDocument();
+
+    fireEvent.click(within(prompt).getByRole("button", { name: "Log in" }));
 
     expect(await screen.findByTestId("login-location")).toBeInTheDocument();
 
@@ -901,5 +966,75 @@ describe("ServiceDetailsPage booking workflow", () => {
     closeDialog();
 
     expect(screen.queryByTestId("booking-total")).not.toBeInTheDocument();
+  });
+
+  it("keeps the times notice in a collapsed dropdown", async () => {
+    renderPage();
+
+    const summary = await screen.findByText(/how your times are reviewed/i);
+    const box = summary.closest("details");
+
+    expect(box).not.toHaveAttribute("open");
+    expect(box).toHaveTextContent(
+      /sent to the service provider as a request for review/i,
+    );
+  });
+
+  it("stops the notes at 300 words and tells the customer", async () => {
+    renderPage();
+
+    const notes = (await screen.findByLabelText(
+      /notes for the provider/i,
+    )) as HTMLTextAreaElement;
+    const words = Array.from({ length: 300 }, (_, i) => `w${i}`).join(" ");
+
+    fireEvent.change(notes, { target: { value: words } });
+    expect(screen.getByText("300/300 words")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /reached the 300-word limit/i,
+    );
+
+    fireEvent.change(notes, { target: { value: `${words} extra` } });
+    expect(notes.value).toBe(`${words} `);
+    expect(screen.getByRole("alert")).toHaveTextContent(/weren't added/i);
+  });
+
+  it("shows the success message in a popup that can be closed", async () => {
+    vi.mocked(createBulkBooking).mockResolvedValue({
+      group_id: GROUP,
+      service: { id: 12, name: "Pet Grooming", duration: 60 },
+      slot_count: 1,
+      unit_price: "50000.00",
+      total_price: "50000.00",
+      bookings: [],
+    });
+
+    renderPage();
+
+    await bookDate(/26 November/, "9am");
+    fillPet();
+    confirm();
+
+    const popup = await screen.findByRole("alertdialog");
+    expect(popup).toHaveTextContent("Booking request sent");
+
+    fireEvent.click(within(popup).getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("explains a clashing time in a popup that closes when tapped outside", async () => {
+    renderPage();
+
+    await bookDate(/26 November/, "9am");
+    await openDate(/26 November/);
+    addTime("9:30am");
+
+    const popup = await screen.findByRole("alertdialog");
+    expect(popup).toHaveTextContent(/already chose/i);
+
+    fireEvent.mouseDown(popup.parentElement as HTMLElement);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    // The time popup underneath is still open.
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 });

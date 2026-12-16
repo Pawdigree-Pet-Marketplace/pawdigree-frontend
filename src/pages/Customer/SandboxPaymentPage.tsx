@@ -28,6 +28,7 @@ import {
 } from "../../services/payments/paymentApi";
 import airtelMoneyLogo from "../../assets/images/airtel-money-uganda-logo-png.png";
 import mtnMomoLogo from "../../assets/images/momo_mtnb.png";
+import SandboxBookingPayment from "./SandboxBookingPayment";
 import "./SandboxPaymentPage.css";
 
 const PAYMENT_STATUS_INTERVAL_MS = 5000;
@@ -72,8 +73,7 @@ function getStatusMessage(payment: Payment) {
     case "REFUNDED":
       return {
         title: "Payment refunded",
-        description:
-          "The backend confirms that the payment was returned.",
+        description: "The backend confirms that the payment was returned.",
       };
     default:
       return {
@@ -103,9 +103,18 @@ function SandboxCreditCard({
           : "Sandbox test card: 4761 7390 0101 0010, expiry 07/28, CVV 123"
       }
     >
-      <span className="sandbox-credit-card__circle sandbox-credit-card__circle--one" aria-hidden="true" />
-      <span className="sandbox-credit-card__circle sandbox-credit-card__circle--two" aria-hidden="true" />
-      <span className="sandbox-credit-card__circle sandbox-credit-card__circle--three" aria-hidden="true" />
+      <span
+        className="sandbox-credit-card__circle sandbox-credit-card__circle--one"
+        aria-hidden="true"
+      />
+      <span
+        className="sandbox-credit-card__circle sandbox-credit-card__circle--two"
+        aria-hidden="true"
+      />
+      <span
+        className="sandbox-credit-card__circle sandbox-credit-card__circle--three"
+        aria-hidden="true"
+      />
       <span className="sandbox-credit-card__top-row">
         <span className="sandbox-credit-card__chip" aria-hidden="true" />
         <span className="sandbox-credit-card__brand">VISA</span>
@@ -140,7 +149,7 @@ function SandboxFailedPaymentCard() {
   );
 }
 
-export default function SandboxPaymentPage() {
+function SandboxOrderPayment() {
   const location = useLocation();
   const navigate = useNavigate();
   const { orderId: routeOrderId } = useParams<{ orderId: string }>();
@@ -149,15 +158,10 @@ export default function SandboxPaymentPage() {
   const isSandboxPage =
     import.meta.env.DEV && location.pathname === "/sandbox-pay";
 
-  const orderIdValue =
-    routeOrderId ??
-    searchParams.get("order_id") ??
-    "";
+  const orderIdValue = routeOrderId ?? searchParams.get("order_id") ?? "";
   const orderId = Number(orderIdValue);
   const validOrderId =
-    orderIdValue.trim() !== "" &&
-    Number.isInteger(orderId) &&
-    orderId > 0;
+    orderIdValue.trim() !== "" && Number.isInteger(orderId) && orderId > 0;
   const { refreshCart } = useCart();
 
   const [paymentMethods, setPaymentMethods] =
@@ -280,18 +284,11 @@ export default function SandboxPaymentPage() {
       active = false;
       if (timer) clearTimeout(timer);
     };
-  }, [
-    fetchVerifiedPayment,
-    isPaymentOptionsPage,
-    navigate,
-    refreshCart,
-  ]);
+  }, [fetchVerifiedPayment, isPaymentOptionsPage, navigate, refreshCart]);
 
   function handleMethodChoose(method: PaymentMethod) {
     if (!method.available) return;
-    navigate(
-      `/customer/payment/details/${orderId}?provider=${method.code}`,
-    );
+    navigate(`/customer/payment/details/${orderId}?provider=${method.code}`);
   }
 
   async function handleSandboxSimulation(result: "success" | "failed") {
@@ -385,7 +382,17 @@ export default function SandboxPaymentPage() {
               </p>
 
               {methodsLoading && (
-                <div className="sandbox-payment-loading" role="status" aria-label="Loading payment options"><Clock3 size={30} aria-hidden="true" /><span className="skeleton-visually-hidden">Loading payment options...</span><SkeletonRows count={2} media="none" /></div>
+                <div
+                  className="sandbox-payment-loading"
+                  role="status"
+                  aria-label="Loading payment options"
+                >
+                  <Clock3 size={30} aria-hidden="true" />
+                  <span className="skeleton-visually-hidden">
+                    Loading payment options...
+                  </span>
+                  <SkeletonRows count={2} media="none" />
+                </div>
               )}
               {!methodsLoading && methodsError && (
                 <p className="sandbox-payment-error" role="alert">
@@ -410,7 +417,9 @@ export default function SandboxPaymentPage() {
                           !method.available
                             ? "sandbox-payment-method--unavailable"
                             : "sandbox-payment-method--available",
-                        ].filter(Boolean).join(" ")}
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
                         disabled={!validOrderId || !method.available}
                         onClick={() => handleMethodChoose(method)}
                       >
@@ -454,7 +463,9 @@ export default function SandboxPaymentPage() {
                         </span>
                         <span className="sandbox-payment-method-copy">
                           <strong>
-                            {method.code === "card" ? "Credit Card" : method.label}
+                            {method.code === "card"
+                              ? "Credit Card"
+                              : method.label}
                           </strong>
                           <span>
                             {!method.available
@@ -493,7 +504,17 @@ export default function SandboxPaymentPage() {
           )}
 
           {!isPaymentOptionsPage && statusLoading && (
-            <div className="sandbox-payment-loading" role="status" aria-label="Verifying payment status"><Clock3 size={34} aria-hidden="true" /><span className="skeleton-visually-hidden">Verifying payment status...</span><SkeletonRows count={2} media="none" /></div>
+            <div
+              className="sandbox-payment-loading"
+              role="status"
+              aria-label="Verifying payment status"
+            >
+              <Clock3 size={34} aria-hidden="true" />
+              <span className="skeleton-visually-hidden">
+                Verifying payment status...
+              </span>
+              <SkeletonRows count={2} media="none" />
+            </div>
           )}
 
           {!isPaymentOptionsPage &&
@@ -581,40 +602,44 @@ export default function SandboxPaymentPage() {
                   <>
                     {isSandboxPage &&
                       currentPayment.gateway_reference.trim() && (
-                      <div className="sandbox-payment-actions">
-                        <p>
-                          Development-only sandbox simulation. No real payment
-                          is made.
-                        </p>
-                        <div className="sandbox-test-cards">
-                          <SandboxCreditCard variant="normal" />
-                          <SandboxFailedPaymentCard />
-                        </div>
-                        {simulationError && (
-                          <p className="sandbox-payment-error" role="alert">
-                            {simulationError}
+                        <div className="sandbox-payment-actions">
+                          <p>
+                            Development-only sandbox simulation. No real payment
+                            is made.
                           </p>
-                        )}
-                        <div className="sandbox-payment-action-buttons">
-                          <button
-                            type="button"
-                            className="sandbox-payment-success-button"
-                            disabled={simulationInProgress}
-                            onClick={() => void handleSandboxSimulation("success")}
-                          >
-                            Confirm Payment
-                          </button>
-                          <button
-                            type="button"
-                            className="sandbox-payment-failed-button"
-                            disabled={simulationInProgress}
-                            onClick={() => void handleSandboxSimulation("failed")}
-                          >
-                            Simulate Failed Payment
-                          </button>
+                          <div className="sandbox-test-cards">
+                            <SandboxCreditCard variant="normal" />
+                            <SandboxFailedPaymentCard />
+                          </div>
+                          {simulationError && (
+                            <p className="sandbox-payment-error" role="alert">
+                              {simulationError}
+                            </p>
+                          )}
+                          <div className="sandbox-payment-action-buttons">
+                            <button
+                              type="button"
+                              className="sandbox-payment-success-button"
+                              disabled={simulationInProgress}
+                              onClick={() =>
+                                void handleSandboxSimulation("success")
+                              }
+                            >
+                              Confirm Payment
+                            </button>
+                            <button
+                              type="button"
+                              className="sandbox-payment-failed-button"
+                              disabled={simulationInProgress}
+                              onClick={() =>
+                                void handleSandboxSimulation("failed")
+                              }
+                            >
+                              Simulate Failed Payment
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
                     <p className="sandbox-payment-disclaimer">
                       No receipt is available while payment is pending.
                     </p>
@@ -626,4 +651,20 @@ export default function SandboxPaymentPage() {
       </main>
     </div>
   );
+}
+
+// A booking payment arrives with ?booking_id=...&reference=...; orders keep
+// their own page above.
+export default function SandboxPaymentPage() {
+  const [searchParams] = useSearchParams();
+  const bookingId = searchParams.get("booking_id");
+  if (bookingId) {
+    return (
+      <SandboxBookingPayment
+        bookingId={bookingId}
+        reference={searchParams.get("reference") ?? ""}
+      />
+    );
+  }
+  return <SandboxOrderPayment />;
 }

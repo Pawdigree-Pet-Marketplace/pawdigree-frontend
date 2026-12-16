@@ -1,0 +1,98 @@
+/* Extra details on a customer booking card: business, pet, payment. */
+.my-booking-business {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  color: #52625d;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.my-booking-business svg {
+  flex: 0 0 auto;
+  color: #216c68;
+}
+
+.my-booking-pet {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  color: #216c68;
+  background: #f3f8f6;
+  border: 1px solid #d5e6e0;
+  border-radius: 12px;
+}
+
+.my-booking-pet svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.my-booking-pet > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.my-booking-pet strong {
+  color: #2c302f;
+  font-size: 0.88rem;
+}
+
+.my-booking-pet span {
+  color: #52625d;
+  font-size: 0.82rem;
+}
+
+.my-booking-payment {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 12px 0 0;
+  color: #52625d;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.my-booking-payment svg {
+  flex: 0 0 auto;
+  color: #216c68;
+}
+
+.my-booking-payment-block {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.my-booking-payment-deadline {
+  margin: 0;
+  color: #8d4d22;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.my-booking-pay-button {
+  min-height: 42px;
+  padding: 9px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #216c68;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.my-booking-pay-button:hover {
+  background: #185653;
+}
+
+.my-booking-pay-button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+}

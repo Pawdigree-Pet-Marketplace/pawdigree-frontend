@@ -8,7 +8,6 @@ import {
   RefreshCw,
   Image as ImageIcon,
   Power,
-  X,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -82,10 +81,7 @@ function listingStatus(pet: Pet) {
   if (pet.is_active === false) return "Inactive";
   if (!pet.approved) return "Pending approval";
 
-  if (
-    pet.listing_type === "ADOPTION" &&
-    pet.adoption_status === "ADOPTED"
-  ) {
+  if (pet.listing_type === "ADOPTION" && pet.adoption_status === "ADOPTED") {
     return "Adopted";
   }
 
@@ -104,11 +100,14 @@ export default function VendorCataloguePage() {
   const [pets, setPets] = useState<Pet[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
-  const [cardPhotoIndexes, setCardPhotoIndexes] = useState<Record<number, number>>({});
+  const [cardPhotoIndexes, setCardPhotoIndexes] = useState<
+    Record<number, number>
+  >({});
   const cardTouchStartX = useRef<number | null>(null);
   const ignoreNextCardClick = useRef(false);
-  const visiblePets = salesOnly ? pets.filter((pet) => pet.listing_type === "SALE") : pets;
+  const visiblePets = salesOnly
+    ? pets.filter((pet) => pet.listing_type === "SALE")
+    : pets;
 
   const loadPets = useCallback(async () => {
     const token = getToken();
@@ -128,7 +127,9 @@ export default function VendorCataloguePage() {
       const businessQuery = activeBusinessId
         ? `?business_id=${encodeURIComponent(activeBusinessId)}`
         : "";
-      const response = await vendorAuthenticatedFetch(`${API_BASE_URL}/api/pets/${businessQuery}`);
+      const response = await vendorAuthenticatedFetch(
+        `${API_BASE_URL}/api/pets/${businessQuery}`,
+      );
 
       if (!response.ok) {
         throw new Error(
@@ -140,9 +141,11 @@ export default function VendorCataloguePage() {
 
       const data = (await response.json()) as PetResponse;
       const items = Array.isArray(data) ? data : data.results;
-      setPets(activeBusinessId
-        ? items.filter((pet) => String(pet.business) === activeBusinessId)
-        : items);
+      setPets(
+        activeBusinessId
+          ? items.filter((pet) => String(pet.business) === activeBusinessId)
+          : items,
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -164,41 +167,47 @@ export default function VendorCataloguePage() {
   }, [loadPets]);
 
   function openConfirmation(pet: Pet, action: ListingAction) {
-    setSuccessMessage("");
     void feedback.confirm({
       title: action === "deactivate" ? "Deactivate listing?" : "Confirm action",
-      description: action === "deactivate"
-        ? `Are you sure you want to deactivate ${pet.name}? Customers will no longer see it as available, and you can keep the listing in your catalogue.`
-        : "Continue with this action?",
+      description:
+        action === "deactivate"
+          ? `Are you sure you want to deactivate ${pet.name}? Customers will no longer see it as available, and you can keep the listing in your catalogue.`
+          : "Continue with this action?",
       confirmLabel: action === "deactivate" ? "Yes, deactivate" : "Confirm",
       cancelLabel: "Cancel",
       destructive: true,
       onConfirm: async () => {
         const token = getToken();
-        if (!token) throw new Error("Your session has expired. Please log in again.");
+        if (!token)
+          throw new Error("Your session has expired. Please log in again.");
         const petId = pet.pet_id;
-      const response = await vendorAuthenticatedFetch(
-        `${API_BASE_URL}/api/pets/${petId}/${activeBusiness ? `?business_id=${encodeURIComponent(String(activeBusiness.id))}` : ""}`,
-        { method: "DELETE" },
-      );
-
-      if (!response.ok) {
-        const details = await response.text();
-
-        throw new Error(
-          response.status === 401
-            ? "Your session has expired. Please log in again."
-            : details || `Could not deactivate this listing (${response.status}).`,
+        const response = await vendorAuthenticatedFetch(
+          `${API_BASE_URL}/api/pets/${petId}/${activeBusiness ? `?business_id=${encodeURIComponent(String(activeBusiness.id))}` : ""}`,
+          { method: "DELETE" },
         );
-      }
 
-      // Reflect the change only after the backend confirms deactivation.
-      setPets((currentPets) =>
-        currentPets.map((pet) =>
-          pet.pet_id === petId ? { ...pet, is_active: false } : pet,
-        ),
-      );
-        setSuccessMessage(`${pet.name} was deactivated successfully.`);
+        if (!response.ok) {
+          const details = await response.text();
+
+          throw new Error(
+            response.status === 401
+              ? "Your session has expired. Please log in again."
+              : details ||
+                  `Could not deactivate this listing (${response.status}).`,
+          );
+        }
+
+        // Reflect the change only after the backend confirms deactivation.
+        setPets((currentPets) =>
+          currentPets.map((pet) =>
+            pet.pet_id === petId ? { ...pet, is_active: false } : pet,
+          ),
+        );
+        feedback.toast({
+          title: "Pet deactivated",
+          description: `${pet.name} was deactivated successfully.`,
+          variant: "success",
+        });
       },
     });
   }
@@ -221,7 +230,14 @@ export default function VendorCataloguePage() {
             {salesOnly && <p>Showing pets listed for sale.</p>}
           </div>
 
-          <Link className="catalogue-add-button" to={activeBusiness ? vendorBusinessPath(String(activeBusiness.id), "listings/new") : "/vendor/listings/new"}>
+          <Link
+            className="catalogue-add-button"
+            to={
+              activeBusiness
+                ? vendorBusinessPath(String(activeBusiness.id), "listings/new")
+                : "/vendor/listings/new"
+            }
+          >
             <Plus size={18} />
             Add pet listing
           </Link>
@@ -237,21 +253,17 @@ export default function VendorCataloguePage() {
           </div>
         )}
 
-        {successMessage && (
-          <div className="catalogue-success" role="status">
-            {successMessage}
-            <button
-              type="button"
-              aria-label="Dismiss success message"
-              onClick={() => setSuccessMessage("")}
-            >
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
         {loading && (
-          <div className="catalogue-loading" role="status" aria-label="Fetching your pet listings"><span className="skeleton-visually-hidden">Fetching your pet listings...</span><SkeletonRows count={5} /></div>
+          <div
+            className="catalogue-loading"
+            role="status"
+            aria-label="Fetching your pet listings"
+          >
+            <span className="skeleton-visually-hidden">
+              Fetching your pet listings...
+            </span>
+            <SkeletonRows count={5} />
+          </div>
         )}
 
         {!loading && !error && visiblePets.length === 0 && (
@@ -260,17 +272,21 @@ export default function VendorCataloguePage() {
               <PawPrint size={30} />
             </span>
 
-            <p className="catalogue-welcome">{salesOnly ? "Pet sales" : "A little space for new beginnings"}</p>
+            <p className="catalogue-welcome">
+              {salesOnly ? "Pet sales" : "A little space for new beginnings"}
+            </p>
 
-            <h3>{salesOnly ? "No pets for sale yet" : "Your catalogue is waiting for its first pet!"}</h3>
+            <h3>
+              {salesOnly
+                ? "No pets for sale yet"
+                : "Your catalogue is waiting for its first pet!"}
+            </h3>
 
             <p>
               Every great pet story starts somewhere. Once your business is
               registered, you can add your first listing and help a pet find its
               next home.
             </p>
-
-            
 
             <span className="catalogue-footnote">
               Your next listing starts here.
@@ -281,12 +297,22 @@ export default function VendorCataloguePage() {
         {!loading && !error && visiblePets.length > 0 && (
           <div className="catalogue-grid">
             {visiblePets.map((pet) => {
-              const sortedImages = [...(pet.images ?? [])].sort((a, b) => Number(typeof b !== "string" && b.is_primary) - Number(typeof a !== "string" && a.is_primary));
+              const sortedImages = [...(pet.images ?? [])].sort(
+                (a, b) =>
+                  Number(typeof b !== "string" && b.is_primary) -
+                  Number(typeof a !== "string" && a.is_primary),
+              );
               const cardImages = sortedImages.slice(0, 2);
-              const photoIndex = Math.min(cardPhotoIndexes[pet.pet_id] ?? 0, Math.max(0, cardImages.length - 1));
+              const photoIndex = Math.min(
+                cardPhotoIndexes[pet.pet_id] ?? 0,
+                Math.max(0, cardImages.length - 1),
+              );
               const status = listingStatus(pet);
               const detailPath = activeBusiness
-                ? vendorBusinessPath(String(activeBusiness.id), `listings/${pet.pet_id}`)
+                ? vendorBusinessPath(
+                    String(activeBusiness.id),
+                    `listings/${pet.pet_id}`,
+                  )
                 : `/vendor/listings/${pet.pet_id}`;
 
               return (
@@ -296,8 +322,12 @@ export default function VendorCataloguePage() {
                   role="link"
                   tabIndex={0}
                   onClick={(event) => {
-                    if (ignoreNextCardClick.current) { ignoreNextCardClick.current = false; return; }
-                    if ((event.target as HTMLElement).closest("button, a")) return;
+                    if (ignoreNextCardClick.current) {
+                      ignoreNextCardClick.current = false;
+                      return;
+                    }
+                    if ((event.target as HTMLElement).closest("button, a"))
+                      return;
                     navigate(detailPath);
                   }}
                   onKeyDown={(event) => {
@@ -309,18 +339,39 @@ export default function VendorCataloguePage() {
                   }}
                   aria-label={`View ${pet.name} listing details`}
                 >
-                  <div className="catalogue-photo"
-                    onTouchStart={(event) => { cardTouchStartX.current = event.touches[0]?.clientX ?? null; }}
+                  <div
+                    className="catalogue-photo"
+                    onTouchStart={(event) => {
+                      cardTouchStartX.current =
+                        event.touches[0]?.clientX ?? null;
+                    }}
                     onTouchEnd={(event) => {
                       const startX = cardTouchStartX.current;
                       const endX = event.changedTouches[0]?.clientX;
-                      if (startX === null || endX === undefined || Math.abs(endX - startX) < 35 || cardImages.length < 2) return;
+                      if (
+                        startX === null ||
+                        endX === undefined ||
+                        Math.abs(endX - startX) < 35 ||
+                        cardImages.length < 2
+                      )
+                        return;
                       ignoreNextCardClick.current = true;
-                      setCardPhotoIndexes((current) => ({ ...current, [pet.pet_id]: (photoIndex + (endX < startX ? 1 : cardImages.length - 1)) % cardImages.length }));
+                      setCardPhotoIndexes((current) => ({
+                        ...current,
+                        [pet.pet_id]:
+                          (photoIndex +
+                            (endX < startX ? 1 : cardImages.length - 1)) %
+                          cardImages.length,
+                      }));
                       cardTouchStartX.current = null;
-                    }}>
+                    }}
+                  >
                     {cardImages.length ? (
-                      <img className="catalogue-card-carousel-image" src={imageUrl(cardImages[photoIndex])} alt={`${pet.name} photo ${photoIndex + 1}`} />
+                      <img
+                        className="catalogue-card-carousel-image"
+                        src={imageUrl(cardImages[photoIndex])}
+                        alt={`${pet.name} photo ${photoIndex + 1}`}
+                      />
                     ) : (
                       <div className="catalogue-no-photo">
                         <ImageIcon size={30} />
@@ -341,22 +392,67 @@ export default function VendorCataloguePage() {
                     >
                       {status}
                     </span>
-                    {cardImages.length > 1 && <>
-                      <button type="button" className="catalogue-photo-arrow catalogue-photo-prev" aria-label={`Previous ${pet.name} photo`} onClick={(event) => { event.stopPropagation(); setCardPhotoIndexes((current) => ({ ...current, [pet.pet_id]: (photoIndex + cardImages.length - 1) % cardImages.length })); }}><ChevronLeft size={19} /></button>
-                      <button type="button" className="catalogue-photo-arrow catalogue-photo-next" aria-label={`Next ${pet.name} photo`} onClick={(event) => { event.stopPropagation(); setCardPhotoIndexes((current) => ({ ...current, [pet.pet_id]: (photoIndex + 1) % cardImages.length })); }}><ChevronRight size={19} /></button>
-                      <div className="catalogue-photo-indicators" aria-label={`Photo ${photoIndex + 1} of ${cardImages.length}`}>
-                        {cardImages.map((_, index) => <span key={index} className={index === photoIndex ? "active" : ""} />)}
-                      </div>
-                    </>}
-                    {sortedImages.length > 2 && <Link className="catalogue-see-more" to={detailPath} onClick={(event) => event.stopPropagation()}>See More</Link>}
+                    {cardImages.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className="catalogue-photo-arrow catalogue-photo-prev"
+                          aria-label={`Previous ${pet.name} photo`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setCardPhotoIndexes((current) => ({
+                              ...current,
+                              [pet.pet_id]:
+                                (photoIndex + cardImages.length - 1) %
+                                cardImages.length,
+                            }));
+                          }}
+                        >
+                          <ChevronLeft size={19} />
+                        </button>
+                        <button
+                          type="button"
+                          className="catalogue-photo-arrow catalogue-photo-next"
+                          aria-label={`Next ${pet.name} photo`}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setCardPhotoIndexes((current) => ({
+                              ...current,
+                              [pet.pet_id]:
+                                (photoIndex + 1) % cardImages.length,
+                            }));
+                          }}
+                        >
+                          <ChevronRight size={19} />
+                        </button>
+                        <div
+                          className="catalogue-photo-indicators"
+                          aria-label={`Photo ${photoIndex + 1} of ${cardImages.length}`}
+                        >
+                          {cardImages.map((_, index) => (
+                            <span
+                              key={index}
+                              className={index === photoIndex ? "active" : ""}
+                            />
+                          ))}
+                        </div>
+                      </>
+                    )}
+                    {sortedImages.length > 2 && (
+                      <Link
+                        className="catalogue-see-more"
+                        to={detailPath}
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        See More
+                      </Link>
+                    )}
                   </div>
 
                   <div className="catalogue-card-content">
                     <div className="catalogue-card-heading">
                       <h3>{pet.name}</h3>
-                      <span className="catalogue-pet-id">
-                        #{pet.pet_id}
-                      </span>
+                      <span className="catalogue-pet-id">#{pet.pet_id}</span>
                     </div>
 
                     <p className="catalogue-pet-details">
@@ -364,7 +460,9 @@ export default function VendorCataloguePage() {
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
-                    <p className="catalogue-description-preview">{pet.description?.trim() || "No description provided."}</p>
+                    <p className="catalogue-description-preview">
+                      {pet.description?.trim() || "No description provided."}
+                    </p>
 
                     <div className="catalogue-card-footer">
                       <span className="catalogue-type">
@@ -384,12 +482,8 @@ export default function VendorCataloguePage() {
                       <button
                         type="button"
                         className="catalogue-deactivate-button"
-                        disabled={
-                          pet.is_active === false || !pet.approved
-                        }
-                        onClick={() =>
-                          openConfirmation(pet, "deactivate")
-                        }
+                        disabled={pet.is_active === false || !pet.approved}
+                        onClick={() => openConfirmation(pet, "deactivate")}
                       >
                         <Power size={16} />
                         {pet.is_active === false
@@ -397,7 +491,17 @@ export default function VendorCataloguePage() {
                           : "Deactivate Listing"}
                       </button>
 
-                      <Link className="catalogue-edit-button" to={activeBusiness ? vendorBusinessPath(String(activeBusiness.id), `edit-pet/${pet.pet_id}`) : "/vendor/edit-pet/" + pet.pet_id}>
+                      <Link
+                        className="catalogue-edit-button"
+                        to={
+                          activeBusiness
+                            ? vendorBusinessPath(
+                                String(activeBusiness.id),
+                                `edit-pet/${pet.pet_id}`,
+                              )
+                            : "/vendor/edit-pet/" + pet.pet_id
+                        }
+                      >
                         <Pencil size={16} />
                         Edit listing
                       </Link>
@@ -408,7 +512,6 @@ export default function VendorCataloguePage() {
             })}
           </div>
         )}
-
       </div>
     </VendorLayout>
   );

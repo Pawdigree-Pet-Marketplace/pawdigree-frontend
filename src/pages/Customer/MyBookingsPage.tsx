@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from "react";
 import SkeletonRows from "../../components/common/SkeletonRows";
 import { useFeedback } from "../../components/feedback";
@@ -9,6 +8,8 @@ import {
   PawPrint,
   AlertCircle,
   CheckCircle2,
+  Store,
+  Wallet,
   XCircle,
   Hourglass,
   ClipboardList,
@@ -24,7 +25,10 @@ import {
   type BookingStatus,
   type FreeTimesResponse,
 } from "../../services/bookings/bookingApi";
+import { formatAgeMonths } from "../../utils/petAge";
+import { useBookingPayment } from "../../hooks/useBookingPayment";
 import "./MyBookingsPage.css";
+import "./MyBookingsExtras.css";
 
 type DialogMode = "reschedule" | null;
 
@@ -97,19 +101,34 @@ function BookingStatusIcon({ status }: { status: BookingStatus }) {
   }
 }
 
+// Fields a booking may carry beyond the basics. They are optional, so older
+// bookings and servers that do not send them still work.
+type BookingExtras = {
+  business_name?: string | null;
+  pet_type?: string | null;
+  pet_name?: string | null;
+  pet_breed?: string | null;
+  pet_age_months?: number | null;
+  price?: string | null;
+  payment_method?: string | null;
+  payment_status?: string | null;
+  payment_due_at?: string | null;
+};
+
 export default function MyBookingsPage() {
   const feedbackApi = useFeedback();
+  const payForBooking = useBookingPayment();
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   const [dialogMode, setDialogMode] = useState<DialogMode>(null);
-  const [activeBooking, setActiveBooking] =
-    useState<BookingResponse | null>(null);
+  const [activeBooking, setActiveBooking] = useState<BookingResponse | null>(
+    null,
+  );
 
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState("");
-  const [feedback, setFeedback] = useState("");
 
   const [today, setToday] = useState("");
   const [currentTime, setCurrentTime] = useState<number | null>(null);
@@ -170,11 +189,7 @@ export default function MyBookingsPage() {
 
   // Load available times whenever the rescheduling date changes.
   useEffect(() => {
-    if (
-      !activeBooking ||
-      dialogMode !== "reschedule" ||
-      !selectedDate
-    ) {
+    if (!activeBooking || dialogMode !== "reschedule" || !selectedDate) {
       return;
     }
 
@@ -229,7 +244,6 @@ export default function MyBookingsPage() {
 
   // Open the cancellation confirmation dialog.
   const handleOpenCancel = (booking: BookingResponse) => {
-    setFeedback("");
     void feedbackApi.confirm({
       title: `Cancel booking #${booking.booking_id}?`,
       description: `Are you sure you want to cancel your ${booking.service_name} appointment? This will release the appointment time for other customers.`,
@@ -239,7 +253,11 @@ export default function MyBookingsPage() {
       onConfirm: async () => {
         const updatedBooking = await cancelCustomerBooking(booking.booking_id);
         updateBooking(updatedBooking);
-        setFeedback(`Booking #${updatedBooking.booking_id} has been cancelled successfully.`);
+        void feedbackApi.alert({
+          title: "Booking cancelled",
+          description: `Booking #${updatedBooking.booking_id} has been cancelled successfully.`,
+          variant: "success",
+        });
       },
     });
   };
@@ -254,7 +272,6 @@ export default function MyBookingsPage() {
     setAvailabilityError("");
     setAvailabilityLoading(true);
     setActionError("");
-    setFeedback("");
   };
 
   // Close the active dialog.
@@ -273,18 +290,25 @@ export default function MyBookingsPage() {
     actionBusyRef.current = actionLoading;
   });
 
-  const rescheduleDialogOpen = dialogMode === "reschedule" && activeBooking !== null;
+  const rescheduleDialogOpen =
+    dialogMode === "reschedule" && activeBooking !== null;
   useEffect(() => {
     if (!rescheduleDialogOpen) return;
-    previousDialogFocus.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+    previousDialogFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const dialog = rescheduleDialogRef.current;
     document.getElementById("reschedule-date")?.focus();
 
-    const focusable = () => dialog
-      ? [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]")]
-      : [];
+    const focusable = () =>
+      dialog
+        ? [
+            ...dialog.querySelectorAll<HTMLElement>(
+              "button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href]",
+            ),
+          ]
+        : [];
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -300,7 +324,10 @@ export default function MyBookingsPage() {
       }
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || document.activeElement === dialog)
+      ) {
         event.preventDefault();
         last.focus();
       } else if (!event.shiftKey && document.activeElement === last) {
@@ -343,9 +370,11 @@ export default function MyBookingsPage() {
       );
 
       updateBooking(updatedBooking);
-      setFeedback(
-        `Booking #${updatedBooking.booking_id} has been rescheduled. It is now awaiting vendor approval.`,
-      );
+      void feedbackApi.alert({
+        title: "Booking rescheduled",
+        description: `Booking #${updatedBooking.booking_id} has been rescheduled. It is now awaiting vendor approval.`,
+        variant: "success",
+      });
       setDialogMode(null);
       setActiveBooking(null);
     } catch (err) {
@@ -409,30 +438,23 @@ export default function MyBookingsPage() {
 
           {!loading && !error && (
             <span className="my-bookings-count">
-              {bookings.length}{" "}
-              {bookings.length === 1 ? "booking" : "bookings"}
+              {bookings.length} {bookings.length === 1 ? "booking" : "bookings"}
             </span>
           )}
         </div>
 
-        {/* Success feedback */}
-        {feedback && (
-          <div className="my-bookings-feedback" role="status">
-            <CheckCircle2 size={19} />
-            <span>{feedback}</span>
-            <button
-              type="button"
-              aria-label="Dismiss message"
-              onClick={() => setFeedback("")}
-            >
-              <X size={17} />
-            </button>
-          </div>
-        )}
-
         {/* Loading state */}
         {loading && (
-          <div className="my-bookings-loading" role="status" aria-label="Loading your bookings"><span className="skeleton-visually-hidden">Loading your bookings...</span><SkeletonRows count={4} /></div>
+          <div
+            className="my-bookings-loading"
+            role="status"
+            aria-label="Loading your bookings"
+          >
+            <span className="skeleton-visually-hidden">
+              Loading your bookings...
+            </span>
+            <SkeletonRows count={4} />
+          </div>
         )}
 
         {/* Error state */}
@@ -478,12 +500,18 @@ export default function MyBookingsPage() {
           <div className="my-bookings-list">
             {bookings.map((booking) => {
               const status = statusConfig[booking.status];
+              const extras = booking as BookingResponse & BookingExtras;
+              const petFacts = [
+                extras.pet_type
+                  ? extras.pet_type.charAt(0).toUpperCase() +
+                    extras.pet_type.slice(1)
+                  : "",
+                extras.pet_breed,
+                formatAgeMonths(extras.pet_age_months),
+              ].filter(Boolean);
 
               return (
-                <article
-                  className="my-booking-card"
-                  key={booking.booking_id}
-                >
+                <article className="my-booking-card" key={booking.booking_id}>
                   <div className="my-booking-card-top">
                     <div className="my-booking-service">
                       <div className="my-booking-service-icon">
@@ -496,12 +524,17 @@ export default function MyBookingsPage() {
                         </span>
 
                         <h3>{booking.service_name}</h3>
+
+                        {extras.business_name?.trim() && (
+                          <span className="my-booking-business">
+                            <Store size={14} aria-hidden="true" />
+                            {extras.business_name.trim()}
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    <span
-                      className={`my-booking-status ${status.className}`}
-                    >
+                    <span className={`my-booking-status ${status.className}`}>
                       <BookingStatusIcon status={booking.status} />
                       {status.label}
                     </span>
@@ -531,6 +564,17 @@ export default function MyBookingsPage() {
                     </div>
                   </div>
 
+                  {/* The pet this booking is for */}
+                  {extras.pet_type && (
+                    <div className="my-booking-pet">
+                      <PawPrint size={16} aria-hidden="true" />
+                      <div>
+                        <strong>{extras.pet_name?.trim() || "Your pet"}</strong>
+                        <span>{petFacts.join(" · ")}</span>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Customer's booking notes */}
                   {booking.notes?.trim() && (
                     <div className="my-booking-note">
@@ -547,6 +591,69 @@ export default function MyBookingsPage() {
                         <p>{booking.decision_reason}</p>
                       </div>
                     )}
+
+                  {booking.status === "accepted" &&
+                    (() => {
+                      const online =
+                        extras.payment_method?.toLowerCase() === "online";
+                      const payStatus = extras.payment_status?.toLowerCase();
+                      const paid = payStatus === "paid";
+                      const refunded = payStatus === "refunded";
+                      const unpaid = !paid && !refunded;
+                      const dueAt = extras.payment_due_at
+                        ? new Date(extras.payment_due_at)
+                        : null;
+                      const dueValid =
+                        dueAt !== null && !Number.isNaN(dueAt.getTime());
+                      const open =
+                        online &&
+                        unpaid &&
+                        dueValid &&
+                        dueAt.getTime() > Date.now();
+                      const missedDeadline =
+                        online &&
+                        unpaid &&
+                        dueValid &&
+                        dueAt.getTime() <= Date.now();
+                      const price = Number(extras.price);
+
+                      return (
+                        <div className="my-booking-payment-block">
+                          <p className="my-booking-payment">
+                            <Wallet size={15} aria-hidden="true" />
+                            {paid
+                              ? "Paid online. Thank you!"
+                              : refunded
+                                ? "Your online payment was refunded."
+                                : online
+                                  ? missedDeadline
+                                    ? "The payment deadline has passed."
+                                    : "Payment due online."
+                                  : "Payment: pay at your visit."}
+                            {extras.price && Number.isFinite(price)
+                              ? ` Total UGX ${price.toLocaleString("en-UG", { maximumFractionDigits: 0 })}.`
+                              : ""}
+                          </p>
+
+                          {open && dueAt && (
+                            <p className="my-booking-payment-deadline">
+                              Pay before {formatDate(dueAt.toISOString())},{" "}
+                              {formatTime(dueAt.toISOString())}.
+                            </p>
+                          )}
+
+                          {open && (
+                            <button
+                              type="button"
+                              className="my-booking-pay-button"
+                              onClick={() => payForBooking(booking.booking_id)}
+                            >
+                              Pay now
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                   {/* Booking management actions */}
                   {canManageBooking(booking) && (
@@ -597,9 +704,7 @@ export default function MyBookingsPage() {
             <div className="my-booking-modal-header">
               <div>
                 <span>Booking #{activeBooking.booking_id}</span>
-                <h2 id="my-booking-modal-title">
-                  Reschedule booking
-                </h2>
+                <h2 id="my-booking-modal-title">Reschedule booking</h2>
               </div>
 
               <button
@@ -613,88 +718,85 @@ export default function MyBookingsPage() {
               </button>
             </div>
 
-            <div className="my-booking-modal-content" id="my-booking-modal-description">
-                  <p>
-                    Choose a new date and available appointment time for{" "}
-                    <strong>{activeBooking.service_name}</strong>.
-                  </p>
+            <div
+              className="my-booking-modal-content"
+              id="my-booking-modal-description"
+            >
+              <p>
+                Choose a new date and available appointment time for{" "}
+                <strong>{activeBooking.service_name}</strong>.
+              </p>
 
-                  <div className="my-booking-form-field">
-                    <label htmlFor="reschedule-date">
-                      New appointment date
-                    </label>
+              <div className="my-booking-form-field">
+                <label htmlFor="reschedule-date">New appointment date</label>
 
-                    <input
-                      id="reschedule-date"
-                      type="date"
-                      min={today}
-                      value={selectedDate}
-                      onChange={(event) => {
-                        setSelectedDate(event.target.value);
-                        setSelectedTime("");
-                        setAvailabilityLoading(true);
-                        setAvailableTimes([]);
-                        setAvailabilityError("");
-                      }}
-                    />
-                  </div>
+                <input
+                  id="reschedule-date"
+                  type="date"
+                  min={today}
+                  value={selectedDate}
+                  onChange={(event) => {
+                    setSelectedDate(event.target.value);
+                    setSelectedTime("");
+                    setAvailabilityLoading(true);
+                    setAvailableTimes([]);
+                    setAvailabilityError("");
+                  }}
+                />
+              </div>
 
-                  <div className="my-booking-form-field">
-                    <label htmlFor="reschedule-time">
-                      Available appointment times
-                    </label>
+              <div className="my-booking-form-field">
+                <label htmlFor="reschedule-time">
+                  Available appointment times
+                </label>
 
-                    <select
-                      id="reschedule-time"
-                      value={selectedTime}
-                      onChange={(event) =>
-                        setSelectedTime(event.target.value)
-                      }
-                      disabled={
-                        availabilityLoading || availableTimes.length === 0
-                      }
-                    >
-                      <option value="">
-                        {availabilityLoading
-                          ? "Loading available times..."
-                          : availableTimes.length === 0
-                            ? "No available times"
-                            : "Select an appointment time"}
-                      </option>
+                <select
+                  id="reschedule-time"
+                  value={selectedTime}
+                  onChange={(event) => setSelectedTime(event.target.value)}
+                  disabled={availabilityLoading || availableTimes.length === 0}
+                >
+                  <option value="">
+                    {availabilityLoading
+                      ? "Loading available times..."
+                      : availableTimes.length === 0
+                        ? "No available times"
+                        : "Select an appointment time"}
+                  </option>
 
-                      {availableTimes.map((time) => (
-                        <option key={time} value={time}>
-                          {formatTime(time)}
-                        </option>
-                      ))}
-                    </select>
+                  {availableTimes.map((time) => (
+                    <option key={time} value={time}>
+                      {formatTime(time)}
+                    </option>
+                  ))}
+                </select>
 
-                    {availabilityLoading && (
-                      <span className="my-booking-field-hint">
-                        Checking available appointment times...
-                      </span>
-                    )}
+                {availabilityLoading && (
+                  <span className="my-booking-field-hint">
+                    Checking available appointment times...
+                  </span>
+                )}
 
-                    {!availabilityLoading &&
-                      !availabilityError &&
-                      availableTimes.length === 0 && (
-                        <span className="my-booking-field-hint">
-                          No appointments are available on this date. Please
-                          choose another date.
-                        </span>
-                      )}
+                {!availabilityLoading &&
+                  !availabilityError &&
+                  availableTimes.length === 0 && (
+                    <span className="my-booking-field-hint">
+                      No appointments are available on this date. Please choose
+                      another date.
+                    </span>
+                  )}
 
-                    {availabilityError && (
-                      <span className="my-booking-field-error" role="alert">
-                        {availabilityError}
-                      </span>
-                    )}
-                  </div>
+                {availabilityError && (
+                  <span className="my-booking-field-error" role="alert">
+                    {availabilityError}
+                  </span>
+                )}
+              </div>
 
-                  <p className="my-booking-modal-hint">
-                    Your rescheduled booking will return to Pending while the
-                    vendor reviews the new appointment time.
-                  </p>
+              <p className="my-booking-modal-hint">
+                Your rescheduled booking will return to Pending while the vendor
+                reviews the new appointment time.
+              </p>
               {actionError && (
                 <div className="my-booking-action-error" role="alert">
                   <AlertCircle size={17} />
@@ -714,17 +816,13 @@ export default function MyBookingsPage() {
               </button>
 
               <button
-                  type="button"
-                  className="my-booking-modal-primary"
-                  onClick={handleConfirmReschedule}
-                  disabled={
-                    actionLoading ||
-                    availabilityLoading ||
-                    !selectedTime
-                  }
-                >
-                  {actionLoading ? "Rescheduling..." : "Confirm new time"}
-                </button>
+                type="button"
+                className="my-booking-modal-primary"
+                onClick={handleConfirmReschedule}
+                disabled={actionLoading || availabilityLoading || !selectedTime}
+              >
+                {actionLoading ? "Rescheduling..." : "Confirm new time"}
+              </button>
             </div>
           </section>
         </div>
