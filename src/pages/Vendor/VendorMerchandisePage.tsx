@@ -153,7 +153,13 @@ export default function VendorMerchandisePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const showSuccess = (message: string) => {
+    void feedback.alert({
+      title: "Done",
+      description: message,
+      variant: "success",
+    });
+  };
 
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Merchandise | null>(
@@ -182,9 +188,10 @@ export default function VendorMerchandisePage() {
 
   useEffect(() => {
     if (!previewOpen) return;
-    previousPreviewFocus.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+    previousPreviewFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     previewCloseRef.current?.focus();
     const dialog = previewDialogRef.current;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -192,11 +199,23 @@ export default function VendorMerchandisePage() {
         event.preventDefault();
         setPreviewImage(null);
       } else if (event.key === "Tab" && dialog) {
-        const items = [...dialog.querySelectorAll<HTMLElement>("button:not(:disabled), a[href], [tabindex='0']")];
-        if (!items.length) { event.preventDefault(); dialog.focus(); return; }
+        const items = [
+          ...dialog.querySelectorAll<HTMLElement>(
+            "button:not(:disabled), a[href], [tabindex='0']",
+          ),
+        ];
+        if (!items.length) {
+          event.preventDefault();
+          dialog.focus();
+          return;
+        }
         const first = items[0];
         const last = items[items.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
+        if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === dialog)
+        ) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -374,7 +393,6 @@ export default function VendorMerchandisePage() {
     setRemovedImageIds(new Set());
     setShowForm(true);
     setError("");
-    setSuccess("");
     setDescriptionError("");
   }
 
@@ -391,7 +409,6 @@ export default function VendorMerchandisePage() {
     setRemovedImageIds(new Set());
     setShowForm(true);
     setError("");
-    setSuccess("");
     setDescriptionError("");
   }
 
@@ -502,7 +519,6 @@ export default function VendorMerchandisePage() {
 
     setSaving(true);
     setError("");
-    setSuccess("");
     setUploadProgress(
       totalImageOperations
         ? {
@@ -592,7 +608,7 @@ export default function VendorMerchandisePage() {
         });
       }
 
-      setSuccess(
+      showSuccess(
         saveMessage(
           savedProduct,
           editingProduct
@@ -605,7 +621,7 @@ export default function VendorMerchandisePage() {
       const message = err instanceof Error ? err.message : "";
       setDescriptionError(getDescriptionErrorFromMessage(message) ?? "");
       if (productSaved) {
-        setSuccess(
+        showSuccess(
           "Product details were saved. Resolve the photo issue and submit again to finish.",
         );
       }
@@ -621,20 +637,25 @@ export default function VendorMerchandisePage() {
   async function handleDeactivate(product: Merchandise) {
     await feedback.confirm({
       title: `Deactivate “${product.name}”?`,
-      description: "This product will no longer be active or visible to customers.",
+      description:
+        "This product will no longer be active or visible to customers.",
       confirmLabel: "Deactivate product",
       destructive: true,
       onConfirm: async () => {
         setError("");
-        setSuccess("");
         try {
           await deactivateMerchandise(product.id, selectedBusinessId);
-          setProducts((current) => current.map((item) =>
-            item.id === product.id ? { ...item, is_active: false } : item,
-          ));
-          setSuccess("Product deactivated successfully.");
+          setProducts((current) =>
+            current.map((item) =>
+              item.id === product.id ? { ...item, is_active: false } : item,
+            ),
+          );
+          showSuccess("Product deactivated successfully.");
         } catch (err) {
-          const message = err instanceof Error ? err.message : "Could not deactivate this product.";
+          const message =
+            err instanceof Error
+              ? err.message
+              : "Could not deactivate this product.";
           setError(message);
           throw new Error(message, { cause: err });
         }
@@ -694,12 +715,6 @@ export default function VendorMerchandisePage() {
         {error && (
           <div className="vm-message vm-message--error" role="alert">
             {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="vm-message vm-message--success" role="status">
-            {success}
           </div>
         )}
 
@@ -997,7 +1012,16 @@ export default function VendorMerchandisePage() {
           </div>
 
           {loading ? (
-            <div className="vm-loading" role="status" aria-label="Loading merchandise"><span className="skeleton-visually-hidden">Loading merchandise...</span><SkeletonRows count={4} /></div>
+            <div
+              className="vm-loading"
+              role="status"
+              aria-label="Loading merchandise"
+            >
+              <span className="skeleton-visually-hidden">
+                Loading merchandise...
+              </span>
+              <SkeletonRows count={4} />
+            </div>
           ) : businessProducts.length === 0 ? (
             <div className="vm-empty">
               <Package size={36} />
@@ -1089,7 +1113,9 @@ export default function VendorMerchandisePage() {
         {previewImage && (
           <div
             className="vm-image-preview-backdrop"
-            onClick={(event) => { if (event.target === event.currentTarget) setPreviewImage(null); }}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setPreviewImage(null);
+            }}
           >
             <section
               ref={previewDialogRef}

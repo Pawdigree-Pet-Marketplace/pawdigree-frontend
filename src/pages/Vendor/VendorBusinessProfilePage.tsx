@@ -15,7 +15,10 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { vendorBusinessPath } from "../../services/vendorBusinessRoutes";
-import { mapVendorBusinesses, useVendorBusiness } from "../../services/vendorBusinessStore";
+import {
+  mapVendorBusinesses,
+  useVendorBusiness,
+} from "../../services/vendorBusinessStore";
 import VendorBusinessUpdateForm, {
   type Business,
 } from "../../components/VendorBusinessUpdateForm/VendorBusinessUpdateForm";
@@ -25,6 +28,7 @@ import API_BASE_URL from "../../services/api";
 import { vendorAuthenticatedFetch } from "../../services/vendorAuthenticatedFetch";
 import { fetchPetsByBusiness } from "../../services/petsApi";
 import { fetchPublicBusinessById } from "../../services/publicBusinessesApi";
+import { useFeedback } from "../../components/feedback";
 
 import "./VendorBusinessProfilePage.css";
 
@@ -144,8 +148,12 @@ export default function VendorBusinessProfilePage() {
   const navigate = useNavigate();
   const activeBusiness = useVendorBusiness();
 
-  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(null);
-  const [editingBusinessId, setEditingBusinessId] = useState<string | null>(null);
+  const [selectedBusinessId, setSelectedBusinessId] = useState<string | null>(
+    null,
+  );
+  const [editingBusinessId, setEditingBusinessId] = useState<string | null>(
+    null,
+  );
 
   const [state, setState] = useState<PageState>({
     status: "loading",
@@ -166,7 +174,11 @@ export default function VendorBusinessProfilePage() {
         if (!cancelled) {
           setState({ status: "ready", businesses });
           setSelectedBusinessId(
-            activeBusiness?.id ? String(activeBusiness.id) : businesses[0]?.id ? String(businesses[0].id) : null,
+            activeBusiness?.id
+              ? String(activeBusiness.id)
+              : businesses[0]?.id
+                ? String(businesses[0].id)
+                : null,
           );
         }
       } catch {
@@ -221,7 +233,16 @@ export default function VendorBusinessProfilePage() {
       <div className="dashboard-content bp-page">
         {state.status === "loading" ? (
           <div className="bp-empty-card" role="status">
-            <div className="vendor-businesses-loading" role="status" aria-label="Loading your businesses"><span className="skeleton-visually-hidden">Loading your businesses…</span><SkeletonRows count={3} /></div>
+            <div
+              className="vendor-businesses-loading"
+              role="status"
+              aria-label="Loading your businesses"
+            >
+              <span className="skeleton-visually-hidden">
+                Loading your businesses…
+              </span>
+              <SkeletonRows count={3} />
+            </div>
           </div>
         ) : state.status === "error" ? (
           <div className="bp-empty-card" role="alert">
@@ -285,14 +306,21 @@ export default function VendorBusinessProfilePage() {
                         key={id}
                       >
                         <div>
-                          <h3>{business.name?.trim() || "Business name unavailable"}</h3>
+                          <h3>
+                            {business.name?.trim() ||
+                              "Business name unavailable"}
+                          </h3>
                           <p>
                             {business.city_district ||
                               business.location_district ||
                               business.city ||
                               "Location not set"}
                           </p>
-                          <p>{cap(business.business_type || "Business type not set")}</p>
+                          <p>
+                            {cap(
+                              business.business_type || "Business type not set",
+                            )}
+                          </p>
                           <span
                             className={`bp-business-status bp-business-status--${(business.verification_status || "draft").toLowerCase()}`}
                           >
@@ -300,10 +328,33 @@ export default function VendorBusinessProfilePage() {
                           </span>
                         </div>
                         <div className="bp-business-actions">
-                          {business.verification_status?.toLowerCase() === "draft" && <>
-                            <button type="button" className="bp-business-select" onClick={() => navigate(`/vendor/business/${encodeURIComponent(id)}/draft-preview`)}>Preview draft</button>
-                            <button type="button" className="bp-business-select" onClick={() => navigate(`/vendor/business-registration/${encodeURIComponent(id)}`)}>Continue editing</button>
-                          </>}
+                          {business.verification_status?.toLowerCase() ===
+                            "draft" && (
+                            <>
+                              <button
+                                type="button"
+                                className="bp-business-select"
+                                onClick={() =>
+                                  navigate(
+                                    `/vendor/business/${encodeURIComponent(id)}/draft-preview`,
+                                  )
+                                }
+                              >
+                                Preview draft
+                              </button>
+                              <button
+                                type="button"
+                                className="bp-business-select"
+                                onClick={() =>
+                                  navigate(
+                                    `/vendor/business-registration/${encodeURIComponent(id)}`,
+                                  )
+                                }
+                              >
+                                Continue editing
+                              </button>
+                            </>
+                          )}
                           <button
                             type="button"
                             className="bp-business-select"
@@ -317,7 +368,9 @@ export default function VendorBusinessProfilePage() {
                           <button
                             type="button"
                             className="bp-business-select"
-                            onClick={() => navigate(vendorBusinessPath(id, "dashboard"))}
+                            onClick={() =>
+                              navigate(vendorBusinessPath(id, "dashboard"))
+                            }
                           >
                             Work with this business
                           </button>
@@ -337,8 +390,8 @@ export default function VendorBusinessProfilePage() {
               </div>
             )}
 
-            {selectedBusiness && (
-              editingBusinessId === selectedBusinessId ? (
+            {selectedBusiness &&
+              (editingBusinessId === selectedBusinessId ? (
                 <VendorBusinessUpdateForm
                   business={selectedBusiness}
                   onSaved={saveBusiness}
@@ -369,8 +422,6 @@ export default function VendorBusinessProfilePage() {
                   />
                 </>
               ))}
-
-          
           </>
         )}
       </div>
@@ -403,7 +454,7 @@ function VendorProfileView({
     null,
   );
   const [imageUploadError, setImageUploadError] = useState("");
-  const [imageUploadSuccess, setImageUploadSuccess] = useState("");
+  const feedback = useFeedback();
   const logoInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
 
@@ -440,7 +491,8 @@ function VendorProfileView({
   const pets = loadedForThis?.pets ?? [];
   const showsPets = catTab === "all" || catTab === "pets";
   const visible = showAll ? pets : pets.slice(0, 6);
-  const verified = verification?.status === "approved" || verification?.status === "verified";
+  const verified =
+    verification?.status === "approved" || verification?.status === "verified";
   const location = business.city_district || business.location_district;
   const hours = formatHours(business.working_hours || business.business_hours);
   const cover = imageUrl(business.cover_image);
@@ -451,7 +503,6 @@ function VendorProfileView({
     field: "logo" | "cover_image",
   ) {
     setImageUploadError("");
-    setImageUploadSuccess("");
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       setImageUploadError("Choose a JPEG, PNG, or WebP image.");
       return;
@@ -484,7 +535,11 @@ function VendorProfileView({
       }
       const updatedBusiness = (await response.json()) as Business;
       onBusinessUpdated(updatedBusiness);
-      setImageUploadSuccess("Business image uploaded successfully.");
+      feedback.toast({
+        title: "Image uploaded",
+        description: "Business image uploaded successfully.",
+        variant: "success",
+      });
     } catch (error) {
       setImageUploadError(
         error instanceof Error
@@ -659,12 +714,9 @@ function VendorProfileView({
         </div>
       </div>
 
-      {(imageUploadError || imageUploadSuccess) && (
-        <p
-          className={`bp-image-upload-feedback${imageUploadError ? " is-error" : " is-success"}`}
-          role={imageUploadError ? "alert" : "status"}
-        >
-          {imageUploadError || imageUploadSuccess}
+      {imageUploadError && (
+        <p className="bp-image-upload-feedback is-error" role="alert">
+          {imageUploadError}
         </p>
       )}
       <p className="bp-image-review-note">

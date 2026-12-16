@@ -17,6 +17,7 @@ import {
 } from "../../utils/bookingSchedule";
 import { entryEndMs, type BookingEntry } from "../../utils/bookingSelection";
 import type { DayState } from "../../hooks/useServiceAvailability";
+import { useFeedback } from "../feedback";
 
 export interface NewBookingTime {
   startMs: number;
@@ -102,6 +103,10 @@ export function BookingDayDialog({
 
   const [timeText, setTimeText] = useState("");
   const [touched, setTouched] = useState(false);
+  const feedback = useFeedback();
+  // True while the "that time can't be added" popup is open, so Escape closes
+  // only that popup and not this one underneath.
+  const noticeOpen = useRef(false);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -126,6 +131,7 @@ export function BookingDayDialog({
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        if (noticeOpen.current) return;
         event.stopPropagation();
         closeRef.current();
         return;
@@ -281,7 +287,21 @@ export function BookingDayDialog({
   function addCurrent(): boolean {
     setTouched(true);
 
-    if (timeProblem || !fitting || limitReached) return false;
+    if (timeProblem || !fitting || limitReached) {
+      if (timeProblem) {
+        noticeOpen.current = true;
+        void feedback
+          .alert({
+            title: "That time can't be added",
+            description: timeProblem,
+            variant: "warning",
+          })
+          .then(() => {
+            noticeOpen.current = false;
+          });
+      }
+      return false;
+    }
 
     onAdd({ startMs: fitting.startMs, count: 1 });
     setTimeText("");
@@ -446,41 +466,36 @@ export function BookingDayDialog({
                 <p
                   id={hintId}
                   className={
-                    showTimeProblem
-                      ? "service-day-hint is-error"
-                      : fitting
-                        ? "service-day-hint is-ok"
-                        : "service-day-hint"
+                    fitting ? "service-day-hint is-ok" : "service-day-hint"
                   }
-                  role={showTimeProblem ? "alert" : undefined}
                 >
-                  {showTimeProblem
-                    ? timeProblem
-                    : fitting
-                      ? `${formatTime(fitting.startMs)} – ${formatTime(fitting.endMs)}${
-                          unitPrice !== null ? ` · ${formatUGX(unitPrice)}` : ""
-                        }`
-                      : startRanges.length > 0
-                        ? `Start anywhere ${startRanges
-                            .map((item) =>
-                              item.from === item.to
-                                ? `at ${formatTime(item.from)}`
-                                : `from ${formatTime(item.from)} to ${formatTime(item.to)}`,
-                            )
-                            .join(", or ")}.`
-                        : "No room left on this date."}
+                  {fitting
+                    ? `${formatTime(fitting.startMs)} – ${formatTime(fitting.endMs)}${
+                        unitPrice !== null ? ` · ${formatUGX(unitPrice)}` : ""
+                      }`
+                    : startRanges.length > 0
+                      ? `Start anywhere ${startRanges
+                          .map((item) =>
+                            item.from === item.to
+                              ? `at ${formatTime(item.from)}`
+                              : `from ${formatTime(item.from)} to ${formatTime(item.to)}`,
+                          )
+                          .join(", or ")}.`
+                      : "No room left on this date."}
                 </p>
               </div>
 
-              {entries.length > 0 && (
-                <div className="service-day-chosen">
-                  <div className="service-day-chosen-head">
-                    <h4>Chosen for this day</h4>
+              <div className="service-day-chosen">
+                <div className="service-day-chosen-head">
+                  <h4>Chosen for this day</h4>
+                  {entries.length > 0 && (
                     <button type="button" onClick={onClear}>
                       Clear this day
                     </button>
-                  </div>
+                  )}
+                </div>
 
+                {entries.length > 0 ? (
                   <ul>
                     {entries.map((entry) => (
                       <li key={entry.id}>
@@ -511,8 +526,12 @@ export function BookingDayDialog({
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
+                ) : (
+                  <p className="service-day-chosen-empty">
+                    Times you add will show up here.
+                  </p>
+                )}
+              </div>
 
               {limitReached && (
                 <p className="service-day-limit" role="status">

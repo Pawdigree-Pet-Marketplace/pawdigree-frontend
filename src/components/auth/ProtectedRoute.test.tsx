@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import ProtectedRoute from "./ProtectedRoute";
@@ -19,12 +19,40 @@ function renderRoute(role?: "CUSTOMER" | "VENDOR", path = "/vendor/documents") {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
-        <Route path="/vendor/documents" element={<ProtectedRoute role="VENDOR"><p>Vendor documents</p></ProtectedRoute>} />
-        <Route path="/customer/dashboard" element={<ProtectedRoute role="CUSTOMER"><p>Customer dashboard</p></ProtectedRoute>} />
-        <Route path="/customer/private" element={<ProtectedRoute role="CUSTOMER"><p>Customer private page</p></ProtectedRoute>} />
-        <Route path="/customer/my-requests" element={<ProtectedRoute role="CUSTOMER"><p>Customer adoption requests</p></ProtectedRoute>} />
+        <Route
+          path="/vendor/documents"
+          element={
+            <ProtectedRoute role="VENDOR">
+              <p>Vendor documents</p>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/customer/dashboard"
+          element={
+            <ProtectedRoute role="CUSTOMER">
+              <p>Customer dashboard</p>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/customer/private"
+          element={
+            <ProtectedRoute role="CUSTOMER">
+              <p>Customer private page</p>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/customer/my-requests"
+          element={
+            <ProtectedRoute role="CUSTOMER">
+              <p>Customer adoption requests</p>
+            </ProtectedRoute>
+          }
+        />
         <Route path="/vendor/dashboard" element={<p>Vendor dashboard</p>} />
-        <Route path="/login" element={<p>Customer login</p>} />
+        <Route path="/customer-login" element={<p>Customer login</p>} />
         <Route path="/vendor/login" element={<p>Vendor login</p>} />
       </Routes>
     </MemoryRouter>,
@@ -32,24 +60,48 @@ function renderRoute(role?: "CUSTOMER" | "VENDOR", path = "/vendor/documents") {
 }
 
 describe("ProtectedRoute", () => {
-  it("redirects unauthenticated visitors to the vendor login page for vendor routes", () => {
+  it("tells unauthenticated visitors to log in and offers the vendor login for vendor routes", () => {
     renderRoute();
-    expect(screen.getByText("Vendor login")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /log in to your vendor account/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Vendor log in" })).toHaveAttribute(
+      "href",
+      "/vendor/login",
+    );
+    expect(screen.queryByText("Vendor documents")).not.toBeInTheDocument();
   });
 
-  it("redirects unauthenticated visitors to the customer login page for customer routes", () => {
+  it("tells unauthenticated visitors to log in and offers the customer login for customer routes", () => {
     renderRoute(undefined, "/customer/dashboard");
-    expect(screen.getByText("Customer login")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Log in to continue" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
+      "href",
+      "/customer-login",
+    );
+    expect(
+      screen.getByRole("link", { name: "Create an account" }),
+    ).toHaveAttribute("href", "/registration");
+    expect(screen.queryByText("Customer dashboard")).not.toBeInTheDocument();
   });
 
-  it("redirects unauthenticated visitors from customer adoption requests to customer login", () => {
+  it("asks unauthenticated visitors to log in before customer adoption requests", () => {
     renderRoute(undefined, "/customer/my-requests");
-    expect(screen.getByText("Customer login")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Log in to continue" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Customer adoption requests"),
+    ).not.toBeInTheDocument();
   });
 
   it("shows access denied when a customer tries to access a vendor route", () => {
     renderRoute("CUSTOMER");
-    expect(screen.getByRole("heading", { name: /you can’t access this page/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /you can’t access this page/i }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Customer dashboard")).not.toBeInTheDocument();
   });
 
@@ -60,31 +112,58 @@ describe("ProtectedRoute", () => {
 
   it("shows access denied when a vendor tries to access a customer route", () => {
     renderRoute("VENDOR", "/customer/private");
-    expect(screen.getByRole("heading", { name: /you can’t access this page/i })).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /you can’t access this page/i }),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Vendor dashboard")).not.toBeInTheDocument();
   });
 
   it("denies vendors access to customer adoption requests", () => {
     renderRoute("VENDOR", "/customer/my-requests");
-    expect(screen.getByRole("heading", { name: /you can’t access this page/i })).toBeInTheDocument();
-    expect(screen.queryByText("Customer adoption requests")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /you can’t access this page/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Customer adoption requests"),
+    ).not.toBeInTheDocument();
   });
 
-  it("preserves the checkout destination when redirecting an anonymous visitor to login", () => {
+  it("preserves the checkout destination when an anonymous visitor chooses to log in", () => {
     function DestinationProbe() {
       const location = useLocation();
-      return <output data-testid="protected-destination">{JSON.stringify(location.state)}</output>;
+      return (
+        <output data-testid="protected-destination">
+          {JSON.stringify(location.state)}
+        </output>
+      );
     }
 
     render(
       <MemoryRouter initialEntries={["/customer/checkout"]}>
         <Routes>
-          <Route path="/customer/checkout" element={<ProtectedRoute role="CUSTOMER"><p>Checkout</p></ProtectedRoute>} />
-          <Route path="/login" element={<DestinationProbe />} />
+          <Route
+            path="/customer/checkout"
+            element={
+              <ProtectedRoute role="CUSTOMER">
+                <p>Checkout</p>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/customer-login" element={<DestinationProbe />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId("protected-destination")).toHaveTextContent('"pathname":"/customer/checkout"');
+    // Nothing redirects until the visitor agrees.
+    expect(
+      screen.queryByTestId("protected-destination"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("link", { name: "Log in" }));
+
+    expect(screen.getByTestId("protected-destination")).toHaveTextContent(
+      '"pathname":"/customer/checkout"',
+    );
   });
 });
+
