@@ -95,6 +95,28 @@ const MAX_MONTHS_AHEAD = 6;
 const MAX_SLOTS = 20;
 const MAX_DATES = 7;
 
+// How the customer will pay. "at_visit" is the backend default, so it is only
+// sent when the customer picks online.
+type PaymentChoice = "at_visit" | "online";
+
+// Services say whether they accept online payment.
+type ServiceWithPayment = Service & { allow_online_payment?: boolean };
+
+function paymentChoiceKey(serviceId?: string): string {
+  return `pawdigree.bookingPayment.${serviceId ?? ""}`;
+}
+
+// Remembered in this tab, so the choice survives a login trip.
+function loadPaymentChoice(serviceId?: string): PaymentChoice {
+  try {
+    return sessionStorage.getItem(paymentChoiceKey(serviceId)) === "online"
+      ? "online"
+      : "at_visit";
+  } catch {
+    return "at_visit";
+  }
+}
+
 // Count words separated by whitespace.
 function countWords(value: string): number {
   return value.trim() ? value.trim().split(/\s+/).length : 0;
@@ -198,6 +220,9 @@ function ServiceDetailsPage() {
   const [bookingLoading, setBookingLoading] = useState(false);
   const [bookingError, setBookingError] = useState("");
   const [bookingNotice, setBookingNotice] = useState("");
+  const [paymentChoice, setPaymentChoice] = useState<PaymentChoice>(() =>
+    loadPaymentChoice(serviceId),
+  );
   // True right after extra words were refused, to explain why nothing happened.
   const [notesCut, setNotesCut] = useState(false);
 
@@ -219,6 +244,16 @@ function ServiceDetailsPage() {
 
   // Current number of words in the additional notes field.
   const notesWordCount = countWords(notes);
+
+  function choosePayment(next: PaymentChoice) {
+    setPaymentChoice(next);
+
+    try {
+      sessionStorage.setItem(paymentChoiceKey(serviceId), next);
+    } catch {
+      // Storage can be blocked; the choice still works for this visit.
+    }
+  }
 
   // Handle notes input and enforce the 300-word limit. Extra words are left
   // out without rewriting the rest of the text.
@@ -342,6 +377,12 @@ function ServiceDetailsPage() {
       hours: computeWeeklyHours(byDate, slotMinutes),
     };
   }, [weeklyApi, days, slotMinutes]);
+
+  // Only services that accept online payment offer the choice.
+  const onlineAllowed =
+    (service as ServiceWithPayment | null)?.allow_online_payment === true;
+  const payOnline = onlineAllowed && paymentChoice === "online";
+  const paymentFields = payOnline ? { payment_method: "online" as const } : {};
 
   // Vet-type services (set on the category) also ask for signs and symptoms.
   const needsHealthDetails = isVetService(service ?? {});
@@ -498,7 +539,9 @@ function ServiceDetailsPage() {
     function finishSuccess(message: string) {
       void feedback.alert({
         title: "Booking request sent",
-        description: message,
+        description: payOnline
+          ? `${message} You chose to pay online: once the provider accepts, you can pay from My Bookings before the deadline shown there.`
+          : message,
         variant: "success",
       });
     }
@@ -515,6 +558,7 @@ function ServiceDetailsPage() {
         service: Number(serviceId),
         notes: bookingNotes,
         ...petFields,
+        ...paymentFields,
         slots: sessions.map((session) => ({ start_at: session.iso })),
       });
 
@@ -579,6 +623,7 @@ function ServiceDetailsPage() {
           start_at: session.iso,
           notes: bookingNotes,
           ...petFields,
+          ...paymentFields,
         });
 
         booked.push({
@@ -1074,6 +1119,54 @@ function ServiceDetailsPage() {
                       </p>
                     )}
                   </section>
+
+                  {/* Step 4: how to pay (only when the service allows online) */}
+                  {onlineAllowed && (
+                    <fieldset className="service-panel service-payment">
+                      <legend className="service-payment-legend">
+                        <span className="service-step-badge" aria-hidden="true">
+                          4
+                        </span>
+                        How would you like to pay?
+                      </legend>
+
+                      <label
+                        className={`service-payment-option${paymentChoice === "at_visit" ? " is-selected" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="booking-payment"
+                          value="at_visit"
+                          checked={paymentChoice === "at_visit"}
+                          onChange={() => choosePayment("at_visit")}
+                        />
+                        <span>
+                          <strong>Pay at your visit</strong>
+                          <small>Nothing to pay now.</small>
+                        </span>
+                      </label>
+
+                      <label
+                        className={`service-payment-option${paymentChoice === "online" ? " is-selected" : ""}`}
+                      >
+                        <input
+                          type="radio"
+                          name="booking-payment"
+                          value="online"
+                          checked={paymentChoice === "online"}
+                          onChange={() => choosePayment("online")}
+                        />
+                        <span>
+                          <strong>Pay online</strong>
+                          <small>
+                            After the provider accepts, you pay with mobile
+                            money or card before a deadline shown in My
+                            Bookings.
+                          </small>
+                        </span>
+                      </label>
+                    </fieldset>
+                  )}
                 </aside>
               </div>
 

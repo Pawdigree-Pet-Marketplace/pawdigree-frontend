@@ -2293,3 +2293,72 @@
     animation: none;
   }
 }
+
+/* ---------- How to pay (online or at the visit) ---------- */
+
+.service-payment {
+  display: grid;
+  gap: 10px;
+}
+
+.service-payment-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 0;
+  color: #2c302f;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.service-payment-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #ffffff;
+  border: 1.5px solid #d9dedb;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.service-payment-option:hover {
+  border-color: #216c68;
+}
+
+.service-payment-option.is-selected {
+  background: #eef5f3;
+  border-color: #216c68;
+}
+
+.service-payment-option input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #216c68;
+}
+
+.service-payment-option > span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.service-payment-option strong {
+  color: #2c302f;
+  font-size: 0.92rem;
+}
+
+.service-payment-option small {
+  color: #52625d;
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.service-payment-option:has(input:focus-visible) {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+}

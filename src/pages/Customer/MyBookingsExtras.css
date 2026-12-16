@@ -62,3 +62,37 @@
   flex: 0 0 auto;
   color: #216c68;
 }
+
+.my-booking-payment-block {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.my-booking-payment-deadline {
+  margin: 0;
+  color: #8d4d22;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.my-booking-pay-button {
+  min-height: 42px;
+  padding: 9px 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #216c68;
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.my-booking-pay-button:hover {
+  background: #185653;
+}
+
+.my-booking-pay-button:focus-visible {
+  outline: 3px solid rgb(33 108 104 / 35%);
+  outline-offset: 2px;
+}

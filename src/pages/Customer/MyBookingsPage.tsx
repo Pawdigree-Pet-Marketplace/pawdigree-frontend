@@ -26,6 +26,7 @@ import {
   type FreeTimesResponse,
 } from "../../services/bookings/bookingApi";
 import { formatAgeMonths } from "../../utils/petAge";
+import { useBookingPayment } from "../../hooks/useBookingPayment";
 import "./MyBookingsPage.css";
 import "./MyBookingsExtras.css";
 
@@ -108,10 +109,15 @@ type BookingExtras = {
   pet_name?: string | null;
   pet_breed?: string | null;
   pet_age_months?: number | null;
+  price?: string | null;
+  payment_method?: string | null;
+  payment_status?: string | null;
+  payment_due_at?: string | null;
 };
 
 export default function MyBookingsPage() {
   const feedbackApi = useFeedback();
+  const payForBooking = useBookingPayment();
   const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -586,12 +592,68 @@ export default function MyBookingsPage() {
                       </div>
                     )}
 
-                  {booking.status === "accepted" && (
-                    <p className="my-booking-payment">
-                      <Wallet size={15} aria-hidden="true" />
-                      Payment: pay at your visit.
-                    </p>
-                  )}
+                  {booking.status === "accepted" &&
+                    (() => {
+                      const online =
+                        extras.payment_method?.toLowerCase() === "online";
+                      const payStatus = extras.payment_status?.toLowerCase();
+                      const paid = payStatus === "paid";
+                      const refunded = payStatus === "refunded";
+                      const unpaid = !paid && !refunded;
+                      const dueAt = extras.payment_due_at
+                        ? new Date(extras.payment_due_at)
+                        : null;
+                      const dueValid =
+                        dueAt !== null && !Number.isNaN(dueAt.getTime());
+                      const open =
+                        online &&
+                        unpaid &&
+                        dueValid &&
+                        dueAt.getTime() > Date.now();
+                      const missedDeadline =
+                        online &&
+                        unpaid &&
+                        dueValid &&
+                        dueAt.getTime() <= Date.now();
+                      const price = Number(extras.price);
+
+                      return (
+                        <div className="my-booking-payment-block">
+                          <p className="my-booking-payment">
+                            <Wallet size={15} aria-hidden="true" />
+                            {paid
+                              ? "Paid online. Thank you!"
+                              : refunded
+                                ? "Your online payment was refunded."
+                                : online
+                                  ? missedDeadline
+                                    ? "The payment deadline has passed."
+                                    : "Payment due online."
+                                  : "Payment: pay at your visit."}
+                            {extras.price && Number.isFinite(price)
+                              ? ` Total UGX ${price.toLocaleString("en-UG", { maximumFractionDigits: 0 })}.`
+                              : ""}
+                          </p>
+
+                          {open && dueAt && (
+                            <p className="my-booking-payment-deadline">
+                              Pay before {formatDate(dueAt.toISOString())},{" "}
+                              {formatTime(dueAt.toISOString())}.
+                            </p>
+                          )}
+
+                          {open && (
+                            <button
+                              type="button"
+                              className="my-booking-pay-button"
+                              onClick={() => payForBooking(booking.booking_id)}
+                            >
+                              Pay now
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                   {/* Booking management actions */}
                   {canManageBooking(booking) && (

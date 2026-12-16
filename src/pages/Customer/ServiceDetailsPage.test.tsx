@@ -145,7 +145,7 @@ function renderPage(initialEntry = "/services/12") {
               element={<ServiceDetailsPage />}
             />
 
-            <Route path="/login" element={<LoginLocationProbe />} />
+            <Route path="/customer-login" element={<LoginLocationProbe />} />
           </Routes>
           <ComparisonTray />
         </ComparisonProvider>
@@ -574,6 +574,53 @@ describe("ServiceDetailsPage booking workflow", () => {
 
     // The single-booking endpoint is not used when the bulk one works.
     expect(createServiceBooking).not.toHaveBeenCalled();
+  });
+
+  it("does not offer online payment when the service does not allow it", async () => {
+    renderPage();
+
+    await screen.findByRole("heading", { name: "Pet Grooming" });
+    expect(
+      screen.queryByRole("radio", { name: /pay online/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lets a customer choose to pay online and sends that choice", async () => {
+    vi.mocked(fetchServiceById).mockResolvedValue({
+      ...service,
+      allow_online_payment: true,
+    } as typeof service);
+    vi.mocked(createBulkBooking).mockResolvedValue({
+      group_id: GROUP,
+      service: { id: 12, name: "Pet Grooming", duration: 60 },
+      slot_count: 1,
+      unit_price: "50000.00",
+      total_price: "50000.00",
+      bookings: [],
+    });
+
+    renderPage();
+
+    await bookDate(/26 November/, "9am");
+    fillPet();
+
+    // Pay at the visit is the default.
+    expect(
+      screen.getByRole("radio", { name: /pay at your visit/i }),
+    ).toBeChecked();
+
+    fireEvent.click(screen.getByRole("radio", { name: /pay online/i }));
+    confirm();
+
+    await waitFor(() => {
+      expect(createBulkBooking).toHaveBeenCalledWith(
+        expect.objectContaining({ payment_method: "online" }),
+      );
+    });
+
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      /pay online/i,
+    );
   });
 
   it("keeps everything chosen after a page refresh", async () => {

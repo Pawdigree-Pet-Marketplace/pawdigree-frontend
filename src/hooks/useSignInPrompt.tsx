@@ -1,6 +1,7 @@
 import { useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useFeedback } from "../components/feedback";
+import { CUSTOMER_LOGIN_PATH, CUSTOMER_SIGNUP_PATH } from "../utils/authRoutes";
 import "./signInPrompt.css";
 
 interface SignInPromptOptions {
@@ -44,14 +45,14 @@ export function useSignInPrompt() {
             <button
               type="button"
               className="paw-feedback-button paw-feedback-button--primary"
-              onClick={() => go("/login")}
+              onClick={() => go(CUSTOMER_LOGIN_PATH)}
             >
               Log in
             </button>
             <button
               type="button"
               className="paw-feedback-button paw-feedback-button--secondary"
-              onClick={() => go("/registration")}
+              onClick={() => go(CUSTOMER_SIGNUP_PATH)}
             >
               Create an account
             </button>

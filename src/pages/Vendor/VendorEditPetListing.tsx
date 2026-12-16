@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, useRef } from "react";
+import { useFeedback } from "../../components/feedback";
 import {
   ImagePlus,
   LoaderCircle,
@@ -16,7 +17,13 @@ import VendorLayout from "../../layouts/VendorLayout/VendorLayout";
 import { useVendorBusiness } from "../../services/vendorBusinessStore";
 import { vendorBusinessPath } from "../../services/vendorBusinessRoutes";
 import { countWords } from "../../utils/petUtils";
-import { getDescriptionErrorFromMessage, getListingDescriptionError, limitListingDescriptionWords, MAX_LISTING_DESCRIPTION_CHARACTERS, MAX_LISTING_DESCRIPTION_WORDS } from "../../utils/descriptionValidation";
+import {
+  getDescriptionErrorFromMessage,
+  getListingDescriptionError,
+  limitListingDescriptionWords,
+  MAX_LISTING_DESCRIPTION_CHARACTERS,
+  MAX_LISTING_DESCRIPTION_WORDS,
+} from "../../utils/descriptionValidation";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import "./VendorEditPetListing.css";
 
@@ -162,8 +169,10 @@ export default function VendorEditPetListing() {
   const [loadingBusinesses, setLoadingBusinesses] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [viewingPhotoIndex, setViewingPhotoIndex] = useState<number | null>(null);
+  const feedback = useFeedback();
+  const [viewingPhotoIndex, setViewingPhotoIndex] = useState<number | null>(
+    null,
+  );
   const photoViewerRef = useRef<HTMLDivElement>(null);
   const photoViewerCloseRef = useRef<HTMLButtonElement>(null);
   const photoViewerPreviousFocus = useRef<HTMLElement | null>(null);
@@ -192,37 +201,57 @@ export default function VendorEditPetListing() {
   ];
 
   const galleryPhotos = [
-    ...existingPhotos.map((photo) => new URL(photo.image || photo.image_url || photo.url || "", API_BASE_URL).href),
+    ...existingPhotos.map(
+      (photo) =>
+        new URL(photo.image || photo.image_url || photo.url || "", API_BASE_URL)
+          .href,
+    ),
     ...newPhotos.map((photo) => photo.preview),
   ];
   const photoViewerOpen = viewingPhotoIndex !== null;
 
   useEffect(() => {
     if (!photoViewerOpen) return;
-    photoViewerPreviousFocus.current = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+    photoViewerPreviousFocus.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     photoViewerCloseRef.current?.focus();
     const viewer = photoViewerRef.current;
-    const focusable = () => viewer
-      ? [...viewer.querySelectorAll<HTMLElement>("button:not(:disabled), [tabindex='0']")]
-      : [];
+    const focusable = () =>
+      viewer
+        ? [
+            ...viewer.querySelectorAll<HTMLElement>(
+              "button:not(:disabled), [tabindex='0']",
+            ),
+          ]
+        : [];
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         setViewingPhotoIndex(null);
       } else if (event.key === "ArrowLeft") {
         event.preventDefault();
-        setViewingPhotoIndex((index) => index === null ? null : (index - 1 + galleryPhotos.length) % galleryPhotos.length);
+        setViewingPhotoIndex((index) =>
+          index === null
+            ? null
+            : (index - 1 + galleryPhotos.length) % galleryPhotos.length,
+        );
       } else if (event.key === "ArrowRight") {
         event.preventDefault();
-        setViewingPhotoIndex((index) => index === null ? null : (index + 1) % galleryPhotos.length);
+        setViewingPhotoIndex((index) =>
+          index === null ? null : (index + 1) % galleryPhotos.length,
+        );
       } else if (event.key === "Tab") {
         const items = focusable();
         if (!items.length) return;
         const first = items[0];
         const last = items[items.length - 1];
-        if (event.shiftKey && (document.activeElement === first || document.activeElement === viewer)) {
+        if (
+          event.shiftKey &&
+          (document.activeElement === first ||
+            document.activeElement === viewer)
+        ) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -257,11 +286,18 @@ export default function VendorEditPetListing() {
       try {
         // The backend exposes listing detail through the vendor-owned list route;
         // /api/pets/{id}/edit/ accepts PATCH/PUT only.
-        const res = await vendorAuthenticatedFetch(`${API_BASE_URL}/api/pets/${activeBusinessId ? `?business_id=${encodeURIComponent(activeBusinessId)}` : ""}`);
+        const res = await vendorAuthenticatedFetch(
+          `${API_BASE_URL}/api/pets/${activeBusinessId ? `?business_id=${encodeURIComponent(activeBusinessId)}` : ""}`,
+        );
         if (!res.ok) throw new Error(await readError(res));
         const data = (await res.json()) as VendorPetResponse;
         const pets = Array.isArray(data) ? data : data.results;
-        const pet = pets.find((listing) => String(listing.pet_id) === id && (!activeBusinessId || String(listing.business) === activeBusinessId));
+        const pet = pets.find(
+          (listing) =>
+            String(listing.pet_id) === id &&
+            (!activeBusinessId ||
+              String(listing.business) === activeBusinessId),
+        );
         if (!pet) throw new Error("Pet not found.");
         setName(pet.name || "");
         setSpecies(pet.species || "Dog");
@@ -274,7 +310,10 @@ export default function VendorEditPetListing() {
         setListingType(
           pet.listing_type === "SALE" ? "SALE" : pet.listing_type || "ADOPTION",
         );
-        setBusinessId(activeBusinessId ?? (pet.business != null ? String(pet.business) : ""));
+        setBusinessId(
+          activeBusinessId ??
+            (pet.business != null ? String(pet.business) : ""),
+        );
         setExistingPhotos(pet.images || []);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Pet not found.");
@@ -331,9 +370,10 @@ export default function VendorEditPetListing() {
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError("");
-    setSuccess("");
     setDescriptionError("");
-    const selectedBusinessId = activeBusiness ? String(activeBusiness.id) : businessId;
+    const selectedBusinessId = activeBusiness
+      ? String(activeBusiness.id)
+      : businessId;
     if (!selectedBusinessId) {
       setError("Select business");
       return;
@@ -374,9 +414,17 @@ export default function VendorEditPetListing() {
         },
       );
       if (!res.ok) throw new Error(await readError(res));
-      setSuccess("Pet updated!");
+      feedback.toast({
+        title: "Pet updated",
+        description: "Your changes were saved.",
+        variant: "success",
+      });
       setTimeout(() => {
-        navigate(activeBusiness ? vendorBusinessPath(String(activeBusiness.id), "listings") : "/vendor/listings");
+        navigate(
+          activeBusiness
+            ? vendorBusinessPath(String(activeBusiness.id), "listings")
+            : "/vendor/listings",
+        );
       }, 800);
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
@@ -406,8 +454,14 @@ export default function VendorEditPetListing() {
       vendorWorkspace
     >
       <div className="dashboard-content vendor-pet-page">
-        <BackButton fallback={activeBusiness ? vendorBusinessPath(String(activeBusiness.id), "listings") : "/vendor/listings"} label="Back to listings" />
-        {success && <p className="pet-form-message success pet-form-success-top" role="status">{success}</p>}
+        <BackButton
+          fallback={
+            activeBusiness
+              ? vendorBusinessPath(String(activeBusiness.id), "listings")
+              : "/vendor/listings"
+          }
+          label="Back to listings"
+        />
         <form className="pet-listing-form" onSubmit={handleSubmit}>
           <section className="pet-form-section">
             <div className="pet-section-heading">
@@ -428,23 +482,25 @@ export default function VendorEditPetListing() {
               </div>
             </div>
 
-            {!activeBusiness && <label className="pet-field">
-              <span className="pet-field-label">
-                Your business <i>*</i>
-              </span>
-              <BrandSelect
-                value={businessId}
-                onChange={setBusinessId}
-                placeholder={
-                  loadingBusinesses ? "Loading..." : "Select a business"
-                }
-                options={businesses.map((b) => ({
-                  value: b.id,
-                  label: b.name,
-                }))}
-                disabled={loadingBusinesses}
-              />
-            </label>}
+            {!activeBusiness && (
+              <label className="pet-field">
+                <span className="pet-field-label">
+                  Your business <i>*</i>
+                </span>
+                <BrandSelect
+                  value={businessId}
+                  onChange={setBusinessId}
+                  placeholder={
+                    loadingBusinesses ? "Loading..." : "Select a business"
+                  }
+                  options={businesses.map((b) => ({
+                    value: b.id,
+                    label: b.name,
+                  }))}
+                  disabled={loadingBusinesses}
+                />
+              </label>
+            )}
 
             <div className="pet-field">
               <span className="pet-field-label">
@@ -560,15 +616,37 @@ export default function VendorEditPetListing() {
               <textarea
                 className="brand-input"
                 value={description}
-                onChange={(e) => { const limited = limitListingDescriptionWords(e.target.value); setDescription(limited); setDescriptionError(limited === e.target.value ? "" : "Description is limited to 300 words."); }}
+                onChange={(e) => {
+                  const limited = limitListingDescriptionWords(e.target.value);
+                  setDescription(limited);
+                  setDescriptionError(
+                    limited === e.target.value
+                      ? ""
+                      : "Description is limited to 300 words.",
+                  );
+                }}
                 rows={5}
                 maxLength={MAX_LISTING_DESCRIPTION_CHARACTERS}
                 aria-describedby="edit-pet-description-count edit-pet-description-error"
                 aria-invalid={Boolean(descriptionError)}
                 placeholder="Tell customers about this pet..."
               />
-              <span id="edit-pet-description-count" className="pet-description-count">{countWords(description)} / {MAX_LISTING_DESCRIPTION_WORDS} words</span>
-              {descriptionError && <span id="edit-pet-description-error" className="field-error" role="alert">{descriptionError}</span>}
+              <span
+                id="edit-pet-description-count"
+                className="pet-description-count"
+              >
+                {countWords(description)} / {MAX_LISTING_DESCRIPTION_WORDS}{" "}
+                words
+              </span>
+              {descriptionError && (
+                <span
+                  id="edit-pet-description-error"
+                  className="field-error"
+                  role="alert"
+                >
+                  {descriptionError}
+                </span>
+              )}
             </label>
           </section>
 
@@ -612,7 +690,22 @@ export default function VendorEditPetListing() {
               <div className="pet-photo-grid">
                 {existingPhotos.map((ph, idx) => (
                   <div className="pet-photo-card" key={"ex-" + idx}>
-                    <img src={new URL(ph.image || ph.image_url || ph.url || "", API_BASE_URL).href} alt={`Existing pet photo ${idx + 1}`} role="button" tabIndex={0} onClick={() => setViewingPhotoIndex(idx)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setViewingPhotoIndex(idx); }} />
+                    <img
+                      src={
+                        new URL(
+                          ph.image || ph.image_url || ph.url || "",
+                          API_BASE_URL,
+                        ).href
+                      }
+                      alt={`Existing pet photo ${idx + 1}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setViewingPhotoIndex(idx)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ")
+                          setViewingPhotoIndex(idx);
+                      }}
+                    />
                     <button
                       type="button"
                       onClick={() => {
@@ -637,7 +730,19 @@ export default function VendorEditPetListing() {
                 ))}
                 {newPhotos.map((ph, idx) => (
                   <div className="pet-photo-card" key={ph.preview}>
-                    <img src={ph.preview} alt={`New pet photo ${idx + 1}`} role="button" tabIndex={0} onClick={() => setViewingPhotoIndex(existingPhotos.length + idx)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setViewingPhotoIndex(existingPhotos.length + idx); }} />
+                    <img
+                      src={ph.preview}
+                      alt={`New pet photo ${idx + 1}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        setViewingPhotoIndex(existingPhotos.length + idx)
+                      }
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ")
+                          setViewingPhotoIndex(existingPhotos.length + idx);
+                      }}
+                    />
                     <button
                       type="button"
                       onClick={() =>
@@ -678,12 +783,61 @@ export default function VendorEditPetListing() {
           </div>
         </form>
         {viewingPhotoIndex !== null && galleryPhotos.length > 0 && (
-          <div ref={photoViewerRef} className="pet-gallery-backdrop" role="dialog" aria-modal="true" aria-label="Pet photo carousel" tabIndex={-1} onClick={(event) => { if (event.target === event.currentTarget) setViewingPhotoIndex(null); }}>
-            <button ref={photoViewerCloseRef} type="button" className="pet-gallery-close" onClick={() => setViewingPhotoIndex(null)} aria-label="Close photo viewer">×</button>
-            <button type="button" className="pet-gallery-arrow" aria-label="Previous photo" onClick={() => setViewingPhotoIndex((viewingPhotoIndex - 1 + galleryPhotos.length) % galleryPhotos.length)}><ChevronLeft /></button>
-            <img className="pet-gallery-image" src={galleryPhotos[viewingPhotoIndex]} alt={`Pet photo ${viewingPhotoIndex + 1} of ${galleryPhotos.length}`} onClick={(event) => event.stopPropagation()} />
-            <button type="button" className="pet-gallery-arrow" aria-label="Next photo" onClick={() => setViewingPhotoIndex((viewingPhotoIndex + 1) % galleryPhotos.length)}><ChevronRight /></button>
-            <span className="pet-gallery-count">{viewingPhotoIndex + 1} / {galleryPhotos.length}</span>
+          <div
+            ref={photoViewerRef}
+            className="pet-gallery-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Pet photo carousel"
+            tabIndex={-1}
+            onClick={(event) => {
+              if (event.target === event.currentTarget)
+                setViewingPhotoIndex(null);
+            }}
+          >
+            <button
+              ref={photoViewerCloseRef}
+              type="button"
+              className="pet-gallery-close"
+              onClick={() => setViewingPhotoIndex(null)}
+              aria-label="Close photo viewer"
+            >
+              ×
+            </button>
+            <button
+              type="button"
+              className="pet-gallery-arrow"
+              aria-label="Previous photo"
+              onClick={() =>
+                setViewingPhotoIndex(
+                  (viewingPhotoIndex - 1 + galleryPhotos.length) %
+                    galleryPhotos.length,
+                )
+              }
+            >
+              <ChevronLeft />
+            </button>
+            <img
+              className="pet-gallery-image"
+              src={galleryPhotos[viewingPhotoIndex]}
+              alt={`Pet photo ${viewingPhotoIndex + 1} of ${galleryPhotos.length}`}
+              onClick={(event) => event.stopPropagation()}
+            />
+            <button
+              type="button"
+              className="pet-gallery-arrow"
+              aria-label="Next photo"
+              onClick={() =>
+                setViewingPhotoIndex(
+                  (viewingPhotoIndex + 1) % galleryPhotos.length,
+                )
+              }
+            >
+              <ChevronRight />
+            </button>
+            <span className="pet-gallery-count">
+              {viewingPhotoIndex + 1} / {galleryPhotos.length}
+            </span>
           </div>
         )}
       </div>

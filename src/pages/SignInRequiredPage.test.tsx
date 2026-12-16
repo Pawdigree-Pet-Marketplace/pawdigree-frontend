@@ -23,7 +23,7 @@ describe("SignInRequiredPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute(
       "href",
-      "/login",
+      "/customer-login",
     );
     expect(
       screen.getByRole("link", { name: "Create an account" }),

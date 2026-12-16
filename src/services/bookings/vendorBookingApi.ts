@@ -10,14 +10,23 @@ export type VendorBookingStatus =
 
 export interface VendorBooking {
   booking_id: number;
+  group_id?: string | null;
   customer_id: number;
   customer_name: string;
+  business_id?: number | string | null;
+  business_name?: string | null;
   service_name: string;
   start_at: string;
   end_at: string;
   status: VendorBookingStatus;
   notes: string;
   decision_reason: string | null;
+  price?: string | null;
+  pet_type?: string | null;
+  pet_name?: string | null;
+  pet_breed?: string | null;
+  pet_age_months?: number | null;
+  symptoms?: string | null;
   created_at: string;
 }
 

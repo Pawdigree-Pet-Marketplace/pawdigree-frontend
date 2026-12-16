@@ -2,6 +2,12 @@ import { LogIn } from "lucide-react";
 import { Link, type Location } from "react-router-dom";
 import type { UserRole } from "../services/auth/authStorage";
 import logo from "../assets/logos/lightmode-logo.svg";
+import {
+  CUSTOMER_LOGIN_PATH,
+  CUSTOMER_SIGNUP_PATH,
+  VENDOR_LOGIN_PATH,
+  VENDOR_SIGNUP_PATH,
+} from "../utils/authRoutes";
 import "./SignInRequiredPage.css";
 
 /**
@@ -49,7 +55,7 @@ export default function SignInRequiredPage({
         <div className="signin-required-actions">
           <Link
             className="signin-required-button"
-            to={vendor ? "/vendor/login" : "/login"}
+            to={vendor ? VENDOR_LOGIN_PATH : CUSTOMER_LOGIN_PATH}
             state={state}
           >
             {vendor ? "Vendor log in" : "Log in"}
@@ -57,7 +63,7 @@ export default function SignInRequiredPage({
 
           <Link
             className="signin-required-button signin-required-button--ghost"
-            to={vendor ? "/vendor-registration" : "/registration"}
+            to={vendor ? VENDOR_SIGNUP_PATH : CUSTOMER_SIGNUP_PATH}
             state={state}
           >
             {vendor ? "Register as a vendor" : "Create an account"}
