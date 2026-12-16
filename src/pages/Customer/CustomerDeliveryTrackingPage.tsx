@@ -377,9 +377,8 @@ export default function CustomerDeliveryTrackingPage() {
         <div className="customer-tracking-live-note" role="note">
           <Clock3 size={17} aria-hidden="true" />
           <p>
-            This timeline uses the vendor status history and current status
-            returned by Pawdigree. Courier locations and live delivery
-            estimates are not provided.
+            Live courier location updates are currently unavailable. This
+            feature is coming to Pawdigree soon!
           </p>
         </div>
 
